@@ -327,13 +327,16 @@ export const isRecurringTransactionActive = (
 export const filterRecurringTransactions = (
   transactions: IRecurringTransaction[],
   status: RecurrenceStatus | 'all' = 'active',
-  now = DateTime.now()
-) =>
-  status === 'all'
-    ? transactions
-    : transactions.filter(
-        (transaction) => isRecurringTransactionActive(transaction, now) === (status === 'active')
-      )
+  now = DateTime.now(),
+  categories?: string[]
+) => {
+  if (status === 'all' && !categories?.length) return transactions
+  return transactions.filter(
+    (transaction) =>
+      (!categories?.length || categories.includes(transaction.category)) &&
+      (status === 'all' || isRecurringTransactionActive(transaction, now) === (status === 'active'))
+  )
+}
 
 export const getRecurringTransactionEndUpdates = (
   recurrenceId: string,
@@ -362,10 +365,11 @@ export const isUnconfirmedRecurringOccurrence = (
 
 export const recurringOccurrenceKey = (timestamp: number) => String(Math.round(timestamp * 1000))
 
-export const standaloneRecurringTransactionId = (recurrenceId: string, timestamp: number) =>
+// Standalone occurrences saved without `recurrenceId` encode their parent in the transaction ID.
+export const legacyStandaloneRecurringTransactionId = (recurrenceId: string, timestamp: number) =>
   `recurring-${encodeURIComponent(recurrenceId)}-${recurringOccurrenceKey(timestamp)}`
 
-export const parseStandaloneRecurringTransactionId = (id: string | null | undefined) => {
+export const parseLegacyStandaloneRecurringTransactionId = (id: string | null | undefined) => {
   const matches = [id?.match(/^recurring-(.+?)-(-?\d+)$/), id?.match(/^recurring-(.+)-(\d+)$/)]
   for (const match of matches) {
     if (!match) continue
@@ -374,7 +378,7 @@ export const parseStandaloneRecurringTransactionId = (id: string | null | undefi
     try {
       const recurrenceId = decodeURIComponent(match[1])
       const timestamp = key / 1000
-      if (standaloneRecurringTransactionId(recurrenceId, timestamp) === id) {
+      if (legacyStandaloneRecurringTransactionId(recurrenceId, timestamp) === id) {
         return { recurrenceId, timestamp }
       }
     } catch (error) {
@@ -384,8 +388,8 @@ export const parseStandaloneRecurringTransactionId = (id: string | null | undefi
   return undefined
 }
 
-export const standaloneRecurringTransactionOccurrenceCandidates = (id: string) => {
-  const occurrence = parseStandaloneRecurringTransactionId(id)
+export const legacyStandaloneRecurringTransactionCandidates = (id: string) => {
+  const occurrence = parseLegacyStandaloneRecurringTransactionId(id)
   if (!occurrence) return []
   if (occurrence.timestamp >= 0) return [occurrence]
   // A trailing hyphen in the recurrence ID and a negative timestamp produce the same suffix.
@@ -394,6 +398,32 @@ export const standaloneRecurringTransactionOccurrenceCandidates = (id: string) =
     occurrence
   ]
 }
+
+/** Parent references of a standalone occurrence. Only ambiguous legacy IDs yield more than one. */
+export const getOccurrenceReferences = (
+  transaction: Pick<ITransaction, 'id' | 'recurrenceId' | 'occurrenceTimestamp'>
+) => {
+  const { id, recurrenceId, occurrenceTimestamp } = transaction
+  if (recurrenceId && occurrenceTimestamp !== undefined) {
+    return [{ recurrenceId, timestamp: occurrenceTimestamp }]
+  }
+  return legacyStandaloneRecurringTransactionCandidates(id)
+}
+
+export const isRecurringOccurrence = (
+  transaction: Pick<ITransaction, 'id' | 'recurrenceId' | 'occurrenceTimestamp'>
+) =>
+  !!parseRecurringTransactionId(transaction.id) || getOccurrenceReferences(transaction).length > 0
+
+export const getOccurrenceTransactionPath = (recurrenceId: string, timestamp: number) =>
+  `data/finance/recurrences/${recurrenceId}/occurrenceTransactions/${recurringOccurrenceKey(timestamp)}`
+
+export const getStandaloneOccurrenceId = (
+  recurrence: Pick<IRecurringTransaction, 'occurrenceTransactions'> | null | undefined,
+  { recurrenceId, timestamp }: { recurrenceId: string; timestamp: number }
+) =>
+  recurrence?.occurrenceTransactions?.[recurringOccurrenceKey(timestamp)] ??
+  legacyStandaloneRecurringTransactionId(recurrenceId, timestamp)
 
 const occurrence = (
   transaction: IRecurringTransaction,
@@ -443,14 +473,11 @@ export const getRecurringTransactionOccurrence = (
 export const resolveRecurringTransactionOccurrence = (
   occurrence: NonNullable<ReturnType<typeof parseRecurringTransactionId>>,
   recurrence: IRecurringTransaction | null | undefined,
-  standalone: Omit<ITransaction, 'id'> | null | undefined
+  standalone: ITransaction | null | undefined
 ): ITransaction | undefined => {
   if (standalone) {
-    return {
-      ...standalone,
-      id: standaloneRecurringTransactionId(occurrence.recurrenceId, occurrence.timestamp),
-      confirmed: true
-    }
+    // VueFire's `id` is non-enumerable, so spreading alone would drop it.
+    return { ...standalone, id: standalone.id, confirmed: true }
   }
   return recurrence
     ? getRecurringTransactionOccurrence(recurrence, occurrence.timestamp)
@@ -460,21 +487,25 @@ export const resolveRecurringTransactionOccurrence = (
 export const getRecurringOccurrenceUpdates = (
   recurrenceId: string,
   timestamp: number,
+  transactionId: string,
   transaction: Omit<ITransaction, 'id'>
 ) => {
   const { amount, category, name, notes, paid_by, timestamp: transactionTimestamp } = transaction
   return {
-    [`data/finance/transactions/${standaloneRecurringTransactionId(recurrenceId, timestamp)}`]: {
+    [`data/finance/transactions/${transactionId}`]: {
       ...(amount !== undefined ? { amount } : {}),
       category,
       name,
       notes,
       paid_by,
       timestamp: transactionTimestamp,
-      confirmed: true
+      confirmed: true,
+      recurrenceId,
+      occurrenceTimestamp: timestamp
     },
     [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
-      true
+      true,
+    [getOccurrenceTransactionPath(recurrenceId, timestamp)]: transactionId
   }
 }
 
@@ -483,8 +514,13 @@ export const getRecurringOccurrenceDeletionUpdates = (recurrenceId: string, time
     true
 })
 
-export const getRecurringOccurrenceUnconfirmationUpdates = (recurrenceId: string, timestamp: number) => ({
-  [`data/finance/transactions/${standaloneRecurringTransactionId(recurrenceId, timestamp)}`]: null,
+export const getRecurringOccurrenceUnconfirmationUpdates = (
+  recurrenceId: string,
+  timestamp: number,
+  transactionId: string
+) => ({
+  [`data/finance/transactions/${transactionId}`]: null,
   [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
-    null
+    null,
+  [getOccurrenceTransactionPath(recurrenceId, timestamp)]: null
 })

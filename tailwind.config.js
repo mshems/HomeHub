@@ -74,6 +74,7 @@ export const theme = {
       accent: {
         DEFAULT: 'hsl(var(--accent))',
         foreground: 'hsl(var(--accent-foreground))',
+        'muted-foreground': 'var(--accent-muted-foreground)',
         typography: 'hsl(var(--accent-typography))',
         focus: 'hsl(var(--accent-focus))'
       },

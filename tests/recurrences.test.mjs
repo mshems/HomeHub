@@ -25,15 +25,18 @@ const {
   getRecurringTransactionEdit,
   getRecurringTransactionEndUpdates,
   getRecurringTransactionOccurrence,
+  getOccurrenceReferences,
+  getStandaloneOccurrenceId,
+  isRecurringOccurrence,
   isRecurringTransactionActive,
   isUnconfirmedRecurringOccurrence,
+  legacyStandaloneRecurringTransactionCandidates,
+  legacyStandaloneRecurringTransactionId,
+  parseLegacyStandaloneRecurringTransactionId,
   parseRecurringTransactionId,
-  parseStandaloneRecurringTransactionId,
   recurringOccurrenceKey,
   recurringTransactionId,
-  resolveRecurringTransactionOccurrence,
-  standaloneRecurringTransactionId,
-  standaloneRecurringTransactionOccurrenceCandidates
+  resolveRecurringTransactionOccurrence
 } = await server.ssrLoadModule('/src/lib/recurrences.ts')
 const { balanceType, formatBalance, getTransactionAmount, parseMoneyInput } =
   await server.ssrLoadModule('/src/lib/balance.ts')
@@ -70,7 +73,7 @@ const recurrenceSettings = (overrides = {}) => ({
 test('only generated unconfirmed occurrences are marked unconfirmed', () => {
   const timestamp = date(2024, 2, 15).toSeconds()
   const generated = recurringTransactionId('rent', timestamp)
-  const standalone = standaloneRecurringTransactionId('rent', timestamp)
+  const standalone = legacyStandaloneRecurringTransactionId('rent', timestamp)
 
   assert.equal(isUnconfirmedRecurringOccurrence({ id: generated, confirmed: false }), true)
   assert.equal(isUnconfirmedRecurringOccurrence({ id: generated }), true)
@@ -455,6 +458,7 @@ test('filters active and inactive recurrences, including finite schedules and fu
   ]
   const ids = (status) => filterRecurringTransactions(recurrences, status, now).map((item) => item.id)
 
+  assert.equal(filterRecurringTransactions(recurrences, 'all', now), recurrences)
   assert.deepEqual(ids('all'), recurrences.map((item) => item.id))
   assert.deepEqual(
     filterRecurringTransactions(recurrences, undefined, now).map((item) => item.id),
@@ -490,6 +494,58 @@ test('recurrence status reacts to the filter context and source list updates', a
   assert.deepEqual(filtered.value.map((item) => item.id), ['ongoing'])
   context.clearFilters()
   assert.deepEqual(filtered.value.map((item) => item.id), ['ongoing'])
+})
+
+test('category filters combine with recurrence status and react to selections and list updates', async () => {
+  const { useFilters } = await server.ssrLoadModule('/src/composables/filters.ts')
+  const { computed, unref } = await import('vue')
+  const context = useFilters({ byRecurrenceStatus: { status: 'active' } })
+  const now = date(2024, 3, 15)
+  const recurrences = ref([
+    transaction({ id: 'rent', category: 'home' }),
+    transaction({ id: 'groceries', category: 'groceries' }),
+    transaction({ id: 'old-rent', category: 'home', endDate: date(2024, 3, 14).toSeconds() }),
+    transaction({ id: 'old-groceries', category: 'groceries', endDate: date(2024, 3, 14).toSeconds() }),
+    transaction({ id: 'other', category: 'other' })
+  ])
+  const filtered = computed(() =>
+    filterRecurringTransactions(
+      recurrences.value,
+      unref(context.filters.value.byRecurrenceStatus?.status),
+      now,
+      unref(context.filters.value.byCategory?.categories)
+    )
+  )
+  const ids = () => filtered.value.map((item) => item.id)
+
+  assert.deepEqual(ids(), ['rent', 'groceries', 'other'])
+  assert.deepEqual(filterRecurringTransactions(recurrences.value, 'all', now, []).map((item) => item.id),
+    recurrences.value.map((item) => item.id))
+  context.toggleCategory('home')
+  assert.deepEqual(ids(), ['rent'])
+  context.toggleCategory('groceries')
+  assert.deepEqual(ids(), ['rent', 'groceries'])
+  context.setFilter('byRecurrenceStatus', { status: 'inactive' })
+  assert.deepEqual(ids(), ['old-rent', 'old-groceries'])
+  context.toggleCategory('home')
+  assert.deepEqual(ids(), ['old-groceries'])
+  context.setFilter('byRecurrenceStatus', { status: 'all' })
+  assert.deepEqual(ids(), ['groceries', 'old-groceries'])
+  recurrences.value.push(transaction({ id: 'new-groceries', category: 'groceries' }))
+  assert.deepEqual(ids(), ['groceries', 'old-groceries', 'new-groceries'])
+  recurrences.value[1].category = 'other'
+  assert.deepEqual(ids(), ['old-groceries', 'new-groceries'])
+  context.toggleCategory('groceries')
+  assert.equal(context.hasFilter('byCategory'), false)
+  assert.deepEqual(ids(), recurrences.value.map((item) => item.id))
+
+  const categories = ref(['other'])
+  context.setFilter('byCategory', { categories })
+  assert.deepEqual(ids(), ['groceries', 'other'])
+  categories.value.push('home')
+  assert.deepEqual(ids(), ['rent', 'groceries', 'old-rent', 'other'])
+  context.clearFilters()
+  assert.deepEqual(ids(), ['rent', 'groceries', 'other', 'new-groceries'])
 })
 
 test('expands recurring transactions only for the requested window', () => {
@@ -624,27 +680,27 @@ test('saving an occurrence atomically writes a standalone transaction and exclud
     paid_by: 'other-user',
     timestamp: date(2024, 3, 20).toSeconds()
   }
-  const standaloneId = standaloneRecurringTransactionId(recurring.id, original)
+  const standaloneId = '-push-id'
   const exclusionKey = recurringOccurrenceKey(original)
-  const updates = getRecurringOccurrenceUpdates(recurring.id, original, edited)
+  const updates = getRecurringOccurrenceUpdates(recurring.id, original, standaloneId, edited)
   assert.deepEqual(updates, {
-    [`data/finance/transactions/${standaloneId}`]: { ...edited, confirmed: true },
-    [`data/finance/recurrences/${recurring.id}/excludedOccurrences/${exclusionKey}`]: true
+    [`data/finance/transactions/${standaloneId}`]: {
+      ...edited,
+      confirmed: true,
+      recurrenceId: recurring.id,
+      occurrenceTimestamp: original
+    },
+    [`data/finance/recurrences/${recurring.id}/excludedOccurrences/${exclusionKey}`]: true,
+    [`data/finance/recurrences/${recurring.id}/occurrenceTransactions/${exclusionKey}`]: standaloneId
   })
   assert.deepEqual(
-    getRecurringOccurrenceUpdates(recurring.id, original, {
+    getRecurringOccurrenceUpdates(recurring.id, original, standaloneId, {
       ...edited,
       confirmed: false,
       id: recurringTransactionId(recurring.id, original)
     }),
     updates
   )
-  assert.equal(standaloneId, standaloneRecurringTransactionId(recurring.id, original))
-  assert.notEqual(
-    standaloneId,
-    standaloneRecurringTransactionId(recurring.id, date(2024, 3, 15).toSeconds())
-  )
-  assert.equal(parseRecurringTransactionId(standaloneId), undefined)
 
   const excluded = {
     ...recurring,
@@ -665,18 +721,19 @@ test('confirming an unedited occurrence preserves its data and marks only the st
   const recurring = transaction()
   const timestamp = date(2024, 2, 15).toSeconds()
   const occurrence = getRecurringTransactionOccurrence(recurring, timestamp)
-  const standaloneId = standaloneRecurringTransactionId(recurring.id, timestamp)
-  const updates = getRecurringOccurrenceUpdates(recurring.id, timestamp, occurrence)
+  const updates = getRecurringOccurrenceUpdates(recurring.id, timestamp, '-push-id', occurrence)
 
   assert.equal(occurrence.confirmed, false)
-  assert.deepEqual(updates[`data/finance/transactions/${standaloneId}`], {
+  assert.deepEqual(updates['data/finance/transactions/-push-id'], {
     amount: occurrence.amount,
     category: occurrence.category,
     name: occurrence.name,
     notes: occurrence.notes,
     paid_by: occurrence.paid_by,
     timestamp,
-    confirmed: true
+    confirmed: true,
+    recurrenceId: recurring.id,
+    occurrenceTimestamp: timestamp
   })
   assert.equal(
     updates[`data/finance/recurrences/${recurring.id}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`],
@@ -700,7 +757,7 @@ test('confirmed occurrence snapshots preserve the standalone ID when VueFire add
   const recurring = transaction()
   const timestamp = date(2024, 2, 15).toSeconds()
   const occurrence = { recurrenceId: recurring.id, timestamp }
-  const standaloneId = standaloneRecurringTransactionId(recurring.id, timestamp)
+  const standaloneId = '-push-id'
   const generated = getRecurringTransactionOccurrence(recurring, timestamp)
   assert.equal(resolveRecurringTransactionOccurrence(occurrence, recurring, null).id, generated.id)
   assert.equal(resolveRecurringTransactionOccurrence(occurrence, recurring, null).confirmed, false)
@@ -728,44 +785,21 @@ test('unconfirming deletes only the standalone and restores its original occurre
   })
   const original = date(2024, 2, 15, 12, 0, 0, 125).toSeconds()
   const other = date(2024, 3, 15, 12, 0, 0, 125).toSeconds()
-  const standaloneId = standaloneRecurringTransactionId(recurring.id, original)
+  const standaloneId = '-push-id'
   const originalId = recurringTransactionId(recurring.id, original)
   const edits = { ...getRecurringTransactionOccurrence(recurring, original), timestamp: date(2024, 4, 20).toSeconds() }
-  const confirmed = getRecurringOccurrenceUpdates(recurring.id, original, edits)
+  const confirmed = getRecurringOccurrenceUpdates(recurring.id, original, standaloneId, edits)
   const exclusion = `data/finance/recurrences/${recurring.id}/excludedOccurrences/${recurringOccurrenceKey(original)}`
+  const index = `data/finance/recurrences/${recurring.id}/occurrenceTransactions/${recurringOccurrenceKey(original)}`
   const otherExclusion = `data/finance/recurrences/${recurring.id}/excludedOccurrences/${recurringOccurrenceKey(other)}`
 
-  assert.deepEqual(parseStandaloneRecurringTransactionId(standaloneId), {
-    recurrenceId: recurring.id,
-    timestamp: original
-  })
-  assert.equal(parseStandaloneRecurringTransactionId(originalId), undefined)
-  assert.equal(parseStandaloneRecurringTransactionId('ordinary'), undefined)
-  assert.equal(parseStandaloneRecurringTransactionId('recurring-rent-invalid'), undefined)
-  assert.equal(parseStandaloneRecurringTransactionId('recurring-%FF-1700000000000'), undefined)
-  assert.deepEqual(
-    parseStandaloneRecurringTransactionId(standaloneRecurringTransactionId('rent home/one', -125)),
-    { recurrenceId: 'rent home/one', timestamp: -125 }
-  )
-  assert.deepEqual(
-    standaloneRecurringTransactionOccurrenceCandidates(standaloneRecurringTransactionId('rent-', original)),
-    [
-      { recurrenceId: 'rent-', timestamp: original },
-      { recurrenceId: 'rent', timestamp: -original }
-    ]
-  )
-  assert.deepEqual(parseStandaloneRecurringTransactionId(standaloneRecurringTransactionId('rent-', 0)), {
-    recurrenceId: 'rent-',
-    timestamp: 0
-  })
-
-  const unconfirmed = getRecurringOccurrenceUnconfirmationUpdates(recurring.id, original)
+  const unconfirmed = getRecurringOccurrenceUnconfirmationUpdates(recurring.id, original, standaloneId)
   assert.deepEqual(unconfirmed, {
     [`data/finance/transactions/${standaloneId}`]: null,
-    [exclusion]: null
+    [exclusion]: null,
+    [index]: null
   })
   assert.equal(unconfirmed[otherExclusion], undefined)
-  assert.deepEqual(getRecurringOccurrenceUnconfirmationUpdates(recurring.id, original), unconfirmed)
 
   const stored = {
     ...confirmed,
@@ -784,12 +818,78 @@ test('unconfirming deletes only the standalone and restores its original occurre
   assert.equal(restored.name, recurring.name)
 })
 
+test('standalone occurrences reference their parent, falling back to legacy IDs', () => {
+  const original = date(2024, 2, 15, 12, 0, 0, 125).toSeconds()
+  const linked = { id: '-push-id', recurrenceId: 'rent', occurrenceTimestamp: original }
+  const legacyId = legacyStandaloneRecurringTransactionId('rent:home', original)
+
+  assert.deepEqual(getOccurrenceReferences(linked), [{ recurrenceId: 'rent', timestamp: original }])
+  assert.deepEqual(getOccurrenceReferences({ ...linked, id: legacyId }), [
+    { recurrenceId: 'rent', timestamp: original }
+  ])
+  assert.deepEqual(getOccurrenceReferences({ id: legacyId }), [
+    { recurrenceId: 'rent:home', timestamp: original }
+  ])
+  assert.deepEqual(getOccurrenceReferences({ id: '-push-id' }), [])
+  assert.equal(isRecurringOccurrence(linked), true)
+  assert.equal(isRecurringOccurrence({ id: legacyId }), true)
+  assert.equal(isRecurringOccurrence({ id: recurringTransactionId('rent', original) }), true)
+  assert.equal(isRecurringOccurrence({ id: '-push-id' }), false)
+
+  const reference = { recurrenceId: 'rent', timestamp: original }
+  const key = recurringOccurrenceKey(original)
+  assert.equal(
+    getStandaloneOccurrenceId({ occurrenceTransactions: { [key]: '-push-id' } }, reference),
+    '-push-id'
+  )
+  assert.equal(
+    getStandaloneOccurrenceId({}, reference),
+    legacyStandaloneRecurringTransactionId('rent', original)
+  )
+
+  assert.deepEqual(parseLegacyStandaloneRecurringTransactionId(legacyId), {
+    recurrenceId: 'rent:home',
+    timestamp: original
+  })
+  for (const id of [
+    recurringTransactionId('rent', original),
+    'ordinary',
+    'recurring-rent-invalid',
+    'recurring-%FF-1700000000000'
+  ]) {
+    assert.equal(parseLegacyStandaloneRecurringTransactionId(id), undefined)
+  }
+  assert.deepEqual(
+    parseLegacyStandaloneRecurringTransactionId(
+      legacyStandaloneRecurringTransactionId('rent home/one', -125)
+    ),
+    { recurrenceId: 'rent home/one', timestamp: -125 }
+  )
+  assert.deepEqual(
+    legacyStandaloneRecurringTransactionCandidates(
+      legacyStandaloneRecurringTransactionId('rent-', original)
+    ),
+    [
+      { recurrenceId: 'rent-', timestamp: original },
+      { recurrenceId: 'rent', timestamp: -original }
+    ]
+  )
+  assert.deepEqual(
+    parseLegacyStandaloneRecurringTransactionId(legacyStandaloneRecurringTransactionId('rent-', 0)),
+    { recurrenceId: 'rent-', timestamp: 0 }
+  )
+})
+
 test('confirmation preserves an unavailable amount without turning it into zero', () => {
   const recurring = transaction({ amount: undefined })
   const occurrence = getRecurringTransactionOccurrence(recurring, recurring.timestamp)
-  const standaloneId = standaloneRecurringTransactionId(recurring.id, recurring.timestamp)
-  const updates = getRecurringOccurrenceUpdates(recurring.id, recurring.timestamp, occurrence)
-  const standalone = updates[`data/finance/transactions/${standaloneId}`]
+  const updates = getRecurringOccurrenceUpdates(
+    recurring.id,
+    recurring.timestamp,
+    '-push-id',
+    occurrence
+  )
+  const standalone = updates['data/finance/transactions/-push-id']
 
   assert.equal(occurrence.confirmed, false)
   assert.equal(standalone.confirmed, true)
@@ -803,10 +903,10 @@ test('exclusions for different occurrences are stored independently', () => {
   const edits = { ...recurring }
   delete edits.id
   delete edits.rrule
-  const firstUpdate = getRecurringOccurrenceUpdates(recurring.id, first, edits)
-  const secondUpdate = getRecurringOccurrenceUpdates(recurring.id, second, edits)
-  assert.equal(Object.keys(firstUpdate).length, 2)
-  assert.equal(Object.keys(secondUpdate).length, 2)
+  const firstUpdate = getRecurringOccurrenceUpdates(recurring.id, first, '-first', edits)
+  const secondUpdate = getRecurringOccurrenceUpdates(recurring.id, second, '-second', edits)
+  assert.equal(Object.keys(firstUpdate).length, 3)
+  assert.equal(Object.keys(secondUpdate).length, 3)
   assert.ok(Object.keys(firstUpdate).every((key) => !(key in secondUpdate)))
   assert.equal(
     expand(

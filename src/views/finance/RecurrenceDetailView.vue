@@ -107,7 +107,7 @@ const onEnd = async () => {
 
     <Card v-if="recurrence" class="relative">
       <CardHeader>
-        <CardTitle>Recurring Transaction Details</CardTitle>
+        <CardTitle>{{ recurrence.name }}</CardTitle>
       </CardHeader>
       <CardContent class="space-y-5 text-base">
         <Button variant="warning" class="self-start" as-child>
@@ -115,7 +115,7 @@ const onEnd = async () => {
             <Pencil :size="20" class="mr-2" /> Edit
           </RouterLink>
         </Button>
-        <div class="flex items-center gap-3"><Tag :size="20" />{{ recurrence.name }}</div>
+        <!-- <div class="flex items-center gap-3"><Tag :size="20" />{{ recurrence.name }}</div> -->
         <div class="flex items-center gap-3"><Calendar :size="20" />{{ date }}</div>
         <div v-if="endDate" class="flex items-center gap-3">
           <CalendarX :size="20" />End date: {{ endDate }}

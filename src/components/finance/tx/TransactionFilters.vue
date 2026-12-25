@@ -23,7 +23,7 @@ const props = defineProps<{
   users: IUser[]
 }>()
 
-const { filters, hasFilter, hasFilters, clearFilters, setFilter, deleteFilter, swoggleFilter } =
+const { filters, hasFilter, hasFilters, clearFilters, setFilter, deleteFilter, toggleCategory } =
   props.filterContext
 
 const recurringFilter = computed(() => {
@@ -47,27 +47,6 @@ const recurringTx = filterTransactions(computed(() => props.tx), {
 const standaloneTx = filterTransactions(computed(() => props.tx), {
   byRecurring: { recurring: false }
 })
-
-const toggleCategory = (id: string) => {
-  if (hasFilter('byCategory')) {
-    let selectedCategories = unref(filters.value.byCategory!!.categories)
-    if (selectedCategories.includes(id)) {
-      selectedCategories = selectedCategories.filter((c) => c !== id)
-      setFilter('byCategory', {
-        categories: selectedCategories
-      })
-      if (selectedCategories.length === 0) {
-        deleteFilter('byCategory')
-      }
-    } else if (selectedCategories) {
-      setFilter('byCategory', {
-        categories: [...selectedCategories, id]
-      })
-    }
-  } else {
-    setFilter('byCategory', { categories: [id] })
-  }
-}
 </script>
 
 <template>

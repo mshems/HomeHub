@@ -4,7 +4,7 @@ import { type Ref, type MaybeRef, isRef, unref } from 'vue'
 
 import { getTransactionAmount } from '@/lib/balance'
 import type { ICategory, ITransaction } from '@/lib/models'
-import { parseRecurringTransactionId, type RecurrenceStatus } from '@/lib/recurrences'
+import { isRecurringOccurrence, type RecurrenceStatus } from '@/lib/recurrences'
 import type { StringToFn, StringToObj } from '@/lib/types'
 
 interface ByDateRangeProps {
@@ -53,7 +53,7 @@ const byRecurring = (tx: ITransaction, filter: RecurringFilter) => {
     typeof filter === 'boolean' || isRef(filter)
       ? unref(filter)
       : unref(filter.recurring ?? filter.is_recurring)
-  return (parseRecurringTransactionId(tx.id) !== undefined) === recurring
+  return isRecurringOccurrence(tx) === recurring
 }
 
 export const filterFns: StringToFn = {

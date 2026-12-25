@@ -35,6 +35,7 @@ import {
   buildRecurringTransaction,
   getRecurrenceEditorState,
   getRecurringTransactionEdit,
+  isRecurringOccurrence,
   parseRecurringTransactionId,
   recurrenceWeekdays,
   type RecurrenceSettings,
@@ -70,8 +71,11 @@ const data = ref<Omit<ITransaction, 'id' | 'amount'> & { amount: number }>({
 
 const details = id ? useTransactionDetails(id) : undefined
 const recurrenceDetails = recurrenceId ? getRecurringTransaction(recurrenceId) : undefined
-const recurring = computed(
-  () => !!id && !!parseRecurringTransactionId(details?.data.value?.id ?? id)
+// Decided by the route, not live data: if the occurrence is confirmed elsewhere while this form is
+// open, saving through the occurrence still writes the parent reference.
+const generated = !!id && !!parseRecurringTransactionId(id)
+const occurrence = computed(
+  () => generated || (!!details?.data.value && isRecurringOccurrence(details.data.value))
 )
 const saveRecurringOccurrence = useSaveRecurringOccurrence()
 const createRecurringTransaction = useCreateRecurringTransaction()
@@ -121,7 +125,14 @@ if (details) {
         notes: transaction.notes ?? '',
         paid_by: transaction.paid_by ?? 'joint-account',
         timestamp: transaction.timestamp,
-        ...(transaction.confirmed !== undefined ? { confirmed: transaction.confirmed } : {})
+        ...(transaction.confirmed !== undefined ? { confirmed: transaction.confirmed } : {}),
+        // Saving replaces the whole record, so the parent reference must be carried over.
+        ...(transaction.recurrenceId !== undefined && transaction.occurrenceTimestamp !== undefined
+          ? {
+              recurrenceId: transaction.recurrenceId,
+              occurrenceTimestamp: transaction.occurrenceTimestamp
+            }
+          : {})
       }
     })
     .catch((reason) => {
@@ -191,7 +202,7 @@ const onSave = async () => {
       )
       await updateRecurringTransaction(recurrenceId, transaction)
       await router.push({ name: 'recurrence-detail', params: { id: recurrenceId } })
-    } else if (recurrenceEnabled.value && !recurring.value) {
+    } else if (recurrenceEnabled.value && !occurrence.value) {
       const recurrenceId = await createRecurringTransaction(
         buildRecurringTransaction(payload.value, recurrence.value),
         id
@@ -200,7 +211,7 @@ const onSave = async () => {
     } else if (!id) {
       await create(payload.value)
       await router.push('/finance/transactions')
-    } else if (recurring.value) {
+    } else if (generated) {
       const transactionId = await saveRecurringOccurrence(id, payload.value)
       await router.push({ name: 'transaction-detail', params: { id: transactionId } })
     } else {
@@ -252,7 +263,7 @@ const breadcrumbs = computed(() => {
                 : 'New Transaction'
           }}
         </h2>
-        <p v-if="recurring" class="text-muted-foreground text-sm">
+        <p v-if="generated" class="text-muted-foreground text-sm">
           This occurrence will be saved as a standalone transaction.
         </p>
       </CardHeader>
@@ -355,7 +366,7 @@ const breadcrumbs = computed(() => {
             <Textarea id="notes" v-model="data.notes" type="text" />
           </div>
 
-          <div v-if="!recurring" class="bg-muted space-y-4 rounded-md p-4">
+          <div v-if="!occurrence" class="bg-muted space-y-4 rounded-md p-4">
             <label v-if="!editingRecurrence" class="flex items-center gap-2 font-medium">
               <input v-model="recurrenceEnabled" type="checkbox" class="accent-primary size-4" />
               Repeat this transaction

@@ -10,7 +10,7 @@ import { getCategory } from '@/composables/categories'
 import { getUser } from '@/composables/users'
 import { formatBalance, balanceType } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
-import { isUnconfirmedRecurringOccurrence, parseRecurringTransactionId } from '@/lib/recurrences'
+import { isRecurringOccurrence, isUnconfirmedRecurringOccurrence } from '@/lib/recurrences'
 import { cn } from '@/lib/utils'
 import { balanceTextVariants } from '@/lib/variants'
 
@@ -22,7 +22,7 @@ const category = getCategory(props.transaction.category)
 const type = computed(() => balanceType(props.transaction.amount))
 const mutedForeground = computed(() =>
   isUnconfirmedRecurringOccurrence(props.transaction)
-    ? 'text-warning-muted-foreground'
+    ? 'text-accent-muted-foreground'
     : 'text-muted-foreground'
 )
 </script>
@@ -30,7 +30,7 @@ const mutedForeground = computed(() =>
 <template>
   <Card
     :hoverable="true"
-    :variant="isUnconfirmedRecurringOccurrence(transaction) ? 'warning' : 'default'"
+    :variant="isUnconfirmedRecurringOccurrence(transaction) ? 'accent' : 'default'"
   >
     <CardContent class="flex flex-row justify-between p-3 font-sans">
       <div class="flex flex-row items-center gap-3">
@@ -47,7 +47,7 @@ const mutedForeground = computed(() =>
           <div :class="cn(mutedForeground, 'flex items-center font-serif text-sm')">
             {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
             <Repeat2
-              v-if="parseRecurringTransactionId(transaction.id)"
+              v-if="isRecurringOccurrence(transaction)"
               class="ml-2"
               :size="14"
               aria-label="Recurring transaction"

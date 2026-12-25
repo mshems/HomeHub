@@ -18,9 +18,8 @@ after(() => server.close())
 const { default: TransactionListItem } = await server.ssrLoadModule(
   '/src/components/finance/tx/TransactionListItem.vue'
 )
-const { recurringTransactionId, standaloneRecurringTransactionId } = await server.ssrLoadModule(
-  '/src/lib/recurrences.ts'
-)
+const { recurringTransactionId, legacyStandaloneRecurringTransactionId } =
+  await server.ssrLoadModule('/src/lib/recurrences.ts')
 const firebaseApp = initializeApp(
   { projectId: 'transaction-list-test', databaseURL: 'https://transaction-list-test.firebaseio.com' },
   'transaction-list-test'
@@ -58,7 +57,7 @@ test('muted warning text is visibly softer than the main warning text in both th
 
 test('only unconfirmed recurring occurrences use the muted warning foreground for secondary text', async () => {
   const generated = recurringTransactionId('rent', transaction.timestamp)
-  const standalone = standaloneRecurringTransactionId('rent', transaction.timestamp)
+  const standalone = legacyStandaloneRecurringTransactionId('rent', transaction.timestamp)
   for (const [id, confirmed, warning] of [
     [generated, undefined, true],
     [generated, false, true],
@@ -80,4 +79,11 @@ test('only unconfirmed recurring occurrences use the muted warning foreground fo
     else assert.match(html, /bg-card text-card-foreground/)
     if (confirmed === true) assert.match(html, /text-positive-typography[^"]*"[^>]*aria-label="Confirmed occurrence"/)
   }
+})
+
+test('linked standalone occurrences show the recurring icon', async () => {
+  const icon = /aria-label="Recurring transaction"/
+  const linked = { recurrenceId: 'rent', occurrenceTimestamp: transaction.timestamp }
+  assert.match(await render({ ...transaction, ...linked, confirmed: true }), icon)
+  assert.doesNotMatch(await render(transaction), icon)
 })

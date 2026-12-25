@@ -1,5 +1,5 @@
 import _ from 'lodash'
-import { ref, type Ref } from 'vue'
+import { ref, unref, type Ref } from 'vue'
 
 import type { Filters } from '@/lib/filters'
 
@@ -11,6 +11,7 @@ export type FilterContext = {
   hasFilters: () => boolean
   clearFilters: () => void
   swoggleFilter: (key: string, value: any) => void
+  toggleCategory: (id: string) => void
 }
 
 export const useFilters = (initial: Filters = {}): FilterContext => {
@@ -42,6 +43,14 @@ export const useFilters = (initial: Filters = {}): FilterContext => {
     }
     setFilter(key, value)
   }
+  const toggleCategory = (id: string) => {
+    const selected = unref(filters.value.byCategory?.categories) ?? []
+    const categories = selected.includes(id)
+      ? selected.filter((category) => category !== id)
+      : [...selected, id]
+    if (categories.length) setFilter('byCategory', { categories })
+    else deleteFilter('byCategory')
+  }
   return {
     filters,
     setFilter,
@@ -49,6 +58,7 @@ export const useFilters = (initial: Filters = {}): FilterContext => {
     hasFilter,
     hasFilters,
     clearFilters,
-    swoggleFilter
+    swoggleFilter,
+    toggleCategory
   }
 }

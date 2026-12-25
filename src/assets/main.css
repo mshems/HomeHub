@@ -28,6 +28,7 @@
 
   --accent: hsl(199 100 88);
   --accent-foreground: hsl(199 30 33);
+  --accent-muted-foreground: hsl(199, 26%, 46%);
   --accent-focus: hsl(199 100 92);
   --accent-typography: hsl(199 45 53);
 
@@ -98,7 +99,7 @@
 
   --accent: hsl(199 32 38);
   --accent-foreground: hsl(198, 100%, 92%);
-  /* --accent-foreground: hsl(60 9 98); */
+  --accent-muted-foreground: hsl(198, 50%, 76%);
   --accent-focus: hsl(199 32 42);
   --accent-typography: hsl(199 100 73);
 

@@ -9,6 +9,9 @@ export interface ITransaction {
   paid_by: string
   timestamp: number
   confirmed?: boolean
+  recurrenceId?: string
+  /** Originally scheduled time of the occurrence; `timestamp` can be edited independently. */
+  occurrenceTimestamp?: number
 }
 
 export interface IRecurringOccurrence extends ITransaction {
@@ -19,6 +22,8 @@ export interface IRecurringTransaction extends ITransaction {
   rrule: string
   endDate?: number
   excludedOccurrences?: Record<string, true>
+  /** Standalone transaction IDs, keyed like `excludedOccurrences`. */
+  occurrenceTransactions?: Record<string, string>
 }
 
 export interface IUser {

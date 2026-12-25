@@ -8,6 +8,8 @@ const cardVariants = cva('rounded-lg', {
   variants: {
     variant: {
       default: 'bg-card text-card-foreground',
+      muted: 'bg-muted text-muted-foreground',
+      accent: 'bg-accent text-accent-foreground',
       positive: 'bg-positive text-positive-foreground',
       negative: 'bg-negative text-negative-foreground',
       warning: 'bg-warning text-warning-foreground'
@@ -19,6 +21,8 @@ const cardVariants = cva('rounded-lg', {
   },
   compoundVariants: [
     { variant: 'default', hoverable: true, class: 'hover:bg-card-focus' },
+    { variant: 'muted', hoverable: true, class: 'hover:bg-muted-focus' },
+    { variant: 'accent', hoverable: true, class: 'hover:bg-accent-focus' },
     { variant: 'positive', hoverable: true, class: 'hover:bg-positive-focus' },
     { variant: 'negative', hoverable: true, class: 'hover:bg-negative-focus' },
     { variant: 'warning', hoverable: true, class: 'hover:bg-warning-focus' }

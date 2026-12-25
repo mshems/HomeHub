@@ -11,11 +11,11 @@ import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import {
   useConfirmRecurringOccurrence,
   useDeleteRecurringOccurrence,
+  useDeleteStandaloneOccurrence,
   useUnconfirmRecurringOccurrence
 } from '@/composables/recurrences'
 import { useTransactionDetails, useTransactions } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
-import { parseStandaloneRecurringTransactionId } from '@/lib/recurrences'
 import { cn } from '@/lib/utils'
 import { balanceVariants } from '@/lib/variants'
 
@@ -26,12 +26,21 @@ const props = defineProps({
     required: true
   }
 })
-const { data: tx, date, dateTime, category, type, recurring } = useTransactionDetails(props.id)
+const {
+  data: tx,
+  date,
+  dateTime,
+  category,
+  type,
+  generated,
+  recurring
+} = useTransactionDetails(props.id)
 const { remove } = useTransactions()
 const confirmRecurringOccurrence = useConfirmRecurringOccurrence()
 const deleteRecurringOccurrence = useDeleteRecurringOccurrence()
+const deleteStandaloneOccurrence = useDeleteStandaloneOccurrence()
 const unconfirmRecurringOccurrence = useUnconfirmRecurringOccurrence()
-const standaloneOccurrence = computed(() => !!parseStandaloneRecurringTransactionId(tx.value?.id))
+const standaloneOccurrence = computed(() => recurring.value && !generated.value)
 const confirming = ref(false)
 const deleting = ref(false)
 const unconfirming = ref(false)
@@ -70,7 +79,8 @@ const onDelete = async () => {
   deleting.value = true
   error.value = ''
   try {
-    if (recurring.value) await deleteRecurringOccurrence(tx.value.id)
+    if (generated.value) await deleteRecurringOccurrence(tx.value.id)
+    else if (standaloneOccurrence.value) await deleteStandaloneOccurrence(tx.value)
     else await remove(tx.value.id)
     await router.push('/finance/transactions')
   } catch (reason) {
@@ -109,7 +119,7 @@ const onDelete = async () => {
 
     <Card v-if="tx" class="relative">
       <CardHeader>
-        <CardTitle>Transaction Details </CardTitle>
+        <CardTitle>{{ tx.name }}</CardTitle>
       </CardHeader>
       <CardContent class="space-y-5 text-base">
         <p v-if="error" role="alert" class="text-negative-typography">{{ error }}</p>
@@ -122,7 +132,7 @@ const onDelete = async () => {
             <Pencil :size="20" class="mr-2" /> Edit
           </Button>
           <Button
-            v-if="recurring && tx.confirmed === false"
+            v-if="generated && tx.confirmed === false"
             variant="positive"
             :disabled="confirming || unconfirming || deleting"
             @click="onConfirm"
@@ -152,7 +162,7 @@ const onDelete = async () => {
         <div v-if="tx.confirmed === false" class="flex items-center gap-3">
           <X :size="20" class="text-negative-typography" />Unconfirmed
         </div>
-        <div class="flex items-center gap-3"><Tag :size="20" />{{ tx.name }}</div>
+        <!-- <div class="flex items-center gap-3"><Tag :size="20" />{{ tx.name }}</div> -->
         <div class="flex items-center gap-3 capitalize">
           <RefreshCw v-if="!category" :size="20" />
           <CategoryIcon v-else :category="category?.id || ''" size="20" />{{ category?.name || '' }}

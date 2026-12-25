@@ -14,8 +14,11 @@ const server = await createServer({
 after(() => server.close())
 
 const { filterTransactions } = await server.ssrLoadModule('/src/lib/filters.ts')
-const { getRecurringOccurrenceUpdates, recurringTransactionId, standaloneRecurringTransactionId } =
-  await server.ssrLoadModule('/src/lib/recurrences.ts')
+const {
+  getRecurringOccurrenceUpdates,
+  legacyStandaloneRecurringTransactionId,
+  recurringTransactionId
+} = await server.ssrLoadModule('/src/lib/recurrences.ts')
 const { useFilters } = await server.ssrLoadModule('/src/composables/filters.ts')
 const { useWNS } = await server.ssrLoadModule('/src/composables/wns.ts')
 
@@ -31,44 +34,41 @@ const transaction = (id, category, amount) => ({
 
 test('filters recurring occurrences separately from ordinary and edited standalone transactions', () => {
   const original = 1705320000
-  const standaloneId = standaloneRecurringTransactionId('rent:home', original)
   const edits = { ...transaction('edited', 'housing', -1500), timestamp: 1705406400 }
-  const updates = getRecurringOccurrenceUpdates('rent:home', original, edits)
+  const updates = getRecurringOccurrenceUpdates('rent:home', original, '-push-id', edits)
   const standalone = {
-    ...updates[`data/finance/transactions/${standaloneId}`],
-    id: standaloneId
+    ...updates['data/finance/transactions/-push-id'],
+    id: '-push-id'
   }
+  const legacyId = legacyStandaloneRecurringTransactionId('legacy', original)
   const transactions = ref([
     transaction('ordinary', 'housing', -100),
     transaction(recurringTransactionId('rent:home', original), 'housing', -1250),
     standalone,
+    transaction(legacyId, 'food', -20),
     transaction(recurringTransactionId('other', original), 'food', -10),
     transaction('recurrence:invalid:not-a-timestamp', 'food', -5)
   ])
   const ids = (filtered) => filtered.value.map((item) => item.id)
+  const recurringIds = [
+    recurringTransactionId('rent:home', original),
+    '-push-id',
+    legacyId,
+    recurringTransactionId('other', original)
+  ]
+  const otherIds = ['ordinary', 'recurrence:invalid:not-a-timestamp']
 
   assert.deepEqual(
     ids(filterTransactions(transactions, {})),
     transactions.value.map((item) => item.id)
   )
-  assert.deepEqual(ids(filterTransactions(transactions, { byRecurring: { recurring: true } })), [
-    recurringTransactionId('rent:home', original),
-    recurringTransactionId('other', original)
-  ])
-  assert.deepEqual(ids(filterTransactions(transactions, { is_recurring: true })), [
-    recurringTransactionId('rent:home', original),
-    recurringTransactionId('other', original)
-  ])
-  assert.deepEqual(ids(filterTransactions(transactions, { byRecurring: false })), [
-    'ordinary',
-    standaloneId,
-    'recurrence:invalid:not-a-timestamp'
-  ])
-  assert.deepEqual(ids(filterTransactions(transactions, { is_recurring: false })), [
-    'ordinary',
-    standaloneId,
-    'recurrence:invalid:not-a-timestamp'
-  ])
+  assert.deepEqual(
+    ids(filterTransactions(transactions, { byRecurring: { recurring: true } })),
+    recurringIds
+  )
+  assert.deepEqual(ids(filterTransactions(transactions, { is_recurring: true })), recurringIds)
+  assert.deepEqual(ids(filterTransactions(transactions, { byRecurring: false })), otherIds)
+  assert.deepEqual(ids(filterTransactions(transactions, { is_recurring: false })), otherIds)
   assert.deepEqual(
     ids(
       filterTransactions(transactions, {
@@ -76,7 +76,7 @@ test('filters recurring occurrences separately from ordinary and edited standalo
         byCategory: { categories: ['housing'] }
       })
     ),
-    [recurringTransactionId('rent:home', original)]
+    [recurringTransactionId('rent:home', original), '-push-id']
   )
   assert.deepEqual(
     ids(
@@ -85,33 +85,27 @@ test('filters recurring occurrences separately from ordinary and edited standalo
         byCategory: { categories: ['housing'] }
       })
     ),
-    ['ordinary', standaloneId]
+    ['ordinary']
   )
 
   const filter = ref(true)
   const context = useFilters()
   context.setFilter('byRecurring', { recurring: filter })
   const filtered = filterTransactions(transactions, context.filters.value)
-  assert.deepEqual(ids(filtered), [
-    recurringTransactionId('rent:home', original),
-    recurringTransactionId('other', original)
-  ])
+  assert.deepEqual(ids(filtered), recurringIds)
   filter.value = false
-  assert.deepEqual(ids(filtered), ['ordinary', standaloneId, 'recurrence:invalid:not-a-timestamp'])
+  assert.deepEqual(ids(filtered), otherIds)
   context.swoggleFilter('byRecurring', { recurring: false })
   assert.equal(context.hasFilter('byRecurring'), false)
   assert.deepEqual(ids(filtered), transactions.value.map((item) => item.id))
 
   context.setFilter('is_recurring', filter)
-  assert.deepEqual(ids(filtered), ['ordinary', standaloneId, 'recurrence:invalid:not-a-timestamp'])
+  assert.deepEqual(ids(filtered), otherIds)
   filter.value = true
-  assert.deepEqual(ids(filtered), [
-    recurringTransactionId('rent:home', original),
-    recurringTransactionId('other', original)
-  ])
+  assert.deepEqual(ids(filtered), recurringIds)
   context.deleteFilter('is_recurring')
   context.setFilter('is_recurring', false)
-  assert.deepEqual(ids(filtered), ['ordinary', standaloneId, 'recurrence:invalid:not-a-timestamp'])
+  assert.deepEqual(ids(filtered), otherIds)
   context.deleteFilter('is_recurring')
   assert.deepEqual(ids(filtered), transactions.value.map((item) => item.id))
 })
@@ -126,6 +120,20 @@ test('recurrence controls select either group and are included in clearing filte
   assert.match(source, /setFilter\('byRecurring', \{ recurring \}\)/)
   assert.match(source, /v-if="hasFilters\(\)"/)
   assert.match(source, /aria-label="Recurrence"/)
+})
+
+test('category toggles share multi-select behavior and preserve other filters', () => {
+  const context = useFilters({ byRecurrenceStatus: { status: 'inactive' } })
+  const categories = ref(['home'])
+  context.setFilter('byCategory', { categories })
+  context.toggleCategory('groceries')
+  assert.deepEqual(context.filters.value.byCategory.categories, ['home', 'groceries'])
+  assert.deepEqual(context.filters.value.byRecurrenceStatus, { status: 'inactive' })
+  context.toggleCategory('home')
+  assert.deepEqual(context.filters.value.byCategory.categories, ['groceries'])
+  context.toggleCategory('groceries')
+  assert.equal(context.hasFilter('byCategory'), false)
+  assert.deepEqual(context.filters.value.byRecurrenceStatus, { status: 'inactive' })
 })
 
 test('filter buttons share their styling and show counts without replacing transaction totals', async () => {

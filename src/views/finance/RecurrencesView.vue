@@ -6,17 +6,21 @@ import RecurrenceFilters from '@/components/finance/tx/RecurrenceFilters.vue'
 import RecurrenceListItem from '@/components/finance/tx/RecurrenceListItem.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { getCategoriesList } from '@/composables/categories'
 import { useFilters } from '@/composables/filters'
 import { getRecurringTransactionList } from '@/composables/recurrences'
 import { filterRecurringTransactions } from '@/lib/recurrences'
 
 const recurrences = getRecurringTransactionList()
 const { error, pending } = recurrences
+const categories = getCategoriesList()
 const filterContext = useFilters({ byRecurrenceStatus: { status: 'active' } })
 const displayedRecurrences = computed(() =>
   filterRecurringTransactions(
     recurrences.value,
-    unref(filterContext.filters.value.byRecurrenceStatus?.status) ?? 'active'
+    unref(filterContext.filters.value.byRecurrenceStatus?.status) ?? 'active',
+    undefined,
+    unref(filterContext.filters.value.byCategory?.categories)
   )
 )
 </script>
@@ -34,7 +38,11 @@ const displayedRecurrences = computed(() =>
           <CardTitle>Recurring Transactions</CardTitle>
         </CardHeader>
         <CardContent class="flex flex-col gap-2 px-2">
-          <RecurrenceFilters :filterContext="filterContext" :recurrences="recurrences" />
+          <RecurrenceFilters
+            :filterContext="filterContext"
+            :recurrences="recurrences"
+            :categories="categories"
+          />
           <p v-if="error" role="alert" class="text-negative-typography px-3 py-5">
             {{ error.message || 'Unable to load recurring transactions' }}
           </p>

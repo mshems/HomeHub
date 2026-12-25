@@ -14,7 +14,7 @@ import { useDatabase, useDatabaseList, useDatabaseObject } from 'vuefire'
 import { balanceType, getTransactionAmount } from '@/lib/balance'
 import { filterTransactions, type Filters } from '@/lib/filters'
 import type { ITransaction } from '@/lib/models'
-import { parseRecurringTransactionId } from '@/lib/recurrences'
+import { isRecurringOccurrence, parseRecurringTransactionId } from '@/lib/recurrences'
 
 export const getTransaction = (id: string) => {
   const db = useDatabase()
@@ -39,8 +39,9 @@ export const useTransactionDetails = (id: string) => {
     tx.value ? DateTime.fromSeconds(tx.value.timestamp).toFormat('MMM. d, yyyy') : undefined
   )
   const type = computed(() => (tx.value ? balanceType(tx.value.amount) : 'neutral'))
-  const recurring = computed(() => !!tx.value && !!parseRecurringTransactionId(tx.value.id))
-  return { data: tx, user, category, date, dateTime, type, recurring, promise }
+  const generated = computed(() => !!tx.value && !!parseRecurringTransactionId(tx.value.id))
+  const recurring = computed(() => !!tx.value && isRecurringOccurrence(tx.value))
+  return { data: tx, user, category, date, dateTime, type, generated, recurring, promise }
 }
 
 export const getTransactionsList = () => {
