@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { InputWithIcon } from '@/components/ui/input'
 import { SortButton } from '@/components/ui/sort-button'
 import { useAuth } from '@/composables/auth'
+import { useHistoryState } from '@/composables/navigation'
 import { getRecipesList } from '@/composables/recipes'
 import type { RecipeSortType } from '@/lib/models'
 import { useSettingsStore } from '@/stores/settings'
@@ -46,6 +47,7 @@ const setSortOption = (sortType: RecipeSortType, direction: 'asc' | 'desc') => {
 }
 
 const searchTerm = ref('')
+useHistoryState('search', searchTerm)
 
 const filteredRecipes = computed(() => {
   if (!searchTerm.value) {

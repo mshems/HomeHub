@@ -2,7 +2,7 @@
 import BalanceMiniCard from '../finance/BalanceMiniCard.vue'
 import { Button } from '../ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
-import { PiggyBank, Plus, RefreshCw, Wallet } from 'lucide-vue-next'
+import { PiggyBank, Plus, Repeat2, Wallet } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { useRouter } from 'vue-router'
 
@@ -60,7 +60,7 @@ const { total: monthly } = useFilteredTransactions(
         <PiggyBank />
       </Button> -->
       <Button variant="secondary" size="lg" @click.stop="router.push('/finance/recurrences')">
-        <RefreshCw />
+        <Repeat2 />
       </Button>
       <Button variant="secondary" size="lg" @click.stop="router.push('/finance/transactions')">
         <Wallet class="mr-2" /> View Transactions

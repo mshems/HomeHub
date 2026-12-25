@@ -7,6 +7,8 @@ import { createServer } from 'vite'
 const fake = (name) => fileURLToPath(new URL(`./fakes/${name}.js`, import.meta.url))
 const server = await createServer({
   server: { middlewareMode: true, watch: null, ws: false },
+  // Leave the dev server's dependency cache alone
+  optimizeDeps: { noDiscovery: true, include: [] },
   resolve: { alias: { 'firebase/database': fake('database'), vuefire: fake('vuefire') } },
   ssr: { noExternal: ['rrule'] },
   logLevel: 'error',

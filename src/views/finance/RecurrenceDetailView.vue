@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Calendar, CalendarX, Pencil, RefreshCw, StickyNote, Tag, User } from 'lucide-vue-next'
+import { Calendar, CalendarX, Pencil, RefreshCw, StickyNote } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
@@ -19,7 +19,6 @@ import {
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { getCategory } from '@/composables/categories'
 import { getRecurringTransaction, useEndRecurringTransaction } from '@/composables/recurrences'
-import { getUser } from '@/composables/users'
 import { balanceType, formatBalance } from '@/lib/balance'
 import { getRecurringTransactionRuleText, isRecurringTransactionActive } from '@/lib/recurrences'
 import { cn } from '@/lib/utils'
@@ -28,7 +27,6 @@ import { balanceVariants } from '@/lib/variants'
 const props = defineProps<{ id: string }>()
 const recurrence = getRecurringTransaction(() => props.id)
 const { error: loadError, pending } = recurrence
-const user = getUser(() => recurrence.value?.paid_by)
 const category = getCategory(() => recurrence.value?.category)
 const endRecurrence = useEndRecurringTransaction()
 const type = computed(() => (recurrence.value ? balanceType(recurrence.value.amount) : 'neutral'))

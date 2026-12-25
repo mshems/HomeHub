@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { CircleAlert, LoaderCircle, Plus } from 'lucide-vue-next'
+import { CircleAlert, LoaderCircle, Plus, Wallet } from 'lucide-vue-next'
 import { computed, unref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 
 import RecurrenceFilters from '@/components/finance/tx/RecurrenceFilters.vue'
 import RecurrenceListItem from '@/components/finance/tx/RecurrenceListItem.vue'
-import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { getCategoriesList } from '@/composables/categories'
 import { useFilters } from '@/composables/filters'
+import { useHistoryState } from '@/composables/navigation'
 import { getRecurringTransactionList } from '@/composables/recurrences'
 import { filterRecurringTransactions } from '@/lib/recurrences'
 
+const router = useRouter()
 const recurrences = getRecurringTransactionList()
 const { error, pending } = recurrences
 const categories = getCategoriesList()
 const filterContext = useFilters({ byRecurrenceStatus: { status: 'active' } })
+useHistoryState('filters', filterContext.filters)
 const displayedRecurrences = computed(() =>
   filterRecurringTransactions(
     recurrences.value,
@@ -28,11 +31,31 @@ const displayedRecurrences = computed(() =>
 <template>
   <div ref="containerEl" class="container flex max-w-[800px] flex-col gap-3 py-8">
     <div ref="contentEl" class="flex flex-col gap-3 overflow-hidden">
-      <Button variant="accent" class="self-start" as-child>
-        <RouterLink :to="{ name: 'transaction-edit', query: { recurring: '1' } }">
-          <Plus class="mr-2 size-4" /> New Recurrence
-        </RouterLink>
-      </Button>
+      <div class="mt-3 flex flex-row flex-wrap gap-3">
+        <Card
+          class="bg-secondary text-secondary-foreground hover:bg-secondary-focus"
+          @click="router.push('/finance/transactions')"
+        >
+          <div class="flex flex-row items-center gap-3 py-3 pr-5 pl-3">
+            <Wallet />
+            Transactions
+          </div>
+        </Card>
+        <Card
+          class="bg-accent text-accent-foreground hover:bg-accent-focus"
+          @click="router.push('/finance/transactions/edit?recurring=1')"
+        >
+          <div class="flex flex-row items-center gap-3 py-3 pr-5 pl-3">
+            <Plus />
+            New Recurrence
+          </div>
+        </Card>
+        <!-- <Button variant="accent" class="self-start" as-child>
+          <RouterLink :to="{ name: 'transaction-edit', query: { recurring: '1' } }">
+            <Plus class="mr-2 size-4" /> New Recurrence
+          </RouterLink>
+        </Button> -->
+      </div>
       <Card>
         <CardHeader class="font-title pb-4 text-xl font-semibold">
           <CardTitle>Recurring Transactions</CardTitle>

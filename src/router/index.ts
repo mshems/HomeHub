@@ -1,9 +1,38 @@
 import { DateTime } from 'luxon'
-import { createRouter, createWebHistory } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+  START_LOCATION,
+  type RouteLocationNormalized
+} from 'vue-router'
 import { getCurrentUser } from 'vuefire'
+
+import { isConsumedEntry } from '@/composables/navigation'
+
+// Lists load after the page renders, so wait until it is tall enough to scroll back to.
+const whenScrollable = (
+  position: { left?: number; top?: number },
+  to: RouteLocationNormalized,
+  timeout = 2000
+) =>
+  new Promise<typeof position | false>((resolve) => {
+    const deadline = Date.now() + timeout
+    const check = () => {
+      if (router.currentRoute.value !== to) return resolve(false)
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      if (max >= (position.top ?? 0) || Date.now() >= deadline) resolve(position)
+      else requestAnimationFrame(check)
+    }
+    check()
+  })
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return whenScrollable(savedPosition, to)
+    // Query-only changes, such as month paging, keep the current position.
+    return to.path === from.path ? false : { top: 0 }
+  },
   routes: [
     {
       path: '/login',
@@ -123,6 +152,11 @@ const router = createRouter({
       ]
     }
   ]
+})
+
+// Refuse to go Forward into a saved form or deleted record; the router restores the position.
+router.beforeEach((to, from) => {
+  if (from !== START_LOCATION && isConsumedEntry(window.history.state, to.fullPath)) return false
 })
 
 router.beforeEach(async (to) => {

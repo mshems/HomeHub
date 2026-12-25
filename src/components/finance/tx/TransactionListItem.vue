@@ -45,7 +45,7 @@ const mutedForeground = computed(() =>
             {{ transaction.name }}
           </div>
           <div :class="cn(mutedForeground, 'flex items-center font-serif text-sm')">
-            {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
+            {{ user?.name }}
             <Repeat2
               v-if="isRecurringOccurrence(transaction)"
               class="ml-2"
@@ -69,7 +69,7 @@ const mutedForeground = computed(() =>
           {{ formatBalance(transaction.amount, true) }}
         </div>
         <div :class="cn(mutedForeground, 'ellipsis font-serif text-sm')">
-          {{ user?.name }}
+          {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
         </div>
       </div>
     </CardContent>

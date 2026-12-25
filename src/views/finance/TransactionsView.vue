@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSorted, useSwipe } from '@vueuse/core'
-import { BanknoteArrowUp, BanknoteArrowDown, ChartLine, Plus } from 'lucide-vue-next'
+import { BanknoteArrowUp, BanknoteArrowDown, ChartLine, Plus, Repeat2 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
+import { useHistoryState } from '@/composables/navigation'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { getUsersList } from '@/composables/users'
@@ -46,6 +47,7 @@ const { transactions: monthTx, total } = useFilteredTransactions(
 )
 
 const filterContext = useFilters({})
+useHistoryState('filters', filterContext.filters)
 const { transactions: displayedTx, total: displayedTotal } = useFilteredTransactions(
   monthTx,
   filterContext.filters
@@ -63,13 +65,13 @@ useSwipe(containerEl, {
       // Swipe right - go to previous month
       const previousMonth = date.value.minus({ months: 1 })
       animateAndNavigate('right', () => {
-        router.push({ query: { m: previousMonth.month, y: previousMonth.year } })
+        router.replace({ query: { m: previousMonth.month, y: previousMonth.year } })
       })
     } else if (direction === 'left') {
       // Swipe left - go to next month
       const nextMonth = date.value.plus({ months: 1 })
       animateAndNavigate('left', () => {
-        router.push({ query: { m: nextMonth.month, y: nextMonth.year } })
+        router.replace({ query: { m: nextMonth.month, y: nextMonth.year } })
       })
     }
   }
@@ -80,7 +82,7 @@ useSwipe(containerEl, {
   <div ref="containerEl" class="container flex max-w-[800px] flex-col gap-3 py-8">
     <MonthHeader
       :date="date"
-      @onChange="(date) => router.push({ query: { m: date.month, y: date.year } })"
+      @onChange="(date) => router.replace({ query: { m: date.month, y: date.year } })"
     />
 
     <div ref="contentEl" class="flex flex-col gap-3 overflow-hidden">
@@ -96,6 +98,9 @@ useSwipe(containerEl, {
         <!-- <template v-for="u of users" :key="u.id">
           <UserBalanceMiniCard :balance="useUserTransactions(u.id, ref(monthTx)).total" :user="u" />
         </template> -->
+        <Button variant="secondary" size="lg" @click.stop="router.push('/finance/recurrences')">
+          <Repeat2 />
+        </Button>
         <Button
           variant="secondary"
           size="iconxl"

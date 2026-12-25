@@ -39,13 +39,13 @@ useSwipe(containerEl, {
       // Swipe right - go to previous week
       const previousWeek = currentDate.minus({ weeks: 1 })
       animateAndNavigate('right', () => {
-        router.push({ query: { d: previousWeek.toISODate() } })
+        router.replace({ query: { d: previousWeek.toISODate() } })
       })
     } else if (direction === 'left') {
       // Swipe left - go to next week
       const nextWeek = currentDate.plus({ weeks: 1 })
       animateAndNavigate('left', () => {
-        router.push({ query: { d: nextWeek.toISODate() } })
+        router.replace({ query: { d: nextWeek.toISODate() } })
       })
     }
   }
@@ -55,7 +55,7 @@ useSwipe(containerEl, {
   <div ref="containerEl" class="container flex max-w-[800px] flex-col gap-5 py-8">
     <WeeksHeader
       :date="DateTime.fromISO(d)"
-      @onChange="(date) => router.push({ query: { d: date.toISODate() } })"
+      @onChange="(date) => router.replace({ query: { d: date.toISODate() } })"
     >
       <div>
         <h1 class="font-title flex flex-row items-center text-4xl font-semibold">Meal Prep</h1>

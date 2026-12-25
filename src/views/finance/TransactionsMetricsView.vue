@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSwipe } from '@vueuse/core'
-import { ChevronLeft, Plus } from 'lucide-vue-next'
+import { Wallet, Plus, Repeat2 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -19,11 +19,13 @@ import {
 } from '@/components/ui/select'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
+import { transactionsPath, useNavigation } from '@/composables/navigation'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsList, useFilteredTransactions } from '@/composables/transactions'
 import { useSettingsStore } from '@/stores/settings'
 
 const router = useRouter()
+const { up } = useNavigation()
 const settings = useSettingsStore()
 const windowSize = computed({
   get: () => String(settings.metrics.windowSize),
@@ -65,13 +67,13 @@ useSwipe(containerEl, {
       // Swipe right - go to previous month
       const previousMonth = date.value.minus({ months: 1 })
       animateAndNavigate('right', () => {
-        router.push({ query: { m: previousMonth.month, y: previousMonth.year } })
+        router.replace({ query: { m: previousMonth.month, y: previousMonth.year } })
       })
     } else if (direction === 'left') {
       // Swipe left - go to next month
       const nextMonth = date.value.plus({ months: 1 })
       animateAndNavigate('left', () => {
-        router.push({ query: { m: nextMonth.month, y: nextMonth.year } })
+        router.replace({ query: { m: nextMonth.month, y: nextMonth.year } })
       })
     }
   }
@@ -82,29 +84,32 @@ useSwipe(containerEl, {
   <div ref="containerEl" class="container flex max-w-[800px] flex-col gap-3 py-8">
     <MonthHeader
       :date="date"
-      @onChange="(date) => router.push({ query: { m: date.month, y: date.year } })"
+      @onChange="(date) => router.replace({ query: { m: date.month, y: date.year } })"
     />
 
     <div ref="contentEl" class="flex flex-col gap-3 overflow-hidden">
       <div class="mt-3 flex flex-row flex-wrap gap-3">
         <Card
           class="bg-secondary text-secondary-foreground hover:bg-secondary-focus"
-          @click="router.push('/finance/transactions?m=' + month + '&y=' + year)"
+          @click="up(transactionsPath(date), { sync: true })"
         >
           <div class="flex flex-row items-center gap-3 py-3 pr-5 pl-3">
-            <ChevronLeft />
+            <Wallet />
             Transactions
           </div>
         </Card>
         <!-- <SpendingBalance :tx="computed(() => tx)" /> -->
+        <Button variant="secondary" size="lg" @click.stop="router.push('/finance/recurrences')">
+          <Repeat2 />
+        </Button>
         <Button variant="accent" size="iconxl" @click="router.push('/finance/transactions/edit')">
           <Plus />
         </Button>
       </div>
 
-      <!-- <div>
+      <div>
         <MonthlySpendingBar :transactions="computed(() => tx)" />
-      </div> -->
+      </div>
 
       <Card>
         <CardHeader class="flex flex-row items-center justify-between pb-2">

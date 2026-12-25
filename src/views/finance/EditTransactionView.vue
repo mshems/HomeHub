@@ -8,6 +8,7 @@ import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import Button from '@/components/ui/button/Button.vue'
 import { Card, CardHeader, CardContent } from '@/components/ui/card/'
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue'
+import UnsavedChangesDialog from '@/components/ui/dialog/UnsavedChangesDialog.vue'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { Input, InputWithIcon } from '@/components/ui/input'
 import Label from '@/components/ui/label/Label.vue'
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui/select'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
 import { getCategoriesList } from '@/composables/categories'
+import { transactionsPath, useNavigation, useUnsavedChanges } from '@/composables/navigation'
 import {
   getRecurringTransaction,
   useCreateRecurringTransaction,
@@ -111,6 +113,27 @@ const recurrenceUntil = computed({
   }
 })
 
+const formState = () =>
+  JSON.stringify([
+    data.value,
+    credit.value,
+    recurrenceEnabled.value,
+    recurrence.value,
+    customRecurrence.value,
+    customRule.value
+  ])
+const loadedState = ref(formState())
+const onLoaded = () => {
+  loadedState.value = formState()
+  loading.value = false
+}
+const {
+  open: confirmingLeave,
+  answer: answerLeave,
+  release
+} = useUnsavedChanges(() => !loading.value && formState() !== loadedState.value)
+const { exit } = useNavigation()
+
 if (details) {
   details.promise
     .then((transaction) => {
@@ -138,9 +161,7 @@ if (details) {
     .catch((reason) => {
       error.value = reason instanceof Error ? reason.message : 'Unable to load transaction'
     })
-    .finally(() => {
-      loading.value = false
-    })
+    .finally(onLoaded)
 }
 
 if (recurrenceDetails) {
@@ -167,9 +188,7 @@ if (recurrenceDetails) {
       error.value =
         reason instanceof Error ? reason.message : 'Unable to load recurring transaction'
     })
-    .finally(() => {
-      loading.value = false
-    })
+    .finally(onLoaded)
 }
 
 const payload = computed(() => {
@@ -180,12 +199,58 @@ const payload = computed(() => {
 
 const onBack = () => {
   if (recurrenceId) {
-    router.push({ name: 'recurrence-detail', params: { id: recurrenceId } })
+    exit({ name: 'recurrence-detail', params: { id: recurrenceId } })
   } else if (id) {
-    router.push({ name: 'transaction-detail', params: { id } })
+    exit({ name: 'transaction-detail', params: { id } })
   } else {
-    router.push('/finance/transactions')
+    exit(recurrenceEnabled.value ? { name: 'recurrences' } : transactionsPath())
   }
+}
+
+// Writes the form, then reports how to leave it.
+const save = async () => {
+  if (recurrenceId && recurrenceDetails?.value) {
+    const transaction = getRecurringTransactionEdit(
+      recurrenceDetails.value,
+      payload.value,
+      recurrence.value,
+      customRecurrence.value ? customRule.value : undefined
+    )
+    await updateRecurringTransaction(recurrenceId, transaction)
+    return () =>
+      exit({ name: 'recurrence-detail', params: { id: recurrenceId } }, { consume: true })
+  }
+  if (recurrenceEnabled.value && !occurrence.value) {
+    const createdId = await createRecurringTransaction(
+      buildRecurringTransaction(payload.value, recurrence.value),
+      id
+    )
+    // Converting a transaction removes it, so its detail page is swapped for the recurrence.
+    return () =>
+      id
+        ? exit(
+            { name: 'recurrence-detail', params: { id: createdId } },
+            { consume: true, replacing: { name: 'transaction-detail', params: { id } } }
+          )
+        : exit({ name: 'recurrences' }, { consume: true })
+  }
+  if (!id) {
+    const date = DateTime.fromSeconds(payload.value.timestamp)
+    await create(payload.value)
+    return () => exit(transactionsPath(date), { consume: true })
+  }
+  let transactionId: string
+  if (generated) {
+    transactionId = await saveRecurringOccurrence(id, payload.value)
+  } else {
+    transactionId = details?.data.value?.id ?? id
+    await update(transactionId, payload.value)
+  }
+  return () =>
+    exit(
+      { name: 'transaction-detail', params: { id: transactionId } },
+      { consume: true, replacing: { name: 'transaction-detail', params: { id } } }
+    )
 }
 
 const onSave = async () => {
@@ -193,32 +258,9 @@ const onSave = async () => {
   pending.value = true
   error.value = ''
   try {
-    if (recurrenceId && recurrenceDetails?.value) {
-      const transaction = getRecurringTransactionEdit(
-        recurrenceDetails.value,
-        payload.value,
-        recurrence.value,
-        customRecurrence.value ? customRule.value : undefined
-      )
-      await updateRecurringTransaction(recurrenceId, transaction)
-      await router.push({ name: 'recurrence-detail', params: { id: recurrenceId } })
-    } else if (recurrenceEnabled.value && !occurrence.value) {
-      const recurrenceId = await createRecurringTransaction(
-        buildRecurringTransaction(payload.value, recurrence.value),
-        id
-      )
-      await router.push({ name: 'recurrence-detail', params: { id: recurrenceId } })
-    } else if (!id) {
-      await create(payload.value)
-      await router.push('/finance/transactions')
-    } else if (generated) {
-      const transactionId = await saveRecurringOccurrence(id, payload.value)
-      await router.push({ name: 'transaction-detail', params: { id: transactionId } })
-    } else {
-      const transactionId = details?.data.value?.id ?? id
-      await update(transactionId, payload.value)
-      await router.push({ name: 'transaction-detail', params: { id: transactionId } })
-    }
+    const leave = await save()
+    release()
+    await leave()
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : 'Unable to save transaction'
   } finally {
@@ -236,10 +278,10 @@ const breadcrumbs = computed(() => {
       }).href
     }
   }
-  if (!id) return { Transactions: '/finance/transactions' }
+  if (!id) return { Transactions: transactionsPath() }
   const date = details?.dateTime.value ?? DateTime.fromSeconds(data.value.timestamp)
   return {
-    Transactions: `/finance/transactions?m=${date.month}&y=${date.year}`,
+    Transactions: transactionsPath(date),
     [details?.data.value?.name || 'Details']: router.resolve({
       name: 'transaction-detail',
       params: { id }
@@ -250,7 +292,8 @@ const breadcrumbs = computed(() => {
 
 <template>
   <div class="container flex max-w-[800px] flex-col gap-5 py-8">
-    <AutoBreadcrumbs :page="updating ? 'Edit' : 'New'" :items="breadcrumbs" no-dashboard />
+    <AutoBreadcrumbs :page="updating ? 'Edit' : 'New'" :items="breadcrumbs" no-dashboard replace />
+    <UnsavedChangesDialog :open="confirmingLeave" @answer="answerLeave" />
     <Card>
       <CardHeader>
         <h2 class="font-title flex items-center gap-3 text-2xl font-semibold">
@@ -416,13 +459,13 @@ const breadcrumbs = computed(() => {
               </div>
               <div v-if="!customRecurrence && recurrence.frequency === 'WEEKLY'" class="space-y-2">
                 <Label>On days</Label>
-                <div class="flex flex-wrap gap-2">
+                <div class="mt-2 flex flex-wrap gap-2">
                   <Button
                     v-for="day in recurrenceWeekdays"
                     :key="day.value"
                     type="button"
                     size="sm"
-                    :variant="recurrence.weekdays.includes(day.value) ? 'primary' : 'secondary'"
+                    :variant="recurrence.weekdays.includes(day.value) ? 'accent' : 'secondary'"
                     :aria-pressed="recurrence.weekdays.includes(day.value)"
                     @click="toggleWeekday(day.value)"
                   >

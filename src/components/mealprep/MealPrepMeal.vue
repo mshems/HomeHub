@@ -29,7 +29,7 @@ const newTab = (url: string) => {
     @click="
       overview
         ? recipe
-          ? router.push('recipes/' + recipe.id)
+          ? router.push({ name: 'recipe-detail', params: { id: recipe.id } })
           : meal.link
             ? newTab(meal.link)
             : null
@@ -74,7 +74,7 @@ const newTab = (url: string) => {
         v-if="recipe && !overview"
         size="sm"
         variant="accent"
-        @click.stop="() => router.push('recipes/' + recipe.id)"
+        @click.stop="() => router.push({ name: 'recipe-detail', params: { id: recipe.id } })"
       >
         <ChefHat class="mr-2" :size="18" />
         View Recipe

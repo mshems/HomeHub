@@ -102,3 +102,14 @@ Choose **Edit Recurrence** from a recurrence's detail page to update its transac
 schedule. Changes apply to all generated occurrences; standalone transactions previously saved
 from individual occurrences stay unchanged. Existing exclusions are preserved, and custom RRULEs
 can be edited directly when their schedule is not represented by the standard controls.
+
+## Navigation
+
+Saving, cancelling, or deleting returns to the page you came from, or to a sensible parent page if
+you opened the link directly. A saved form or deleted record cannot be reopened with Forward.
+Month and week paging replaces the current history entry, and Back restores filters, recipe search,
+and scroll position. Forms ask before discarding unsaved edits.
+
+When adding pages, use `src/composables/navigation.ts` instead of `router.push` to leave a form or a
+deleted record (`useNavigation().exit`), to keep view state across Back (`useHistoryState`), and to
+protect unsaved edits (`useUnsavedChanges`).

@@ -36,6 +36,10 @@ const data = ref({
   tags: [] as string[]
 } as IRecipe)
 
+const loadedState = ref(JSON.stringify(data.value))
+const dirty = computed(() => JSON.stringify(data.value) !== loadedState.value)
+defineExpose({ dirty })
+
 const updating = computed(() => !!props.recipeId)
 if (updating.value) {
   const recipe = getRecipe(props.recipeId as string)
@@ -45,6 +49,7 @@ if (updating.value) {
         ...res,
         tags: res.tags || []
       }
+      loadedState.value = JSON.stringify(data.value)
     }
   })
 }

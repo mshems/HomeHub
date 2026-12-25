@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Calendar, Check, Pencil, RefreshCw, StickyNote, Tag, X } from 'lucide-vue-next'
+import { Calendar, Check, Pencil, RefreshCw, StickyNote, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import DeleteDialog from '@/components/ui/dialog/DeleteDialog.vue'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import { transactionsPath, useNavigation } from '@/composables/navigation'
 import {
   useConfirmRecurringOccurrence,
   useDeleteRecurringOccurrence,
@@ -20,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { balanceVariants } from '@/lib/variants'
 
 const router = useRouter()
+const { exit, swap } = useNavigation()
 const props = defineProps({
   id: {
     type: [String],
@@ -33,8 +35,14 @@ const {
   category,
   type,
   generated,
-  recurring
+  recurring,
+  promise
 } = useTransactionDetails(props.id)
+const loaded = ref(false)
+const onLoaded = () => {
+  loaded.value = true
+}
+promise.then(onLoaded, onLoaded)
 const { remove } = useTransactions()
 const confirmRecurringOccurrence = useConfirmRecurringOccurrence()
 const deleteRecurringOccurrence = useDeleteRecurringOccurrence()
@@ -52,7 +60,7 @@ const onConfirm = async () => {
   error.value = ''
   try {
     const transactionId = await confirmRecurringOccurrence(tx.value.id)
-    await router.push({ name: 'transaction-detail', params: { id: transactionId } })
+    await swap({ name: 'transaction-detail', params: { id: transactionId } })
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : 'Unable to confirm occurrence'
   } finally {
@@ -66,7 +74,7 @@ const onUnconfirm = async () => {
   error.value = ''
   try {
     const transactionId = await unconfirmRecurringOccurrence(tx.value.id)
-    await router.push({ name: 'transaction-detail', params: { id: transactionId } })
+    await swap({ name: 'transaction-detail', params: { id: transactionId } })
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : 'Unable to unconfirm occurrence'
   } finally {
@@ -78,11 +86,13 @@ const onDelete = async () => {
   if (!tx.value || deleting.value) return
   deleting.value = true
   error.value = ''
+  // Read before deleting, which clears the record.
+  const list = transactionsPath(dateTime.value)
   try {
     if (generated.value) await deleteRecurringOccurrence(tx.value.id)
     else if (standaloneOccurrence.value) await deleteStandaloneOccurrence(tx.value)
     else await remove(tx.value.id)
-    await router.push('/finance/transactions')
+    await exit(list, { consume: true })
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : 'Unable to delete transaction'
   } finally {
@@ -94,7 +104,7 @@ const onDelete = async () => {
   <div class="container flex max-w-[800px] flex-col gap-5 py-8">
     <AutoBreadcrumbs
       :page="tx?.name || 'Details'"
-      :items="{ Transactions: `/finance/transactions?m=${dateTime?.month}&y=${dateTime?.year}` }"
+      :items="{ Transactions: transactionsPath(dateTime) }"
       no-dashboard
     />
 
@@ -195,5 +205,12 @@ const onDelete = async () => {
         </DeleteDialog>
       </CardFooter>
     </Card>
+
+    <p v-else-if="loaded && !deleting" class="text-muted-foreground">
+      Transaction not found.
+      <RouterLink :to="{ name: 'transactions-list' }" class="underline">
+        View transactions
+      </RouterLink>
+    </p>
   </div>
 </template>

@@ -6,6 +6,8 @@ import { ref } from 'vue'
 
 const server = await createServer({
   server: { middlewareMode: true, watch: null, ws: false },
+  // Leave the dev server's dependency cache alone
+  optimizeDeps: { noDiscovery: true, include: [] },
   ssr: { noExternal: ['rrule'] },
   logLevel: 'error',
   appType: 'custom'

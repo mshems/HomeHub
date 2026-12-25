@@ -6,6 +6,8 @@ import { createServer } from 'vite'
 
 const server = await createServer({
   server: { middlewareMode: true, watch: null, ws: false },
+  // Leave the dev server's dependency cache alone
+  optimizeDeps: { noDiscovery: true, include: [] },
   ssr: { noExternal: ['rrule'] },
   logLevel: 'error',
   appType: 'custom'
@@ -149,7 +151,7 @@ test('transaction details delete generated occurrences separately from standalon
   assert.match(source, /if \(generated\.value\) await deleteRecurringOccurrence\(tx\.value\.id\)/)
   assert.match(source, /else if \(standaloneOccurrence\.value\) await deleteStandaloneOccurrence\(tx\.value\)/)
   assert.match(source, /else await remove\(tx\.value\.id\)/)
-  assert.match(source, /await router\.push\('\/finance\/transactions'\)/)
+  assert.match(source, /await exit\(list, \{ consume: true \}\)/)
   assert.match(source, /<CardFooter class="flex justify-center">/)
   assert.match(source, /:title="recurring \? 'Delete Occurrence' : 'Delete Transaction'"/)
   assert.match(source, /Other occurrences will stay/)

@@ -40,7 +40,7 @@ const onLogin = () => {
 
   pending.value = true
   login(email.value, password.value)
-    .then(() => router.push((route.query.redirect as string | undefined) || '/'))
+    .then(() => router.replace((route.query.redirect as string | undefined) || '/'))
     .catch((err) => {
       const code = err.code
       switch (code) {

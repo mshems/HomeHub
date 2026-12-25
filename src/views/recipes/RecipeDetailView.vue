@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import RecipeDetails from '@/components/recipes/RecipeDetails.vue'
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import { useCollection } from '@/composables/collections'
+import { useNavigation } from '@/composables/navigation'
 import { getRecipe } from '@/composables/recipes'
 import { useRecipes } from '@/composables/recipes'
 import type { IMeal, IRecipe } from '@/lib/models'
@@ -14,8 +15,9 @@ const router = useRouter()
 const recipe = getRecipe(props.id)
 
 const { remove } = useRecipes()
+const { exit } = useNavigation()
 const onDelete = () => {
-  remove(props.id).then(() => router.push('/recipes'))
+  remove(props.id).then(() => exit('/recipes', { consume: true }))
 }
 
 const onCook = (meal: IMeal, timestamp: number) => {
