@@ -31,7 +31,7 @@ const {
 const { remove } = useTransactions()
 
 const onDelete = () => {
-  remove(props.id).then(() => router.push('/finance/transactions'))
+  if (tx.value) remove(tx.value.id).then(() => router.push('/finance/transactions'))
 }
 </script>
 <template>
@@ -67,14 +67,17 @@ const onDelete = () => {
         <p v-if="recurring" class="text-muted-foreground text-sm">Recurring transaction</p>
       </CardHeader>
       <CardContent class="space-y-5 text-base">
-        <div v-if="!recurring" class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2">
           <Button
             variant="warning"
-            @click="() => router.push('/finance/transactions/edit?id=' + tx?.id)"
+            @click="router.push({ name: 'transaction-edit', query: { id: tx?.id } })"
           >
             <Pencil :size="20" class="mr-2" /> Edit
           </Button>
         </div>
+        <p v-if="recurring" class="text-muted-foreground text-sm">
+          Editing will save this occurrence as a standalone transaction.
+        </p>
         <div class="flex items-center gap-3"><Tag :size="20" />{{ tx.name }}</div>
         <div class="flex items-center gap-3"><Calendar :size="20" /> {{ date }}</div>
         <div class="flex items-center gap-3"><User :size="20" /> {{ user?.name }}</div>

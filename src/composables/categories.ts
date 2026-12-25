@@ -1,7 +1,7 @@
 import { useFilters } from './filters'
 import { useFilteredTransactions } from './transactions'
 import { ref as dbRef } from 'firebase/database'
-import type { Ref } from 'vue'
+import { toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useDatabase, useDatabaseList, useDatabaseObject } from 'vuefire'
 
 import type { ICategory, ITransaction } from '@/lib/models'
@@ -12,9 +12,15 @@ export const getCategoriesList = () => {
   return categories
 }
 
-export const getCategory = (id: string) => {
+export const getCategory = (id: MaybeRefOrGetter<string | undefined>) => {
   const db = useDatabase()
-  const category = useDatabaseObject<ICategory>(dbRef(db, 'data/finance/categories/' + id))
+  const category = useDatabaseObject<ICategory>(
+    () => {
+      const categoryId = toValue(id)
+      return categoryId ? dbRef(db, 'data/finance/categories/' + categoryId) : null
+    },
+    { reset: true }
+  )
   return category
 }
 

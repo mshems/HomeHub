@@ -12,6 +12,7 @@ export interface ITransaction {
 
 export interface IRecurringTransaction extends ITransaction {
   rrule: string
+  excludedOccurrences?: Record<string, true>
 }
 
 export interface IUser {

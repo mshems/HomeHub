@@ -2,8 +2,7 @@ import { useArrayFilter } from '@vueuse/core'
 import { DateTime } from 'luxon'
 import { type Ref, type MaybeRef, unref } from 'vue'
 
-import { getCategory } from '@/composables/categories'
-import type { ITransaction } from '@/lib/models'
+import type { ICategory, ITransaction } from '@/lib/models'
 import type { StringToFn, StringToObj } from '@/lib/types'
 
 interface ByDateRangeProps {
@@ -30,6 +29,7 @@ interface ByCategoryProps {
 
 interface ByTypeProps {
   type: MaybeRef<'need' | 'want' | 'save'>
+  categories: MaybeRef<ICategory[]>
 }
 
 interface ByCreditProps {
@@ -60,9 +60,9 @@ export const filterFns: StringToFn = {
   byNotCategory: (tx: ITransaction, { categories }: ByCategoryProps) => {
     return !unref(categories).includes(tx.category)
   },
-  byType: (tx: ITransaction, { type }: ByTypeProps) => {
-    const category = getCategory(tx.category)
-    return category.value?.type === unref(type)
+  byType: (tx: ITransaction, { type, categories }: ByTypeProps) => {
+    const category = unref(categories).find((category) => category.id === tx.category)
+    return category?.type === unref(type)
   },
   byCredit: (tx: ITransaction, { credit }: ByCreditProps) => {
     return tx.amount > 0 === unref(credit)

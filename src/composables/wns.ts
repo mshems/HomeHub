@@ -1,10 +1,13 @@
 import { useFilters } from './filters'
 import { useFilteredTransactions } from './transactions'
-import { computed, unref, type Ref } from 'vue'
+import { computed, unref, type MaybeRef, type Ref } from 'vue'
 
-import type { ITransaction } from '@/lib/models'
+import type { ICategory, ITransaction } from '@/lib/models'
 
-export const useWNS = (transactions: Ref<ITransaction[]>) => {
+export const useWNS = (
+  transactions: Ref<ITransaction[]>,
+  categories: MaybeRef<ICategory[]>
+) => {
   const { transactions: income, total: incomeTotal } = useFilteredTransactions(
     transactions,
     useFilters({
@@ -15,14 +18,14 @@ export const useWNS = (transactions: Ref<ITransaction[]>) => {
   const { transactions: wants, total: wantsTotal } = useFilteredTransactions(
     transactions,
     useFilters({
-      byType: { type: 'want' }
+      byType: { type: 'want', categories }
     }).filters
   )
 
   const { transactions: needs, total: needsTotal } = useFilteredTransactions(
     transactions,
     useFilters({
-      byType: { type: 'need' }
+      byType: { type: 'need', categories }
     }).filters
   )
 

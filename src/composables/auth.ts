@@ -1,18 +1,12 @@
 import { getUserByEmail } from './users'
 import { getAuth, signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import { computed, ref, watchEffect } from 'vue'
+import { computed } from 'vue'
 import { useCurrentUser } from 'vuefire'
-
-import { type IUser } from '@/lib/models'
 
 export const useAuth = () => {
   const auth = getAuth()
   const currentFirebaseUser = useCurrentUser()
-  const user = ref<IUser | undefined>(getUserByEmail(currentFirebaseUser.value?.email))
-
-  watchEffect(() => {
-    user.value = getUserByEmail(currentFirebaseUser.value?.email)
-  })
+  const user = getUserByEmail(() => currentFirebaseUser.value?.email)
 
   const login = async (email: string, password: string) => {
     return signInWithEmailAndPassword(auth, email, password)
@@ -22,7 +16,6 @@ export const useAuth = () => {
     signOut(auth)
       .then(() => {
         // console.log(currentFirebaseUser.value)
-        user.value = undefined
         // Sign-out successful.
       })
       .catch((error) => {

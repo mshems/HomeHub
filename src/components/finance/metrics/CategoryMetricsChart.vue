@@ -9,18 +9,19 @@ import {
   Tooltip
 } from 'chart.js'
 import { DateTime } from 'luxon'
-import { computed, useTemplateRef, unref } from 'vue'
+import { computed, toRef, useTemplateRef, unref } from 'vue'
 import { Bar } from 'vue-chartjs'
 
 import { useThemeColors } from '@/composables/themeColors'
 import { useWNS } from '@/composables/wns'
 import { formatBalance } from '@/lib/balance'
-import type { ITransaction } from '@/lib/models'
+import type { ICategory, ITransaction } from '@/lib/models'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip)
 
 const props = defineProps<{
   transactions: any[]
+  categories: ICategory[]
   months: number
   activeMonth?: any
 }>()
@@ -29,6 +30,7 @@ const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
 const { positiveColor, negativeColor, warningColor, mutedColor } = useThemeColors(wrapper)
 
 const nowRef = computed(() => unref(props.activeMonth) ?? DateTime.now())
+const categories = toRef(props, 'categories')
 const monthlyWNS = computed(() =>
   Array.from({ length: unref(props.months) }, (_, i) => {
     const monthStart = nowRef.value.startOf('month').minus({ months: unref(props.months) - 1 - i })
@@ -43,7 +45,7 @@ const monthlyWNS = computed(() =>
       })
     )
 
-    return { label, ...useWNS(monthTx) }
+    return { label, ...useWNS(monthTx, categories) }
   })
 )
 

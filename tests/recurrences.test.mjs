@@ -4,7 +4,7 @@ import { after, test } from 'node:test'
 import { createServer } from 'vite'
 
 const server = await createServer({
-  server: { middlewareMode: true, watch: null },
+  server: { middlewareMode: true, watch: null, hmr: false },
   ssr: { noExternal: ['rrule'] },
   logLevel: 'error',
   appType: 'custom'
@@ -13,8 +13,12 @@ after(() => server.close())
 
 const {
   expandRecurringTransactions,
+  getRecurringOccurrenceUpdates,
   getRecurringTransactionOccurrence,
-  parseRecurringTransactionId
+  parseRecurringTransactionId,
+  recurringOccurrenceKey,
+  recurringTransactionId,
+  standaloneRecurringTransactionId
 } = await server.ssrLoadModule('/src/lib/recurrences.ts')
 
 const date = (year, month, day, hour = 12, minute = 0, second = 0, millisecond = 0) =>
@@ -150,5 +154,75 @@ test('honors explicit UTC and named timezones for DTSTART and UTC UNTIL', () => 
         { zone: 'America/New_York' }
       ).toSeconds()
     ]
+  )
+})
+
+test('saving an occurrence atomically writes a standalone transaction and excludes only its original date', () => {
+  const recurring = transaction({ timestamp: date(2024, 1, 15, 12, 0, 0, 125).toSeconds() })
+  const original = date(2024, 2, 15, 12, 0, 0, 125).toSeconds()
+  const edited = {
+    amount: -1500,
+    category: 'other',
+    name: 'Changed rent',
+    notes: 'Moved',
+    paid_by: 'other-user',
+    timestamp: date(2024, 3, 20).toSeconds()
+  }
+  const standaloneId = standaloneRecurringTransactionId(recurring.id, original)
+  const exclusionKey = recurringOccurrenceKey(original)
+  const updates = getRecurringOccurrenceUpdates(recurring.id, original, edited)
+  assert.deepEqual(updates, {
+    [`data/finance/transactions/${standaloneId}`]: edited,
+    [`data/finance/recurrences/${recurring.id}/excludedOccurrences/${exclusionKey}`]: true
+  })
+  assert.equal(standaloneId, standaloneRecurringTransactionId(recurring.id, original))
+  assert.notEqual(
+    standaloneId,
+    standaloneRecurringTransactionId(recurring.id, date(2024, 3, 15).toSeconds())
+  )
+  assert.equal(parseRecurringTransactionId(standaloneId), undefined)
+
+  const excluded = {
+    ...recurring,
+    excludedOccurrences: { [exclusionKey]: true }
+  }
+  const other = transaction({ id: 'other', timestamp: recurring.timestamp })
+  const results = expand([excluded, other], date(2024, 1, 1), date(2024, 4, 1))
+  assert.deepEqual(
+    results.filter((item) => item.id.startsWith('recurrence:rent:')).map((item) => item.timestamp),
+    [recurring.timestamp, date(2024, 3, 15, 12, 0, 0, 125).toSeconds()]
+  )
+  assert.ok(results.some((item) => item.id === recurringTransactionId('other', original)))
+  assert.equal(getRecurringTransactionOccurrence(excluded, original), undefined)
+  assert.equal(getRecurringTransactionOccurrence(recurring, original).timestamp, original)
+})
+
+test('exclusions for different occurrences are stored independently', () => {
+  const recurring = transaction()
+  const first = date(2024, 2, 15).toSeconds()
+  const second = date(2024, 3, 15).toSeconds()
+  const edits = { ...recurring }
+  delete edits.id
+  delete edits.rrule
+  const firstUpdate = getRecurringOccurrenceUpdates(recurring.id, first, edits)
+  const secondUpdate = getRecurringOccurrenceUpdates(recurring.id, second, edits)
+  assert.equal(Object.keys(firstUpdate).length, 2)
+  assert.equal(Object.keys(secondUpdate).length, 2)
+  assert.ok(Object.keys(firstUpdate).every((key) => !(key in secondUpdate)))
+  assert.equal(
+    expand(
+      [
+        {
+          ...recurring,
+          excludedOccurrences: {
+            [recurringOccurrenceKey(first)]: true,
+            [recurringOccurrenceKey(second)]: true
+          }
+        }
+      ],
+      date(2024, 2, 1),
+      date(2024, 3, 31)
+    ).length,
+    0
   )
 })

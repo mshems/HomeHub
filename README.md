@@ -46,5 +46,7 @@ Each record uses the transaction fields (`amount`, `category`, `name`, `notes`, 
 `FREQ=MONTHLY;BYMONTHDAY=15` or `FREQ=WEEKLY;BYDAY=MO;COUNT=4`. The transaction timestamp is
 the default start date; rules without a timezone use the viewer's local time. An explicit `DTSTART`
 can also specify a timezone. Generated occurrences are shown in the transactions list and finance
-metrics without being written to the transactions collection. They can be viewed but not edited or
-deleted as individual transactions.
+metrics without being written to the transactions collection. Editing an occurrence saves it as a
+standalone transaction and records its original timestamp (in milliseconds) under
+`excludedOccurrences` on the recurrence. Other occurrences are unaffected, and the standalone
+transaction can subsequently be edited or deleted normally.

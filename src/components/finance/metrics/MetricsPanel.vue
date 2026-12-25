@@ -66,7 +66,12 @@ const activeMonthTotal = (category: ICategory) => {
 <template>
   <div class="space-y-3">
     <div class="bg-muted rounded-md p-3">
-      <CategoryMetricsChart :transactions="inWindowTx" :months="windowSize" :active-month="date" />
+      <CategoryMetricsChart
+        :transactions="inWindowTx"
+        :categories="categories"
+        :months="windowSize"
+        :active-month="date"
+      />
     </div>
     <ItemGroup class="grid grid-cols-1 gap-2 lg:grid-cols-2">
       <template

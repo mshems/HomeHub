@@ -2,7 +2,7 @@ import { getCategory } from './categories'
 import { useCollection } from './collections'
 import { getUser } from './users'
 import { useArrayReduce } from '@vueuse/core'
-import { ref as dbRef } from 'firebase/database'
+import { get, ref as dbRef, update } from 'firebase/database'
 import { DateTime } from 'luxon'
 import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useDatabase, useDatabaseList, useDatabaseObject } from 'vuefire'
@@ -12,8 +12,10 @@ import { filterTransactions, type Filters } from '@/lib/filters'
 import type { IRecurringTransaction, ITransaction } from '@/lib/models'
 import {
   expandRecurringTransactions,
+  getRecurringOccurrenceUpdates,
   getRecurringTransactionOccurrence,
-  parseRecurringTransactionId
+  parseRecurringTransactionId,
+  standaloneRecurringTransactionId
 } from '@/lib/recurrences'
 
 export const getTransaction = (id: string) => {
@@ -32,26 +34,43 @@ export const getRecurringTransaction = (id: string) => {
   return useDatabaseObject<IRecurringTransaction>(dbRef(db, `data/finance/recurrences/${id}`))
 }
 
-const getRecurringOccurrence = (id: string, timestamp: number) => {
-  const recurrence = getRecurringTransaction(id)
-  return computed(() =>
-    recurrence.value ? getRecurringTransactionOccurrence(recurrence.value, timestamp) : undefined
+const getTransactionData = (id: string) => {
+  const occurrence = parseRecurringTransactionId(id)
+  if (!occurrence) {
+    const transaction = getTransaction(id)
+    return { data: transaction, promise: transaction.promise.value }
+  }
+
+  const recurrence = getRecurringTransaction(occurrence.recurrenceId)
+  const standalone = getTransaction(
+    standaloneRecurringTransactionId(occurrence.recurrenceId, occurrence.timestamp)
   )
+  const data = computed(
+    () =>
+      (recurrence.value
+        ? getRecurringTransactionOccurrence(recurrence.value, occurrence.timestamp)
+        : undefined) ?? standalone.value
+  )
+  const promise = Promise.all([recurrence.promise.value, standalone.promise.value]).then(
+    ([recurrence, standalone]) =>
+      (recurrence
+        ? getRecurringTransactionOccurrence(recurrence, occurrence.timestamp)
+        : undefined) ?? standalone
+  )
+  return { data, promise }
 }
 
 export const useTransactionDetails = (id: string) => {
-  const occurrence = parseRecurringTransactionId(id)
-  const tx = occurrence
-    ? getRecurringOccurrence(occurrence.recurrenceId, occurrence.timestamp)
-    : getTransaction(id)
-  const user = computed(() => (tx.value ? getUser(tx.value.paid_by).value : undefined))
-  const category = computed(() => (tx.value ? getCategory(tx.value.category).value : undefined))
+  const { data: tx, promise } = getTransactionData(id)
+  const user = getUser(() => tx.value?.paid_by)
+  const category = getCategory(() => tx.value?.category)
   const dateTime = computed(() => (tx.value ? DateTime.fromSeconds(tx.value.timestamp) : undefined))
   const date = computed(() =>
     tx.value ? DateTime.fromSeconds(tx.value.timestamp).toFormat('MMM. d, yyyy') : undefined
   )
   const type = computed(() => (tx.value ? balanceType(tx.value.amount) : 'neutral'))
-  return { data: tx, user, category, date, dateTime, type, recurring: !!occurrence }
+  const recurring = computed(() => !!tx.value && !!parseRecurringTransactionId(tx.value.id))
+  return { data: tx, user, category, date, dateTime, type, recurring, promise }
 }
 
 export const getTransactionsList = () => {
@@ -69,6 +88,36 @@ export const getRecurringTransactionsList = () => {
 
 export const useRecurringTransactions = () =>
   useCollection<IRecurringTransaction>('data/finance/recurrences')
+
+export const useSaveRecurringOccurrence = () => {
+  const db = useDatabase()
+  return async (id: string, transaction: Omit<ITransaction, 'id'>) => {
+    const occurrence = parseRecurringTransactionId(id)
+    if (!occurrence) throw new Error('Invalid recurring transaction occurrence')
+
+    const snapshot = await get(dbRef(db, `data/finance/recurrences/${occurrence.recurrenceId}`))
+    if (!snapshot.exists()) throw new Error('Recurring transaction not found')
+    const recurrence: IRecurringTransaction = { ...snapshot.val(), id: occurrence.recurrenceId }
+    if (
+      !getRecurringTransactionOccurrence(
+        { ...recurrence, excludedOccurrences: undefined },
+        occurrence.timestamp
+      )
+    ) {
+      throw new Error('Recurring transaction occurrence not found')
+    }
+
+    const standaloneId = standaloneRecurringTransactionId(
+      occurrence.recurrenceId,
+      occurrence.timestamp
+    )
+    await update(
+      dbRef(db),
+      getRecurringOccurrenceUpdates(occurrence.recurrenceId, occurrence.timestamp, transaction)
+    )
+    return standaloneId
+  }
+}
 
 export const getTransactionsInWindow = (
   start: MaybeRefOrGetter<DateTime>,

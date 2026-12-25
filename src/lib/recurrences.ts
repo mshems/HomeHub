@@ -60,9 +60,21 @@ export const parseRecurringTransactionId = (id: string) => {
   return { recurrenceId: decodeURIComponent(recurrenceId), timestamp }
 }
 
+export const recurringOccurrenceKey = (timestamp: number) => String(Math.round(timestamp * 1000))
+
+export const standaloneRecurringTransactionId = (recurrenceId: string, timestamp: number) =>
+  `recurring-${encodeURIComponent(recurrenceId)}-${recurringOccurrenceKey(timestamp)}`
+
 const occurrence = (transaction: IRecurringTransaction, timestamp: number): ITransaction => {
-  const { rrule, ...data } = transaction
-  return { ...data, id: recurringTransactionId(transaction.id, timestamp), timestamp }
+  return {
+    id: recurringTransactionId(transaction.id, timestamp),
+    amount: transaction.amount,
+    category: transaction.category,
+    name: transaction.name,
+    notes: transaction.notes,
+    paid_by: transaction.paid_by,
+    timestamp
+  }
 }
 
 export const expandRecurringTransactions = (
@@ -75,7 +87,9 @@ export const expandRecurringTransactions = (
     const { rule, zone } = getRule(transaction)
     return rule
       .between(toRuleDate(start.setZone(zone)), toRuleDate(end.setZone(zone)), true)
-      .map((date) => occurrence(transaction, fromRuleDate(date, zone).toSeconds()))
+      .map((date) => fromRuleDate(date, zone).toSeconds())
+      .filter((timestamp) => !transaction.excludedOccurrences?.[recurringOccurrenceKey(timestamp)])
+      .map((timestamp) => occurrence(transaction, timestamp))
   })
 }
 
@@ -86,3 +100,14 @@ export const getRecurringTransactionOccurrence = (
   const date = DateTime.fromSeconds(timestamp)
   return expandRecurringTransactions([transaction], date, date)[0]
 }
+
+export const getRecurringOccurrenceUpdates = (
+  recurrenceId: string,
+  timestamp: number,
+  transaction: Omit<ITransaction, 'id'>
+) => ({
+  [`data/finance/transactions/${standaloneRecurringTransactionId(recurrenceId, timestamp)}`]:
+    transaction,
+  [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
+    true
+})
