@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Repeat2, StickyNote } from 'lucide-vue-next'
+import { StickyNote } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
+import { computed } from 'vue'
 
 import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
@@ -9,7 +10,6 @@ import { getCategory } from '@/composables/categories'
 import { getUser } from '@/composables/users'
 import { formatBalance, balanceType } from '@/lib/balance'
 import type { IRecurringTransaction } from '@/lib/models'
-import { parseRecurringTransactionId } from '@/lib/recurrences'
 import { cn } from '@/lib/utils'
 import { balanceTextVariants } from '@/lib/variants'
 
@@ -18,7 +18,7 @@ const props = defineProps<{
 }>()
 const user = getUser(props.transaction.paid_by)
 const category = getCategory(props.transaction.category)
-const type = balanceType(props.transaction.amount)
+const type = computed(() => balanceType(props.transaction.amount))
 </script>
 
 <template>
@@ -37,13 +37,9 @@ const type = balanceType(props.transaction.amount)
           </div>
           <div class="text-muted-foreground flex items-center font-serif text-sm">
             {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
-            <Repeat2
-              v-if="parseRecurringTransactionId(transaction.id)"
-              class="text-muted-foreground ml-2"
-              :size="14"
-              aria-label="Recurring transaction"
-              role="img"
-            />
+            <span v-if="transaction.endDate !== undefined" class="ml-2">
+              Ends {{ DateTime.fromSeconds(transaction.endDate).toLocaleString() }}
+            </span>
             <StickyNote v-if="transaction.notes" class="text-muted-foreground ml-2" :size="14" />
           </div>
         </div>

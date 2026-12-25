@@ -1,26 +1,65 @@
 <script setup lang="ts">
+import { CircleAlert, LoaderCircle, Plus } from 'lucide-vue-next'
+import { computed, unref } from 'vue'
+
+import RecurrenceFilters from '@/components/finance/tx/RecurrenceFilters.vue'
 import RecurrenceListItem from '@/components/finance/tx/RecurrenceListItem.vue'
+import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { getRecurringTransactionList } from '@/composables/transactions'
+import { useFilters } from '@/composables/filters'
+import { getRecurringTransactionList } from '@/composables/recurrences'
+import { filterRecurringTransactions } from '@/lib/recurrences'
 
 const recurrences = getRecurringTransactionList()
+const { error, pending } = recurrences
+const filterContext = useFilters({ byRecurrenceStatus: { status: 'active' } })
+const displayedRecurrences = computed(() =>
+  filterRecurringTransactions(
+    recurrences.value,
+    unref(filterContext.filters.value.byRecurrenceStatus?.status) ?? 'active'
+  )
+)
 </script>
 
 <template>
   <div ref="containerEl" class="container flex max-w-[800px] flex-col gap-3 py-8">
     <div ref="contentEl" class="flex flex-col gap-3 overflow-hidden">
-      <!-- Recurrences -->
-      <!-- {{ recurrences }} -->
+      <Button variant="accent" class="self-start" as-child>
+        <RouterLink :to="{ name: 'transaction-edit', query: { recurring: '1' } }">
+          <Plus class="mr-2 size-4" /> New Recurrence
+        </RouterLink>
+      </Button>
       <Card>
-        <CardHeader class="font-title pb-2 text-xl font-semibold">
+        <CardHeader class="font-title pb-4 text-xl font-semibold">
           <CardTitle>Recurring Transactions</CardTitle>
         </CardHeader>
         <CardContent class="flex flex-col gap-2 px-2">
-          <RecurrenceListItem
-            v-for="recurrence in recurrences"
+          <RecurrenceFilters :filterContext="filterContext" :recurrences="recurrences" />
+          <p v-if="error" role="alert" class="text-negative-typography px-3 py-5">
+            {{ error.message || 'Unable to load recurring transactions' }}
+          </p>
+          <div
+            v-else-if="pending"
+            class="text-muted-foreground mx-auto flex w-fit items-center justify-center rounded-md px-3 py-5"
+          >
+            <LoaderCircle :size="24" class="text-muted-foreground mr-2 animate-spin" />
+            Loading recurring transactions...
+          </div>
+          <div
+            v-else-if="!displayedRecurrences.length"
+            class="text-muted-foreground mx-auto flex w-fit items-center justify-center rounded-md px-3 py-5"
+          >
+            <CircleAlert :size="18" class="text-warning-typography mr-2" />
+            No recurring transactions found
+          </div>
+          <RouterLink
+            v-for="recurrence in displayedRecurrences"
             :key="recurrence.id"
-            :transaction="recurrence"
-          />
+            :to="{ name: 'recurrence-detail', params: { id: recurrence.id } }"
+            class="block"
+          >
+            <RecurrenceListItem :transaction="recurrence" />
+          </RouterLink>
         </CardContent>
       </Card>
     </div>

@@ -4,26 +4,20 @@ import { vMaska } from 'maska/vue'
 import { computed, reactive } from 'vue'
 
 import { Input } from '@/components/ui/input'
+import { getTransactionAmount, parseMoneyInput } from '@/lib/balance'
 
 const emit = defineEmits(['update:amount'])
 const props = defineProps<{
-  amount: number
+  amount: number | undefined
 }>()
 
 const inner = computed({
   get: () => {
-    return props.amount.toFixed(2)
+    return getTransactionAmount(props.amount)?.toFixed(2) ?? ''
   },
   set: (value: string) => {
-    if (value === undefined) return
-    if (!value.includes('.')) {
-      if (value.length === 1) {
-        value = `0.0${value}`
-      } else {
-        value = `0.${value}`
-      }
-    }
-    emit('update:amount', parseFloat(value))
+    const amount = parseMoneyInput(value)
+    if (amount !== undefined) emit('update:amount', amount)
   }
 })
 

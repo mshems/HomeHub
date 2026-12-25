@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Repeat2, StickyNote } from 'lucide-vue-next'
+import { Check, Repeat2, StickyNote } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
+import { computed } from 'vue'
 
 import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
@@ -9,7 +10,7 @@ import { getCategory } from '@/composables/categories'
 import { getUser } from '@/composables/users'
 import { formatBalance, balanceType } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
-import { parseRecurringTransactionId } from '@/lib/recurrences'
+import { isUnconfirmedRecurringOccurrence, parseRecurringTransactionId } from '@/lib/recurrences'
 import { cn } from '@/lib/utils'
 import { balanceTextVariants } from '@/lib/variants'
 
@@ -18,11 +19,14 @@ const props = defineProps<{
 }>()
 const user = getUser(props.transaction.paid_by)
 const category = getCategory(props.transaction.category)
-const type = balanceType(props.transaction.amount)
+const type = computed(() => balanceType(props.transaction.amount))
 </script>
 
 <template>
-  <Card :hoverable="true">
+  <Card
+    :hoverable="true"
+    :variant="isUnconfirmedRecurringOccurrence(transaction) ? 'warning' : 'default'"
+  >
     <CardContent class="flex flex-row justify-between p-3 font-sans">
       <div class="flex flex-row items-center gap-3">
         <template v-if="category">
@@ -42,6 +46,13 @@ const type = balanceType(props.transaction.amount)
               class="text-muted-foreground ml-2"
               :size="14"
               aria-label="Recurring transaction"
+              role="img"
+            />
+            <Check
+              v-if="transaction.confirmed === true"
+              class="text-positive-typography ml-2"
+              :size="14"
+              aria-label="Confirmed occurrence"
               role="img"
             />
             <StickyNote v-if="transaction.notes" class="text-muted-foreground ml-2" :size="14" />

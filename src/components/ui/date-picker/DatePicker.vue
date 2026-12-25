@@ -12,8 +12,19 @@ import { cn } from '@/lib/utils'
 
 const emit = defineEmits(['update:timestamp'])
 const props = defineProps<{
+  id?: string
   timestamp: number | undefined
+  min?: number
 }>()
+
+const toCalendarDate = (timestamp: number) => {
+  const date = DateTime.fromSeconds(timestamp)
+  return new CalendarDate(date.year, date.month, date.day)
+}
+
+const minimumDate = computed(() =>
+  props.min !== undefined ? toCalendarDate(props.min) : undefined
+)
 
 const toDT = (dv: DateValue) => {
   const now = DateTime.now()
@@ -30,11 +41,7 @@ const toDT = (dv: DateValue) => {
 
 const inner = computed({
   get() {
-    if (props.timestamp) {
-      const dt = DateTime.fromSeconds(props.timestamp)
-      return new CalendarDate(dt.year, dt.month, dt.day)
-    }
-    return undefined
+    return props.timestamp !== undefined ? toCalendarDate(props.timestamp) : undefined
   },
   set(val) {
     if (val) {
@@ -51,6 +58,8 @@ const calendarOpen = ref(false)
   <Popover :open="calendarOpen">
     <PopoverTrigger as-child>
       <Button
+        :id="id"
+        type="button"
         @click="calendarOpen = !calendarOpen"
         variant="outline"
         :class="
@@ -67,6 +76,7 @@ const calendarOpen = ref(false)
     <PopoverContent class="w-auto p-0">
       <Calendar
         v-model="inner"
+        :min-value="minimumDate"
         @update:model-value="() => (calendarOpen = false)"
         initial-focus
         @keydown.escape="calendarOpen = false"

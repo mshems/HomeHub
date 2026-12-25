@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import { computed, unref, type MaybeRef, type Ref } from 'vue'
 
+import { getTransactionAmount } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 
 export const useMonthlyTotals = (
@@ -22,7 +23,7 @@ export const useMonthlyTotals = (
           const d = DateTime.fromSeconds(t.timestamp)
           return d.month === mo && d.year === y
         })
-        .reduce((sum, t) => sum + t.amount, 0)
+        .reduce((sum, t) => sum + (getTransactionAmount(t.amount) ?? 0), 0)
       totals.push(total)
     }
 

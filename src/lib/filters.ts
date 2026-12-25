@@ -1,8 +1,10 @@
 import { useArrayFilter } from '@vueuse/core'
 import { DateTime } from 'luxon'
-import { type Ref, type MaybeRef, unref } from 'vue'
+import { type Ref, type MaybeRef, isRef, unref } from 'vue'
 
+import { getTransactionAmount } from '@/lib/balance'
 import type { ICategory, ITransaction } from '@/lib/models'
+import { parseRecurringTransactionId, type RecurrenceStatus } from '@/lib/recurrences'
 import type { StringToFn, StringToObj } from '@/lib/types'
 
 interface ByDateRangeProps {
@@ -36,6 +38,24 @@ interface ByCreditProps {
   credit: MaybeRef<boolean>
 }
 
+interface ByRecurrenceStatusProps {
+  status: MaybeRef<RecurrenceStatus | 'all'>
+}
+
+type ByRecurringProps =
+  | { recurring: MaybeRef<boolean>; is_recurring?: never }
+  | { recurring?: never; is_recurring: MaybeRef<boolean> }
+
+type RecurringFilter = MaybeRef<boolean> | ByRecurringProps
+
+const byRecurring = (tx: ITransaction, filter: RecurringFilter) => {
+  const recurring =
+    typeof filter === 'boolean' || isRef(filter)
+      ? unref(filter)
+      : unref(filter.recurring ?? filter.is_recurring)
+  return (parseRecurringTransactionId(tx.id) !== undefined) === recurring
+}
+
 export const filterFns: StringToFn = {
   byDateRange: (tx: ITransaction, { start, end }: ByDateRangeProps) => {
     const date = DateTime.fromSeconds(tx.timestamp)
@@ -65,8 +85,11 @@ export const filterFns: StringToFn = {
     return category?.type === unref(type)
   },
   byCredit: (tx: ITransaction, { credit }: ByCreditProps) => {
-    return tx.amount > 0 === unref(credit)
-  }
+    const amount = getTransactionAmount(tx.amount)
+    return amount !== undefined && amount > 0 === unref(credit)
+  },
+  byRecurring,
+  is_recurring: byRecurring
 }
 
 export interface Filters extends StringToObj {
@@ -78,12 +101,15 @@ export interface Filters extends StringToObj {
   byNotCategory?: ByCategoryProps
   byType?: ByTypeProps
   byCredit?: ByCreditProps
+  byRecurring?: RecurringFilter
+  byRecurrenceStatus?: ByRecurrenceStatusProps
+  is_recurring?: RecurringFilter
 }
 
 export function filterTransactions(transactions: Ref<ITransaction[]>, filters: Filters) {
   return useArrayFilter(transactions, (tx) => {
     for (const key in filters) {
-      if (filters[key]) {
+      if (filters[key] !== undefined) {
         const fn = filterFns[key]
         if (!fn) {
           console.error(`Filter function for ${key} does not exist`)

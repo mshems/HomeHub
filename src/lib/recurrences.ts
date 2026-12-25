@@ -1,7 +1,253 @@
 import { DateTime } from 'luxon'
-import { rrulestr } from 'rrule'
+import { Frequency, RRule, RRuleSet, rrulestr, type Weekday } from 'rrule'
 
-import type { IRecurringTransaction, ITransaction } from '@/lib/models'
+import { getTransactionAmount } from '@/lib/balance'
+import type { IRecurringOccurrence, IRecurringTransaction, ITransaction } from '@/lib/models'
+
+export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
+export type RecurrenceWeekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU'
+export type RecurrenceStatus = 'active' | 'inactive'
+
+export interface RecurrenceSettings {
+  frequency: RecurrenceFrequency
+  interval: string
+  weekdays: RecurrenceWeekday[]
+  monthlyDay: 'date' | 'last'
+  end: 'never' | 'date' | 'count'
+  until: string
+  count: string
+}
+
+export const recurrenceWeekdays: { value: RecurrenceWeekday; label: string }[] = [
+  { value: 'MO', label: 'Mon' },
+  { value: 'TU', label: 'Tue' },
+  { value: 'WE', label: 'Wed' },
+  { value: 'TH', label: 'Thu' },
+  { value: 'FR', label: 'Fri' },
+  { value: 'SA', label: 'Sat' },
+  { value: 'SU', label: 'Sun' }
+]
+
+const positiveInteger = (value: string) => {
+  if (!/^\d+$/.test(value)) return undefined
+  const number = Number(value)
+  return Number.isSafeInteger(number) && number > 0 ? number : undefined
+}
+
+export const buildRecurrenceRule = (settings: RecurrenceSettings, timestamp: number) => {
+  const frequencies: RecurrenceFrequency[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']
+  if (!frequencies.includes(settings.frequency)) throw new Error('Choose a repeat frequency')
+  const interval = positiveInteger(settings.interval)
+  if (!interval) throw new Error('Repeat interval must be a positive whole number')
+
+  const parts = [`FREQ=${settings.frequency}`]
+  if (interval > 1) parts.push(`INTERVAL=${interval}`)
+
+  if (settings.frequency === 'WEEKLY' && settings.weekdays.length) {
+    const weekdays = recurrenceWeekdays.filter((day) => settings.weekdays.includes(day.value))
+    if (weekdays.length !== new Set(settings.weekdays).size) {
+      throw new Error('Choose valid weekdays')
+    }
+    parts.push(`BYDAY=${weekdays.map((day) => day.value).join(',')}`)
+  }
+  if (settings.frequency === 'MONTHLY' && settings.monthlyDay === 'last') {
+    parts.push('BYMONTHDAY=-1')
+  }
+
+  if (settings.end === 'count') {
+    const count = positiveInteger(settings.count)
+    if (!count) throw new Error('Number of occurrences must be a positive whole number')
+    parts.push(`COUNT=${count}`)
+  } else if (settings.end === 'date') {
+    const until = DateTime.fromISO(settings.until)
+    if (!until.isValid) throw new Error('Choose an end date')
+    if (until.startOf('day') < DateTime.fromSeconds(timestamp).startOf('day')) {
+      throw new Error('End date cannot be before the start date')
+    }
+    parts.push(`UNTIL=${until.toFormat('yyyyMMdd')}`)
+  }
+
+  return parts.join(';')
+}
+
+export const buildRecurringTransaction = (
+  transaction: Omit<ITransaction, 'id'>,
+  settings: RecurrenceSettings
+): Omit<IRecurringTransaction, 'id'> => {
+  const rrule = buildRecurrenceRule(settings, transaction.timestamp)
+  const endDate =
+    settings.end === 'date' ? DateTime.fromISO(settings.until).endOf('day').toSeconds() : undefined
+  return {
+    amount: transaction.amount,
+    category: transaction.category,
+    name: transaction.name,
+    notes: transaction.notes,
+    paid_by: transaction.paid_by,
+    timestamp: transaction.timestamp,
+    rrule,
+    ...(endDate !== undefined ? { endDate } : {})
+  }
+}
+
+const recurrenceSettingsEqual = (first: RecurrenceSettings, second: RecurrenceSettings) =>
+  first.frequency === second.frequency &&
+  first.interval === second.interval &&
+  first.monthlyDay === second.monthlyDay &&
+  first.end === second.end &&
+  (first.frequency !== 'WEEKLY' ||
+    [...first.weekdays].sort().join(',') === [...second.weekdays].sort().join(',')) &&
+  (first.end !== 'count' || first.count === second.count) &&
+  (first.end !== 'date' || first.until === second.until)
+
+const defaultRecurrenceSettings = (): RecurrenceSettings => ({
+  frequency: 'MONTHLY',
+  interval: '1',
+  weekdays: [],
+  monthlyDay: 'date',
+  end: 'never',
+  until: '',
+  count: ''
+})
+
+export const getRecurrenceEditorState = (transaction: IRecurringTransaction) => {
+  const settings = defaultRecurrenceSettings()
+  const { rule, zone } = getRule(transaction)
+  if (!(rule instanceof RRule)) return { settings, custom: true }
+
+  const options = rule.origOptions
+  const frequencies: Partial<Record<Frequency, RecurrenceFrequency>> = {
+    [Frequency.DAILY]: 'DAILY',
+    [Frequency.WEEKLY]: 'WEEKLY',
+    [Frequency.MONTHLY]: 'MONTHLY',
+    [Frequency.YEARLY]: 'YEARLY'
+  }
+  const frequency = options.freq === undefined ? undefined : frequencies[options.freq]
+  if (!frequency) return { settings, custom: true }
+  settings.frequency = frequency
+  settings.interval = String(options.interval ?? 1)
+
+  const unsupported = [
+    options.bysetpos,
+    options.bymonth,
+    options.byeaster,
+    options.byyearday,
+    options.byweekno,
+    options.byhour,
+    options.byminute,
+    options.bysecond,
+    options.bynmonthday,
+    options.bynweekday
+  ].some((value) => value !== undefined && value !== null)
+  if (unsupported) return { settings, custom: true }
+
+  if (options.byweekday !== undefined && options.byweekday !== null) {
+    const values = Array.isArray(options.byweekday) ? options.byweekday : [options.byweekday]
+    const days = values.map((day: Weekday | number | string) => {
+      if (typeof day === 'number') return recurrenceWeekdays[day]?.value
+      if (typeof day === 'string')
+        return recurrenceWeekdays.find((item) => item.value === day)?.value
+      return day.n === undefined || day.n === null
+        ? recurrenceWeekdays[day.weekday]?.value
+        : undefined
+    })
+    if (frequency !== 'WEEKLY' || days.some((day) => !day)) return { settings, custom: true }
+    settings.weekdays = days.filter((day): day is RecurrenceWeekday => !!day)
+  }
+
+  if (options.bymonthday !== undefined && options.bymonthday !== null) {
+    const days = Array.isArray(options.bymonthday) ? options.bymonthday : [options.bymonthday]
+    if (frequency !== 'MONTHLY' || days.length !== 1) return { settings, custom: true }
+    if (days[0] === -1) settings.monthlyDay = 'last'
+    else if (days[0] !== DateTime.fromSeconds(transaction.timestamp, { zone }).day) {
+      return { settings, custom: true }
+    }
+  }
+
+  if (options.count !== undefined && options.count !== null) {
+    settings.end = 'count'
+    settings.count = String(options.count)
+  }
+  if (transaction.endDate !== undefined) {
+    if (settings.end === 'count') return { settings, custom: true }
+    settings.end = 'date'
+    settings.until = DateTime.fromSeconds(transaction.endDate).toISODate() ?? ''
+  } else if (options.until) {
+    if (settings.end === 'count') return { settings, custom: true }
+    settings.end = 'date'
+    settings.until = fromRuleDate(options.until, zone).toISODate() ?? ''
+  }
+  return { settings, custom: false }
+}
+
+const updateRecurrenceStart = (rrule: string, timestamp: number) =>
+  rrule.replace(
+    /(^|[\s;])(DTSTART(?:;TZID=([^:;=\s]+))?[:=])(\d{8})(T\d{6})?(Z)?/gi,
+    (
+      _match,
+      prefix: string,
+      property: string,
+      timezone: string | undefined,
+      date: string,
+      time: string | undefined,
+      utc: string | undefined
+    ) => {
+      const zone = timezone || (utc ? 'utc' : DateTime.local().zone)
+      const start = DateTime.fromSeconds(timestamp, { zone })
+      return `${prefix}${property}${start.toFormat(time ? "yyyyMMdd'T'HHmmss" : 'yyyyMMdd')}${utc ?? ''}`
+    }
+  )
+
+export const getRecurringTransactionEdit = (
+  original: IRecurringTransaction,
+  transaction: Omit<ITransaction, 'id'>,
+  settings: RecurrenceSettings,
+  customRule?: string
+): Omit<IRecurringTransaction, 'id'> => {
+  const previous = getRecurrenceEditorState(original)
+  let rrule = original.rrule
+  let endDate = original.endDate
+  if (customRule !== undefined) {
+    rrule = customRule.trim()
+    if (!rrule) throw new Error('Enter a recurrence rule')
+    if (rrule === original.rrule.trim()) rrule = original.rrule
+    getRule({ ...original, rrule })
+  } else if (previous.custom || !recurrenceSettingsEqual(previous.settings, settings)) {
+    const updated = buildRecurringTransaction(transaction, settings)
+    rrule = updated.rrule
+    endDate =
+      original.endDate !== undefined &&
+      previous.settings.end === 'date' &&
+      settings.end === 'date' &&
+      previous.settings.until === settings.until
+        ? original.endDate
+        : updated.endDate
+    const start = /(?:^|\s)DTSTART(?:;TZID=[^:;=\s]+)?[:=]\d{8}(?:T\d{6})?Z?/i.exec(
+      original.rrule
+    )?.[0]
+    if (start) rrule = `${start.trim()}\nRRULE:${rrule}`
+  }
+  if (transaction.timestamp !== original.timestamp)
+    rrule = updateRecurrenceStart(rrule, transaction.timestamp)
+  return {
+    amount: transaction.amount,
+    category: transaction.category,
+    name: transaction.name,
+    notes: transaction.notes,
+    paid_by: transaction.paid_by,
+    timestamp: transaction.timestamp,
+    rrule,
+    ...(endDate !== undefined ? { endDate } : {})
+  }
+}
+
+export const getRecurringTransactionCreationUpdates = (
+  id: string,
+  transaction: Omit<IRecurringTransaction, 'id'>,
+  replaceTransaction = false
+) => ({
+  [`data/finance/recurrences/${id}`]: transaction,
+  ...(replaceTransaction ? { [`data/finance/transactions/${id}`]: null } : {})
+})
 
 const toRuleDate = (date: DateTime) => {
   const result = new Date(0)
@@ -33,6 +279,7 @@ const getRule = (transaction: IRecurringTransaction) => {
     throw new Error(`Invalid recurrence timezone: ${zone}`)
   }
   const start = DateTime.fromSeconds(transaction.timestamp, { zone })
+  const dateOnlyUntil = /(?:^|[;\s])UNTIL=(\d{8})(?=;|$|\s)/i.exec(transaction.rrule)?.[1]
   const rule = transaction.rrule
     .replace(/(^|\s)(DTSTART(?:;TZID=[^:;=\s]+)?)=/gi, '$1$2:')
     .replace(/(DTSTART);TZID=[^:;=\s]+/gi, '$1')
@@ -41,18 +288,67 @@ const getRule = (transaction: IRecurringTransaction) => {
       const until = DateTime.fromFormat(value, "yyyyMMdd'T'HHmmss", { zone: 'utc' }).setZone(zone)
       return prefix + until.toFormat("yyyyMMdd'T'HHmmss")
     })
+  const parsed = rrulestr(rule, explicitStart ? undefined : { dtstart: toRuleDate(start) })
+  if (dateOnlyUntil && parsed instanceof RRule) {
+    parsed.options.until = toRuleDate(DateTime.fromFormat(dateOnlyUntil, 'yyyyMMdd').endOf('day'))
+  }
   // Treat dates as wall time in the rule's timezone so a monthly expense stays on the same day across DST.
   return {
-    rule: rrulestr(rule, explicitStart ? undefined : { dtstart: toRuleDate(start) }),
+    rule: parsed,
     zone
   }
+}
+
+export const getRecurringTransactionRuleText = (transaction: IRecurringTransaction) =>
+  getRule(transaction).rule.toText()
+
+export const isRecurringTransactionActive = (
+  transaction: IRecurringTransaction,
+  now = DateTime.now()
+) => {
+  if (transaction.endDate != null && transaction.endDate <= now.toSeconds()) return false
+
+  const { rule, zone } = getRule(transaction)
+  if (rule instanceof RRuleSet) {
+    if (
+      !rule.exrules().length &&
+      rule.rrules().some((item) => !item.options.count && !item.options.until)
+    ) {
+      return true
+    }
+  } else if (!rule.options.count && !rule.options.until) {
+    return true
+  }
+
+  const next = rule.after(toRuleDate(now.setZone(zone)), false)
+  return next !== null
+}
+
+export const filterRecurringTransactions = (
+  transactions: IRecurringTransaction[],
+  status: RecurrenceStatus | 'all' = 'active',
+  now = DateTime.now()
+) =>
+  status === 'all'
+    ? transactions
+    : transactions.filter(
+        (transaction) => isRecurringTransactionActive(transaction, now) === (status === 'active')
+      )
+
+export const getRecurringTransactionEndUpdates = (
+  recurrenceId: string,
+  endDate: number,
+  existingEndDate?: number
+) => {
+  if (existingEndDate !== undefined && existingEndDate <= endDate) return undefined
+  return { [`data/finance/recurrences/${recurrenceId}/endDate`]: endDate }
 }
 
 export const recurringTransactionId = (recurrenceId: string, timestamp: number) =>
   `recurrence:${encodeURIComponent(recurrenceId)}:${timestamp}`
 
-export const parseRecurringTransactionId = (id: string) => {
-  if (!id.startsWith('recurrence:')) return undefined
+export const parseRecurringTransactionId = (id: string | null | undefined) => {
+  if (!id?.startsWith('recurrence:')) return undefined
   const separator = id.lastIndexOf(':')
   const recurrenceId = id.slice('recurrence:'.length, separator)
   const timestamp = Number(id.slice(separator + 1))
@@ -60,20 +356,58 @@ export const parseRecurringTransactionId = (id: string) => {
   return { recurrenceId: decodeURIComponent(recurrenceId), timestamp }
 }
 
+export const isUnconfirmedRecurringOccurrence = (
+  transaction: Pick<ITransaction, 'id' | 'confirmed'>
+) => !!parseRecurringTransactionId(transaction.id) && transaction.confirmed !== true
+
 export const recurringOccurrenceKey = (timestamp: number) => String(Math.round(timestamp * 1000))
 
 export const standaloneRecurringTransactionId = (recurrenceId: string, timestamp: number) =>
   `recurring-${encodeURIComponent(recurrenceId)}-${recurringOccurrenceKey(timestamp)}`
 
-const occurrence = (transaction: IRecurringTransaction, timestamp: number): ITransaction => {
+export const parseStandaloneRecurringTransactionId = (id: string | null | undefined) => {
+  const matches = [id?.match(/^recurring-(.+?)-(-?\d+)$/), id?.match(/^recurring-(.+)-(\d+)$/)]
+  for (const match of matches) {
+    if (!match) continue
+    const key = Number(match[2])
+    if (!Number.isSafeInteger(key)) continue
+    try {
+      const recurrenceId = decodeURIComponent(match[1])
+      const timestamp = key / 1000
+      if (standaloneRecurringTransactionId(recurrenceId, timestamp) === id) {
+        return { recurrenceId, timestamp }
+      }
+    } catch (error) {
+      if (!(error instanceof URIError)) throw error
+    }
+  }
+  return undefined
+}
+
+export const standaloneRecurringTransactionOccurrenceCandidates = (id: string) => {
+  const occurrence = parseStandaloneRecurringTransactionId(id)
+  if (!occurrence) return []
+  if (occurrence.timestamp >= 0) return [occurrence]
+  // A trailing hyphen in the recurrence ID and a negative timestamp produce the same suffix.
+  return [
+    { recurrenceId: `${occurrence.recurrenceId}-`, timestamp: -occurrence.timestamp },
+    occurrence
+  ]
+}
+
+const occurrence = (
+  transaction: IRecurringTransaction,
+  timestamp: number
+): IRecurringOccurrence => {
   return {
     id: recurringTransactionId(transaction.id, timestamp),
-    amount: transaction.amount,
+    amount: getTransactionAmount(transaction.amount),
     category: transaction.category,
     name: transaction.name,
     notes: transaction.notes,
     paid_by: transaction.paid_by,
-    timestamp
+    timestamp,
+    confirmed: false
   }
 }
 
@@ -85,10 +419,15 @@ export const expandRecurringTransactions = (
   if (start > end) return []
   return transactions.flatMap((transaction) => {
     const { rule, zone } = getRule(transaction)
+    const endDate =
+      transaction.endDate !== undefined ? DateTime.fromSeconds(transaction.endDate) : undefined
+    const windowEnd = endDate && endDate < end ? endDate : end
+    if (start > windowEnd) return []
     return rule
-      .between(toRuleDate(start.setZone(zone)), toRuleDate(end.setZone(zone)), true)
+      .between(toRuleDate(start.setZone(zone)), toRuleDate(windowEnd.setZone(zone)), true)
       .map((date) => fromRuleDate(date, zone).toSeconds())
       .filter((timestamp) => !transaction.excludedOccurrences?.[recurringOccurrenceKey(timestamp)])
+      .filter((timestamp) => !endDate || timestamp <= endDate.toSeconds())
       .map((timestamp) => occurrence(transaction, timestamp))
   })
 }
@@ -101,13 +440,51 @@ export const getRecurringTransactionOccurrence = (
   return expandRecurringTransactions([transaction], date, date)[0]
 }
 
+export const resolveRecurringTransactionOccurrence = (
+  occurrence: NonNullable<ReturnType<typeof parseRecurringTransactionId>>,
+  recurrence: IRecurringTransaction | null | undefined,
+  standalone: Omit<ITransaction, 'id'> | null | undefined
+): ITransaction | undefined => {
+  if (standalone) {
+    return {
+      ...standalone,
+      id: standaloneRecurringTransactionId(occurrence.recurrenceId, occurrence.timestamp),
+      confirmed: true
+    }
+  }
+  return recurrence
+    ? getRecurringTransactionOccurrence(recurrence, occurrence.timestamp)
+    : undefined
+}
+
 export const getRecurringOccurrenceUpdates = (
   recurrenceId: string,
   timestamp: number,
   transaction: Omit<ITransaction, 'id'>
-) => ({
-  [`data/finance/transactions/${standaloneRecurringTransactionId(recurrenceId, timestamp)}`]:
-    transaction,
+) => {
+  const { amount, category, name, notes, paid_by, timestamp: transactionTimestamp } = transaction
+  return {
+    [`data/finance/transactions/${standaloneRecurringTransactionId(recurrenceId, timestamp)}`]: {
+      ...(amount !== undefined ? { amount } : {}),
+      category,
+      name,
+      notes,
+      paid_by,
+      timestamp: transactionTimestamp,
+      confirmed: true
+    },
+    [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
+      true
+  }
+}
+
+export const getRecurringOccurrenceDeletionUpdates = (recurrenceId: string, timestamp: number) => ({
   [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
     true
+})
+
+export const getRecurringOccurrenceUnconfirmationUpdates = (recurrenceId: string, timestamp: number) => ({
+  [`data/finance/transactions/${standaloneRecurringTransactionId(recurrenceId, timestamp)}`]: null,
+  [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
+    null
 })

@@ -56,9 +56,9 @@ const { total: monthly } = useFilteredTransactions(
       <BalanceMiniCard :balance="monthly">
         <span class="font-medium">{{ DateTime.now().monthLong }}</span>
       </BalanceMiniCard>
-      <Button variant="secondary" size="lg" @click.stop="router.push('/finance/budgets')">
+      <!-- <Button variant="secondary" size="lg" @click.stop="router.push('/finance/budgets')">
         <PiggyBank />
-      </Button>
+      </Button> -->
       <Button variant="secondary" size="lg" @click.stop="router.push('/finance/recurrences')">
         <RefreshCw />
       </Button>

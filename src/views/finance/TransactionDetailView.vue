@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Calendar, Pencil, StickyNote, Tag, User } from 'lucide-vue-next'
+import { Calendar, Check, Pencil, RefreshCw, StickyNote, Tag, X } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
@@ -7,8 +8,14 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import DeleteDialog from '@/components/ui/dialog/DeleteDialog.vue'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import {
+  useConfirmRecurringOccurrence,
+  useDeleteRecurringOccurrence,
+  useUnconfirmRecurringOccurrence
+} from '@/composables/recurrences'
 import { useTransactionDetails, useTransactions } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
+import { parseStandaloneRecurringTransactionId } from '@/lib/recurrences'
 import { cn } from '@/lib/utils'
 import { balanceVariants } from '@/lib/variants'
 
@@ -19,19 +26,58 @@ const props = defineProps({
     required: true
   }
 })
-const {
-  data: tx,
-  user,
-  date,
-  dateTime,
-  category,
-  type,
-  recurring
-} = useTransactionDetails(props.id)
+const { data: tx, date, dateTime, category, type, recurring } = useTransactionDetails(props.id)
 const { remove } = useTransactions()
+const confirmRecurringOccurrence = useConfirmRecurringOccurrence()
+const deleteRecurringOccurrence = useDeleteRecurringOccurrence()
+const unconfirmRecurringOccurrence = useUnconfirmRecurringOccurrence()
+const standaloneOccurrence = computed(() => !!parseStandaloneRecurringTransactionId(tx.value?.id))
+const confirming = ref(false)
+const deleting = ref(false)
+const unconfirming = ref(false)
+const error = ref('')
 
-const onDelete = () => {
-  if (tx.value) remove(tx.value.id).then(() => router.push('/finance/transactions'))
+const onConfirm = async () => {
+  if (!tx.value || confirming.value) return
+  confirming.value = true
+  error.value = ''
+  try {
+    const transactionId = await confirmRecurringOccurrence(tx.value.id)
+    await router.push({ name: 'transaction-detail', params: { id: transactionId } })
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : 'Unable to confirm occurrence'
+  } finally {
+    confirming.value = false
+  }
+}
+
+const onUnconfirm = async () => {
+  if (!tx.value || unconfirming.value) return
+  unconfirming.value = true
+  error.value = ''
+  try {
+    const transactionId = await unconfirmRecurringOccurrence(tx.value.id)
+    await router.push({ name: 'transaction-detail', params: { id: transactionId } })
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : 'Unable to unconfirm occurrence'
+  } finally {
+    unconfirming.value = false
+  }
+}
+
+const onDelete = async () => {
+  if (!tx.value || deleting.value) return
+  deleting.value = true
+  error.value = ''
+  try {
+    if (recurring.value) await deleteRecurringOccurrence(tx.value.id)
+    else await remove(tx.value.id)
+    await router.push('/finance/transactions')
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : 'Unable to delete transaction'
+  } finally {
+    deleting.value = false
+  }
 }
 </script>
 <template>
@@ -56,31 +102,62 @@ const onDelete = () => {
           />
         </div>
         <div>
-          {{ formatBalance(tx?.amount || 0, true) }}
+          {{ tx ? formatBalance(tx.amount, true) : '' }}
         </div>
       </div>
     </Card>
 
     <Card v-if="tx" class="relative">
       <CardHeader>
-        <CardTitle>Transaction Details</CardTitle>
-        <p v-if="recurring" class="text-muted-foreground text-sm">Recurring transaction</p>
+        <CardTitle>Transaction Details </CardTitle>
       </CardHeader>
       <CardContent class="space-y-5 text-base">
+        <p v-if="error" role="alert" class="text-negative-typography">{{ error }}</p>
         <div class="flex flex-wrap gap-2">
           <Button
             variant="warning"
+            :disabled="confirming || unconfirming || deleting"
             @click="router.push({ name: 'transaction-edit', query: { id: tx?.id } })"
           >
             <Pencil :size="20" class="mr-2" /> Edit
           </Button>
+          <Button
+            v-if="recurring && tx.confirmed === false"
+            variant="positive"
+            :disabled="confirming || unconfirming || deleting"
+            @click="onConfirm"
+          >
+            <Check :size="20" class="mr-2" />
+            {{ confirming ? 'Confirming...' : 'Confirm' }}
+          </Button>
+          <DeleteDialog
+            v-if="standaloneOccurrence"
+            title="Unconfirm Occurrence"
+            message="This will delete the standalone transaction, including any edits, and restore the original recurring occurrence."
+            action="Unconfirm"
+            @delete="onUnconfirm"
+          >
+            <Button variant="outline" :disabled="confirming || unconfirming || deleting">
+              <X :size="20" class="mr-2" />
+              {{ unconfirming ? 'Unconfirming...' : 'Unconfirm' }}
+            </Button>
+          </DeleteDialog>
         </div>
-        <p v-if="recurring" class="text-muted-foreground text-sm">
-          Editing will save this occurrence as a standalone transaction.
-        </p>
+        <div v-if="recurring" class="flex items-center gap-3">
+          <RefreshCw :size="20" />Recurring Transaction
+        </div>
+        <div v-if="tx.confirmed === true" class="flex items-center gap-3">
+          <Check :size="20" class="text-positive-typography" />Confirmed
+        </div>
+        <div v-if="tx.confirmed === false" class="flex items-center gap-3">
+          <X :size="20" class="text-negative-typography" />Unconfirmed
+        </div>
         <div class="flex items-center gap-3"><Tag :size="20" />{{ tx.name }}</div>
+        <div class="flex items-center gap-3 capitalize">
+          <RefreshCw v-if="!category" :size="20" />
+          <CategoryIcon v-else :category="category?.id || ''" size="20" />{{ category?.name || '' }}
+        </div>
         <div class="flex items-center gap-3"><Calendar :size="20" /> {{ date }}</div>
-        <div class="flex items-center gap-3"><User :size="20" /> {{ user?.name }}</div>
         <div class="flex flex-col">
           <div class="flex items-center gap-3">
             <StickyNote filled :size="20" />
@@ -91,14 +168,20 @@ const onDelete = () => {
           </div>
         </div>
       </CardContent>
-      <CardFooter v-if="!recurring" class="flex justify-center">
+      <CardFooter class="flex justify-center">
         <DeleteDialog
-          title="Delete Transaction"
-          message="Are you sure you want to delete this transaction? This cannot be undone."
+          :title="recurring ? 'Delete Occurrence' : 'Delete Transaction'"
+          :message="
+            recurring
+              ? 'This will delete only this occurrence. Other occurrences will stay unchanged. This cannot be undone.'
+              : 'Are you sure you want to delete this transaction? This cannot be undone.'
+          "
           action="Delete"
           @delete="onDelete"
         >
-          <Button variant="ghostdestructive"> Delete Transaction </Button>
+          <Button variant="ghostdestructive" :disabled="confirming || unconfirming || deleting">
+            {{ recurring ? 'Delete Occurrence' : 'Delete Transaction' }}
+          </Button>
         </DeleteDialog>
       </CardFooter>
     </Card>

@@ -10,10 +10,14 @@ import type { ITransaction } from '@/lib/models'
 const emit = defineEmits(['toggle'])
 const props = defineProps<{
   value: string
-  transactions: Ref<ITransaction[]>
+  transactions?: Ref<ITransaction[]>
+  count?: number
   active: boolean
 }>()
-const { total } = useFilteredTransactions(props.transactions, useFilters({}).filters)
+const { total } = useFilteredTransactions(
+  computed(() => props.transactions?.value ?? []),
+  useFilters({}).filters
+)
 const variant = computed(() => {
   if (total.value < 0) return props.active ? 'negative' : 'negativeoutline'
   if (total.value > 0) return props.active ? 'positive' : 'positiveoutline'
@@ -25,7 +29,7 @@ const variant = computed(() => {
   <Button :variant="variant as ButtonVariants['variant']" @click="emit('toggle', value)" size="sm">
     <div class="flex w-full items-center justify-between text-sm">
       <slot />
-      <div>{{ formatBalance(total, true) }}</div>
+      <div>{{ count ?? formatBalance(total, true) }}</div>
     </div>
   </Button>
 </template>

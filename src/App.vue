@@ -8,7 +8,12 @@ import GlobalHeader from './components/header/GlobalHeader.vue'
   </header>
   <Suspense>
     <template #default>
-      <RouterView />
+      <RouterView v-slot="{ Component, route }">
+        <component
+          :is="Component"
+          :key="route.name === 'transaction-detail' ? route.fullPath : undefined"
+        />
+      </RouterView>
     </template>
     <template #fallback>
       <div>Loading...</div>

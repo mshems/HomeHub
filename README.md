@@ -44,9 +44,50 @@ Store recurring transactions in Firebase Realtime Database under `data/finance/r
 Each record uses the transaction fields (`amount`, `category`, `name`, `notes`, `paid_by`, and
 `timestamp` in Unix seconds) plus an RFC 5545 `rrule` string, for example
 `FREQ=MONTHLY;BYMONTHDAY=15` or `FREQ=WEEKLY;BYDAY=MO;COUNT=4`. The transaction timestamp is
-the default start date; rules without a timezone use the viewer's local time. An explicit `DTSTART`
-can also specify a timezone. Generated occurrences are shown in the transactions list and finance
-metrics without being written to the transactions collection. Editing an occurrence saves it as a
-standalone transaction and records its original timestamp (in milliseconds) under
+the default start date; rules without a timezone use the viewer's local time. `amount` should be a
+number (negative for expenses, positive for income); numeric strings are also accepted. An explicit
+zero is valid, while a missing or invalid amount is shown as unavailable rather than zero. An
+explicit `DTSTART` can also specify a timezone. Generated occurrences are shown in the
+transactions list and finance metrics without being written to the transactions collection. They
+have `confirmed: false`. Choose **Confirm Occurrence** on an occurrence's detail page, or edit and
+save it, to mark it `confirmed: true` and save it as a standalone transaction. This records its original timestamp (in
+milliseconds) under
 `excludedOccurrences` on the recurrence. Other occurrences are unaffected, and the standalone
-transaction can subsequently be edited or deleted normally.
+transaction can subsequently be edited or deleted normally; ordinary transactions need not have a
+confirmation state. Choose **Unconfirm Occurrence** from a confirmed occurrence's detail page to
+delete its standalone transaction (including any edits) and restore the original generated
+occurrence. Other occurrences stay unchanged. Choose **Delete Occurrence** from a
+generated occurrence's detail page to exclude just that date without creating a standalone
+transaction. The recurrence and all other occurrences stay unchanged.
+
+The Transactions page's **Recurrence** filter can show only recurring occurrences or only
+non-recurring transactions. Confirmed or edited occurrences are non-recurring, even though their original
+occurrence is excluded from the recurrence. The filter can also be used as
+`byRecurring: { recurring: true | false }` (or `is_recurring: true | false`) in transaction
+filter contexts.
+
+Recurrence database access and occurrence handling live in `src/composables/recurrences.ts`;
+the pure recurrence rule and occurrence helpers live in `src/lib/recurrences.ts`.
+
+Open **Recurring Transactions** from Finance to view a recurrence's amount, category, payer, start
+date, schedule, and notes. Use **Filters** to show **Active**, **Inactive**, or **All** recurrences.
+Only active recurrences are shown by default, and each option shows its recurrence count. Choose
+**All** to include inactive recurrences, or clear the filter to return to active only. A recurrence
+is inactive once its `endDate` is reached or its rule has no future occurrences (including `UNTIL`
+and `COUNT` limits); scheduled future recurrences are active. Choose **End Recurring Transaction**
+to set its optional `endDate` (Unix seconds) to now.
+Occurrences at or before that timestamp stay in transaction history and finance metrics; future
+generated occurrences stop appearing. The recurrence record and any standalone transactions
+previously saved from its occurrences are not deleted. An existing rule `UNTIL` or `COUNT` still
+applies.
+
+Use **New Recurrence** from that page, or enable **Repeat this transaction** in the transaction
+editor, to create a recurrence. Choose a frequency, interval, and optional end date or occurrence
+count. Weekly schedules can select multiple weekdays; monthly schedules can repeat on the start
+date's day or the last day of the month. Enabling recurrence on an existing standalone transaction
+converts it to a recurrence instead of keeping a duplicate transaction.
+
+Choose **Edit Recurrence** from a recurrence's detail page to update its transaction fields or
+schedule. Changes apply to all generated occurrences; standalone transactions previously saved
+from individual occurrences stay unchanged. Existing exclusions are preserved, and custom RRULEs
+can be edited directly when their schedule is not represented by the standard controls.

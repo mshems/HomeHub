@@ -13,15 +13,9 @@ export const useAuth = () => {
   }
 
   const logout = async () => {
-    signOut(auth)
-      .then(() => {
-        // console.log(currentFirebaseUser.value)
-        // Sign-out successful.
-      })
-      .catch((error) => {
-        // An error happened.
-        console.log(error)
-      })
+    signOut(auth).catch((error) => {
+      console.log(error)
+    })
   }
 
   const authorized = computed(() => !!currentFirebaseUser.value)

@@ -7,7 +7,6 @@ import { useRouter } from 'vue-router'
 
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
-import UserBalanceMiniCard from '@/components/finance/UserBalanceMiniCard.vue'
 import TransactionFilters from '@/components/finance/tx/TransactionFilters.vue'
 import TransactionList from '@/components/finance/tx/TransactionList.vue'
 import { Button } from '@/components/ui/button'
@@ -17,7 +16,7 @@ import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
-import { getUsersList, useUserTransactions } from '@/composables/users'
+import { getUsersList } from '@/composables/users'
 
 const router = useRouter()
 const props = defineProps({
@@ -94,9 +93,9 @@ useSwipe(containerEl, {
             <BanknoteArrowDown />
           </template>
         </BalanceMiniCard>
-        <template v-for="u of users" :key="u.id">
+        <!-- <template v-for="u of users" :key="u.id">
           <UserBalanceMiniCard :balance="useUserTransactions(u.id, ref(monthTx)).total" :user="u" />
-        </template>
+        </template> -->
         <Button
           variant="secondary"
           size="iconxl"

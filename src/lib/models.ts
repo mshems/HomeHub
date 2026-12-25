@@ -2,16 +2,22 @@ export type TransactionType = 'credit' | 'debit' | 'neutral'
 
 export interface ITransaction {
   id: string
-  amount: number
+  amount: number | undefined
   category: string
   name: string
   notes: string
   paid_by: string
   timestamp: number
+  confirmed?: boolean
+}
+
+export interface IRecurringOccurrence extends ITransaction {
+  confirmed: boolean
 }
 
 export interface IRecurringTransaction extends ITransaction {
   rrule: string
+  endDate?: number
   excludedOccurrences?: Record<string, true>
 }
 
