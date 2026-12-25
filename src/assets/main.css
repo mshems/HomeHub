@@ -43,6 +43,7 @@
 
   --warning: hsl(47 100 75);
   --warning-foreground: hsl(47 50 30);
+  --warning-muted-foreground: hsl(47 20 36);
   --warning-focus: hsl(47 100 80);
   --warning-typography: hsl(47 100 41);
 
@@ -113,6 +114,7 @@
 
   --warning: hsl(38 66 29);
   --warning-foreground: hsl(47 100 80);
+  --warning-muted-foreground: hsl(47, 40%, 62%);
   --warning-focus: hsl(38 66 34);
   --warning-typography: hsl(47 100 45);
 
@@ -180,6 +182,7 @@
 
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-muted-foreground: var(--warning-muted-foreground);
   --color-warning-focus: var(--warning-focus);
   --color-warning-typography: var(--warning-typography);
 

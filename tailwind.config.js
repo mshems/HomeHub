@@ -57,6 +57,7 @@ export const theme = {
       warning: {
         DEFAULT: 'hsl(var(--warning))',
         foreground: 'hsl(var(--warning-foreground))',
+        'muted-foreground': 'var(--warning-muted-foreground)',
         typography: 'hsl(var(--warning-typography))',
         focus: 'hsl(var(--warning-focus))'
       },

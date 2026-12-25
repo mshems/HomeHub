@@ -20,6 +20,11 @@ const props = defineProps<{
 const user = getUser(props.transaction.paid_by)
 const category = getCategory(props.transaction.category)
 const type = computed(() => balanceType(props.transaction.amount))
+const mutedForeground = computed(() =>
+  isUnconfirmedRecurringOccurrence(props.transaction)
+    ? 'text-warning-muted-foreground'
+    : 'text-muted-foreground'
+)
 </script>
 
 <template>
@@ -39,11 +44,11 @@ const type = computed(() => balanceType(props.transaction.amount))
           <div>
             {{ transaction.name }}
           </div>
-          <div class="text-muted-foreground flex items-center font-serif text-sm">
+          <div :class="cn(mutedForeground, 'flex items-center font-serif text-sm')">
             {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
             <Repeat2
               v-if="parseRecurringTransactionId(transaction.id)"
-              class="text-muted-foreground ml-2"
+              class="ml-2"
               :size="14"
               aria-label="Recurring transaction"
               role="img"
@@ -55,7 +60,7 @@ const type = computed(() => balanceType(props.transaction.amount))
               aria-label="Confirmed occurrence"
               role="img"
             />
-            <StickyNote v-if="transaction.notes" class="text-muted-foreground ml-2" :size="14" />
+            <StickyNote v-if="transaction.notes" class="ml-2" :size="14" />
           </div>
         </div>
       </div>
@@ -63,7 +68,7 @@ const type = computed(() => balanceType(props.transaction.amount))
         <div :class="cn(balanceTextVariants({ variant: type }), 'font-medium')">
           {{ formatBalance(transaction.amount, true) }}
         </div>
-        <div class="ellipsis text-muted-foreground font-serif text-sm">
+        <div :class="cn(mutedForeground, 'ellipsis font-serif text-sm')">
           {{ user?.name }}
         </div>
       </div>
