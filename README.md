@@ -37,3 +37,14 @@ npm run build
 ```sh
 npm run lint
 ```
+
+## Recurring finance transactions
+
+Store recurring transactions in Firebase Realtime Database under `data/finance/recurrences`.
+Each record uses the transaction fields (`amount`, `category`, `name`, `notes`, `paid_by`, and
+`timestamp` in Unix seconds) plus an RFC 5545 `rrule` string, for example
+`FREQ=MONTHLY;BYMONTHDAY=15` or `FREQ=WEEKLY;BYDAY=MO;COUNT=4`. The transaction timestamp is
+the default start date; rules without a timezone use the viewer's local time. An explicit `DTSTART`
+can also specify a timezone. Generated occurrences are shown in the transactions list and finance
+metrics without being written to the transactions collection. They can be viewed but not edited or
+deleted as individual transactions.

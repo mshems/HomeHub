@@ -59,6 +59,12 @@ const router = createRouter({
       component: () => import('@/views/finance/FinanceDashboardView.vue')
     },
     {
+      path: '/finance/recurrences',
+      name: 'recurrences',
+      meta: { requiresAuth: true },
+      component: () => import('@/views/finance/RecurrencesView.vue')
+    },
+    {
       path: '/finance/budgets',
       name: 'budgets',
       meta: { requiresAuth: true },

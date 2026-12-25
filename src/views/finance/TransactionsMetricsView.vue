@@ -101,9 +101,10 @@ useSwipe(containerEl, {
           <Plus />
         </Button>
       </div>
-      <div>
+
+      <!-- <div>
         <MonthlySpendingBar :transactions="computed(() => tx)" />
-      </div>
+      </div> -->
 
       <Card>
         <CardHeader class="flex flex-row items-center justify-between pb-2">

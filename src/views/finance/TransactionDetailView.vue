@@ -19,7 +19,15 @@ const props = defineProps({
     required: true
   }
 })
-const { data: tx, user, date, dateTime, category, type } = useTransactionDetails(props.id)
+const {
+  data: tx,
+  user,
+  date,
+  dateTime,
+  category,
+  type,
+  recurring
+} = useTransactionDetails(props.id)
 const { remove } = useTransactions()
 
 const onDelete = () => {
@@ -56,9 +64,10 @@ const onDelete = () => {
     <Card v-if="tx" class="relative">
       <CardHeader>
         <CardTitle>Transaction Details</CardTitle>
+        <p v-if="recurring" class="text-muted-foreground text-sm">Recurring transaction</p>
       </CardHeader>
       <CardContent class="space-y-5 text-base">
-        <div class="flex flex-wrap gap-2">
+        <div v-if="!recurring" class="flex flex-wrap gap-2">
           <Button
             variant="warning"
             @click="() => router.push('/finance/transactions/edit?id=' + tx?.id)"
@@ -79,7 +88,7 @@ const onDelete = () => {
           </div>
         </div>
       </CardContent>
-      <CardFooter class="flex justify-center">
+      <CardFooter v-if="!recurring" class="flex justify-center">
         <DeleteDialog
           title="Delete Transaction"
           message="Are you sure you want to delete this transaction? This cannot be undone."

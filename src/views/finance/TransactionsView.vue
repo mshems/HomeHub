@@ -2,7 +2,7 @@
 import { useSorted, useSwipe } from '@vueuse/core'
 import { BanknoteArrowUp, BanknoteArrowDown, ChartLine, Plus } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
@@ -16,7 +16,7 @@ import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
-import { getTransactionsList, useFilteredTransactions } from '@/composables/transactions'
+import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { getUsersList, useUserTransactions } from '@/composables/users'
 
 const router = useRouter()
@@ -33,7 +33,10 @@ const props = defineProps({
 
 const { month, year, date } = useDateProps(props)
 const users = getUsersList()
-const { data: transactions, pending } = getTransactionsList()
+const { data: transactions, pending } = getTransactionsInWindow(
+  computed(() => date.value.startOf('month')),
+  computed(() => date.value.endOf('month'))
+)
 const categories = getCategoriesList()
 
 const { transactions: monthTx, total } = useFilteredTransactions(

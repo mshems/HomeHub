@@ -16,7 +16,10 @@ const router = useRouter()
 <template>
   <div>
     <template v-for="t of transactions" :key="t.id">
-      <TransactionListItem :transaction="t" @click="router.push(`/finance/transactions/${t.id}`)" />
+      <TransactionListItem
+        :transaction="t"
+        @click="router.push({ name: 'transaction-detail', params: { id: t.id } })"
+      />
     </template>
     <template v-if="loading">
       <div

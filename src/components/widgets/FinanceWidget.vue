@@ -2,35 +2,41 @@
 import BalanceMiniCard from '../finance/BalanceMiniCard.vue'
 import { Button } from '../ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
-import { Plus, Wallet } from 'lucide-vue-next'
+import { PiggyBank, Plus, RefreshCw, Wallet } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { useRouter } from 'vue-router'
 
 import { useFilters } from '@/composables/filters'
-import { getTransactionsList, useFilteredTransactions } from '@/composables/transactions'
+import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 
 const router = useRouter()
+const now = DateTime.now()
+const last6Months = now.minus({ months: 6 })
+const { data: transactions } = getTransactionsInWindow(
+  DateTime.min(now.startOf('year'), last6Months),
+  now.endOf('month')
+)
 const { total: YTD } = useFilteredTransactions(
-  getTransactionsList(),
+  transactions,
   useFilters({
-    byYear: { year: DateTime.now().year }
+    byYear: { year: now.year }
   }).filters
 )
 
 const { total: Last12Mo } = useFilteredTransactions(
-  getTransactionsList(),
+  transactions,
   useFilters({
     byDateRange: {
-      start: DateTime.now().minus({ months: 6 }),
-      end: DateTime.now()
+      start: last6Months,
+      end: now
     }
   }).filters
 )
 
 const { total: monthly } = useFilteredTransactions(
-  getTransactionsList(),
+  transactions,
   useFilters({
-    byMonth: { month: DateTime.now().month, year: DateTime.now().year }
+    byMonth: { month: now.month, year: now.year }
   }).filters
 )
 </script>
@@ -50,6 +56,12 @@ const { total: monthly } = useFilteredTransactions(
       <BalanceMiniCard :balance="monthly">
         <span class="font-medium">{{ DateTime.now().monthLong }}</span>
       </BalanceMiniCard>
+      <Button variant="secondary" size="lg" @click.stop="router.push('/finance/budgets')">
+        <PiggyBank />
+      </Button>
+      <Button variant="secondary" size="lg" @click.stop="router.push('/finance/recurrences')">
+        <RefreshCw />
+      </Button>
       <Button variant="secondary" size="lg" @click.stop="router.push('/finance/transactions')">
         <Wallet class="mr-2" /> View Transactions
       </Button>

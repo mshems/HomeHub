@@ -8,7 +8,7 @@ import { ItemGroup } from '@/components/ui/item'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
-import { getTransactionsList, useFilteredTransactions } from '@/composables/transactions'
+import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import type { ICategory } from '@/lib/models'
 
 const props = defineProps<{
@@ -23,13 +23,16 @@ const { data: categories } = getCategoriesList()
 const { month, year, date } = useDateProps(props)
 
 const windowSize = computed(() => props.windowSize ?? 18)
+const windowStart = computed(() => date.value.startOf('month').minus({ months: unref(windowSize) }))
+const windowEnd = computed(() => date.value.endOf('month'))
+const { data: transactions } = getTransactionsInWindow(windowStart, windowEnd)
 const { transactions: inWindowTx } = useFilteredTransactions(
-  getTransactionsList(),
+  transactions,
   useFilters({
     byUser: { user_id: computed(() => selectedUser.value || 'all') },
     byDateRange: {
-      start: computed(() => date.value.startOf('month').minus({ months: unref(windowSize) })),
-      end: computed(() => date.value.endOf('month'))
+      start: windowStart,
+      end: windowEnd
     }
   }).filters
 )
