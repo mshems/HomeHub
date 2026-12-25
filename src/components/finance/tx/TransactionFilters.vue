@@ -63,7 +63,7 @@ const toggleCategory = (id: string) => {
         </div>
       </AccordionTrigger>
       <AccordionContent class="bg-muted mt-2 space-y-2 rounded-lg p-2 pb-2">
-        <div class="flex flex-wrap gap-2">
+        <!-- <div class="flex flex-wrap gap-2">
           <template v-for="u in users" :key="u.id">
             <UserFilterButton
               :active="!hasFilter('byUser') || unref(filters.byUser?.user_id) === u.id || false"
@@ -72,7 +72,7 @@ const toggleCategory = (id: string) => {
               @toggle="(v: string) => swoggleFilter('byUser', { user_id: v })"
             />
           </template>
-        </div>
+        </div> -->
         <div class="flex flex-wrap gap-2">
           <template v-for="c in categories" :key="c.id">
             <CategoryFilterButton

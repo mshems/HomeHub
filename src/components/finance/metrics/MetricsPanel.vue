@@ -5,7 +5,6 @@ import { ref, unref } from 'vue'
 import { computed } from 'vue'
 
 import { ItemGroup } from '@/components/ui/item'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
@@ -63,13 +62,6 @@ const activeMonthTotal = (category: ICategory) => {
 
 <template>
   <div class="space-y-3">
-    <Tabs :model-value="selectedUser" class="w-full">
-      <TabsList class="grid w-full grid-cols-3">
-        <TabsTrigger value="all" @click="() => (selectedUser = 'all')"> Total </TabsTrigger>
-        <TabsTrigger value="cstone" @click="() => (selectedUser = 'cstone')"> Colleen </TabsTrigger>
-        <TabsTrigger value="mshems" @click="() => (selectedUser = 'mshems')"> Matt </TabsTrigger>
-      </TabsList>
-    </Tabs>
     <div class="bg-muted rounded-md p-3">
       <CategoryMetricsChart :transactions="inWindowTx" :months="windowSize" :active-month="date" />
     </div>

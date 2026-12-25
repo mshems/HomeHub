@@ -36,7 +36,7 @@ const { total: monthly } = useFilteredTransactions(
 </script>
 
 <template>
-  <Card class="w-full" @click="router.push('/finance/transactions')" :hoverable="true">
+  <Card class="w-full" @click="router.push('/finance')" :hoverable="true">
     <CardHeader>
       <CardTitle> Finance </CardTitle>
     </CardHeader>

@@ -14,7 +14,6 @@ import Label from '@/components/ui/label/Label.vue'
 import MoneyInput from '@/components/ui/money-input/MoneyInput.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
-import { useAuth } from '@/composables/auth'
 import { getCategoriesList } from '@/composables/categories'
 import { getTransaction, useTransactionDetails, useTransactions } from '@/composables/transactions'
 import { getUsersList } from '@/composables/users'
@@ -57,10 +56,9 @@ if (updating.value) {
   })
 }
 
-const { user } = useAuth()
 watchEffect(() => {
   if (!data.value.paid_by) {
-    data.value.paid_by = user.value?.id || ''
+    data.value.paid_by = 'joint-account'
   }
 })
 
@@ -191,13 +189,22 @@ if (updating.value) {
               </SelectContent>
             </Select>
           </div>
+
+          <div class="flex flex-col space-y-2">
+            <Label>Date</Label>
+            <DatePicker v-model:timestamp="data.timestamp" />
+          </div>
+
           <div class="flex flex-col space-y-2">
             <Label for="paid_by">User</Label>
             <Select id="paid_by" v-model="data.paid_by">
               <SelectTrigger>
                 <template v-if="data.paid_by">
                   <div class="flex items-center gap-5">
-                    {{ userData[data.paid_by].name }}
+                    {{
+                      userData[data.paid_by]?.name ??
+                      (data.paid_by === 'joint-account' ? 'Joint account' : 'Select a User')
+                    }}
                   </div>
                 </template>
                 <span class="text-muted-foreground" v-else>Select a User</span>
@@ -211,10 +218,7 @@ if (updating.value) {
               </SelectContent>
             </Select>
           </div>
-          <div class="flex flex-col space-y-2">
-            <Label>Date</Label>
-            <DatePicker v-model:timestamp="data.timestamp" />
-          </div>
+
           <div class="flex flex-col space-y-2">
             <Label for="notes">Notes</Label>
             <Textarea id="notes" v-model="data.notes" type="text" />

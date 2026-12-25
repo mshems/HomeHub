@@ -10,7 +10,12 @@ export interface ITransaction {
   timestamp: number
 }
 
+export interface IRecurringTransaction extends ITransaction {
+  rrule: string
+}
+
 export interface IUser {
+  priority: number
   id: string
   color: string
   email: string

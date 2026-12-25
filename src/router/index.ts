@@ -53,6 +53,18 @@ const router = createRouter({
       ]
     },
     {
+      path: '/finance',
+      name: 'finance-dashboard',
+      meta: { requiresAuth: true },
+      component: () => import('@/views/finance/FinanceDashboardView.vue')
+    },
+    {
+      path: '/finance/budgets',
+      name: 'budgets',
+      meta: { requiresAuth: true },
+      component: () => import('@/views/finance/BudgetsView.vue')
+    },
+    {
       path: '/finance/transactions',
       name: 'transactions',
       meta: { requiresAuth: true },

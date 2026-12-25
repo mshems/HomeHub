@@ -5,9 +5,9 @@ import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import MonthlySpendingBar from '@/components/charts/MonthlySpendingBar.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import MetricsPanel from '@/components/finance/metrics/MetricsPanel.vue'
-import SpendingBalance from '@/components/finance/metrics/SpendingBalance.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -96,10 +96,13 @@ useSwipe(containerEl, {
             Transactions
           </div>
         </Card>
-        <SpendingBalance :tx="computed(() => tx)" />
+        <!-- <SpendingBalance :tx="computed(() => tx)" /> -->
         <Button variant="accent" size="iconxl" @click="router.push('/finance/transactions/edit')">
           <Plus />
         </Button>
+      </div>
+      <div>
+        <MonthlySpendingBar :transactions="computed(() => tx)" />
       </div>
 
       <Card>
