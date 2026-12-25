@@ -112,7 +112,7 @@ const onEnd = async () => {
       <CardContent class="space-y-5 text-base">
         <Button variant="warning" class="self-start" as-child>
           <RouterLink :to="{ name: 'recurrence-edit', params: { id: props.id } }">
-            <Pencil :size="20" class="mr-2" /> Edit Recurrence
+            <Pencil :size="20" class="mr-2" /> Edit
           </RouterLink>
         </Button>
         <div class="flex items-center gap-3"><Tag :size="20" />{{ recurrence.name }}</div>
@@ -120,8 +120,10 @@ const onEnd = async () => {
         <div v-if="endDate" class="flex items-center gap-3">
           <CalendarX :size="20" />End date: {{ endDate }}
         </div>
-        <div class="flex items-center gap-3"><User :size="20" />{{ user?.name }}</div>
-        <div class="flex items-center gap-3"><RefreshCw :size="20" />{{ schedule }}</div>
+        <!-- <div class="flex items-center gap-3"><User :size="20" />{{ user?.name }}</div> -->
+        <div class="flex items-center gap-3 first-letter:uppercase">
+          <RefreshCw :size="20" />{{ schedule }}
+        </div>
         <div class="flex flex-col">
           <div class="flex items-center gap-3">
             <StickyNote filled :size="20" />

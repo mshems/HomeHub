@@ -14,7 +14,7 @@ const router = useRouter()
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-1">
     <template v-for="t of transactions" :key="t.id">
       <TransactionListItem
         :transaction="t"
