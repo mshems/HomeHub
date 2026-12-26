@@ -12,7 +12,10 @@ const cardVariants = cva('rounded-lg', {
       accent: 'bg-accent text-accent-foreground',
       positive: 'bg-positive text-positive-foreground',
       negative: 'bg-negative text-negative-foreground',
-      warning: 'bg-warning text-warning-foreground'
+      warning: 'bg-warning text-warning-foreground',
+      // Outlined rather than bordered, so it takes the same space as the other variants
+      pending:
+        'bg-warning/10 text-card-foreground outline-1 -outline-offset-1 outline-warning-typography/50'
     },
     hoverable: {
       true: '',
@@ -25,7 +28,8 @@ const cardVariants = cva('rounded-lg', {
     { variant: 'accent', hoverable: true, class: 'hover:bg-accent-focus' },
     { variant: 'positive', hoverable: true, class: 'hover:bg-positive-focus' },
     { variant: 'negative', hoverable: true, class: 'hover:bg-negative-focus' },
-    { variant: 'warning', hoverable: true, class: 'hover:bg-warning-focus' }
+    { variant: 'warning', hoverable: true, class: 'hover:bg-warning-focus' },
+    { variant: 'pending', hoverable: true, class: 'hover:bg-warning/25' }
   ],
   defaultVariants: {
     variant: 'default'

@@ -6,6 +6,7 @@ import { DateTime } from 'luxon'
 import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
 import { Bar } from 'vue-chartjs'
 
+import ChartTooltip from '@/components/charts/ChartTooltip.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useFilters } from '@/composables/filters'
 import { useThemeColors } from '@/composables/themeColors'
@@ -216,13 +217,7 @@ const chartOptions = computed(() => ({
             class="rounded"
           />
         </div>
-        <!-- Anchoring and shifting by the same percentage keeps the tooltip within the bar. -->
-        <div
-          v-if="tooltip"
-          role="tooltip"
-          class="bg-popover text-popover-foreground pointer-events-none absolute top-full z-10 mt-2 w-max rounded-md border px-3 py-2 text-sm shadow-md"
-          :style="{ left: `${tooltip.position}%`, transform: `translateX(-${tooltip.position}%)` }"
-        >
+        <ChartTooltip v-if="tooltip" :position="tooltip.position">
           <div
             v-for="row in tooltip.rows"
             :key="row.name"
@@ -232,11 +227,11 @@ const chartOptions = computed(() => ({
             <span>{{ row.name }}</span>
             <span class="tabular-nums">{{ money(row.amount) }}</span>
           </div>
-          <div class="mt-1 flex justify-between gap-4 border-t pt-1">
+          <div class="border-muted-foreground/50 mt-1 flex justify-between gap-4 border-t pt-1">
             <span>{{ tooltip.footer.name }}</span>
             <span class="tabular-nums">{{ tooltip.footer.value }}</span>
           </div>
-        </div>
+        </ChartTooltip>
       </div>
     </CardContent>
   </Card>

@@ -28,7 +28,6 @@
 
   --accent: hsl(199 100 88);
   --accent-foreground: hsl(199 30 33);
-  --accent-muted-foreground: hsl(199, 26%, 46%);
   --accent-focus: hsl(199 100 92);
   --accent-typography: hsl(199 45 53);
 
@@ -44,7 +43,6 @@
 
   --warning: hsl(47 100 75);
   --warning-foreground: hsl(47 50 30);
-  --warning-muted-foreground: hsl(47 20 36);
   --warning-focus: hsl(47 100 80);
   --warning-typography: hsl(47 100 41);
 
@@ -108,7 +106,6 @@
 
   --accent: hsl(199 32 38);
   --accent-foreground: hsl(198, 100%, 92%);
-  --accent-muted-foreground: hsl(198, 50%, 76%);
   --accent-focus: hsl(199 32 42);
   --accent-typography: hsl(199 100 73);
 
@@ -124,7 +121,6 @@
 
   --warning: hsl(38 66 29);
   --warning-foreground: hsl(47 100 80);
-  --warning-muted-foreground: hsl(47, 40%, 62%);
   --warning-focus: hsl(38 66 34);
   --warning-typography: hsl(47 100 45);
 
@@ -199,7 +195,6 @@
 
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-  --color-warning-muted-foreground: var(--warning-muted-foreground);
   --color-warning-focus: var(--warning-focus);
   --color-warning-typography: var(--warning-typography);
 

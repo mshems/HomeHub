@@ -57,7 +57,6 @@ export const theme = {
       warning: {
         DEFAULT: 'hsl(var(--warning))',
         foreground: 'hsl(var(--warning-foreground))',
-        'muted-foreground': 'var(--warning-muted-foreground)',
         typography: 'hsl(var(--warning-typography))',
         focus: 'hsl(var(--warning-focus))'
       },
@@ -74,7 +73,6 @@ export const theme = {
       accent: {
         DEFAULT: 'hsl(var(--accent))',
         foreground: 'hsl(var(--accent-foreground))',
-        'muted-foreground': 'var(--accent-muted-foreground)',
         typography: 'hsl(var(--accent-typography))',
         focus: 'hsl(var(--accent-focus))'
       },

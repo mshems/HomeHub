@@ -182,7 +182,7 @@ test('transaction details can confirm generated occurrences without editing', as
   const listItem = await readFile(new URL('../src/components/finance/tx/TransactionListItem.vue', import.meta.url), 'utf8')
   assert.match(listItem, /v-if="transaction\.confirmed === true"/)
   assert.match(listItem, /aria-label="Confirmed occurrence"/)
-  assert.match(listItem, /:variant="isUnconfirmedRecurringOccurrence\(transaction\) \? 'warning' : 'default'"/)
+  assert.match(listItem, /:variant="pending \? 'pending' : 'default'"/)
 })
 
 test('standalone occurrences can be unconfirmed and remount when navigating back to the generated occurrence', async () => {

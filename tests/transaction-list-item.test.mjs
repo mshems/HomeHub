@@ -1,6 +1,5 @@
 import { initializeApp } from 'firebase/app'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
 import { createSSRApp, h } from 'vue'
@@ -42,25 +41,10 @@ async function render(transaction) {
   return renderToString(app)
 }
 
-test('muted warning text is visibly softer than the main warning text in both themes', async () => {
-  const css = await readFile(new URL('../src/assets/main.css', import.meta.url), 'utf8')
-  const [light, dark] = css.split('.dark {')
-  const color = (theme, name) =>
-    theme.match(new RegExp(`--${name}: hsl\\((\\d+) (\\d+) (\\d+)\\)`)).slice(1).map(Number)
-
-  for (const [theme, direction] of [[light, 1], [dark, -1]]) {
-    const [hue, saturation, lightness] = color(theme, 'warning-foreground')
-    const [mutedHue, mutedSaturation, mutedLightness] = color(theme, 'warning-muted-foreground')
-    assert.equal(mutedHue, hue)
-    assert.ok(saturation - mutedSaturation >= 25)
-    assert.ok((mutedLightness - lightness) * direction >= 5)
-  }
-})
-
-test('only unconfirmed recurring occurrences use the muted warning foreground for secondary text', async () => {
+test('only unconfirmed recurring occurrences are shown as pending', async () => {
   const generated = recurringTransactionId('rent', transaction.timestamp)
   const standalone = legacyStandaloneRecurringTransactionId('rent', transaction.timestamp)
-  for (const [id, confirmed, warning] of [
+  for (const [id, confirmed, pending] of [
     [generated, undefined, true],
     [generated, false, true],
     [generated, true, false],
@@ -69,16 +53,9 @@ test('only unconfirmed recurring occurrences use the muted warning foreground fo
     [transaction.id, undefined, false]
   ]) {
     const html = await render({ ...transaction, id, confirmed })
-    const muted = warning ? 'text-warning-muted-foreground' : 'text-muted-foreground'
-    const opposite = warning ? 'text-muted-foreground' : 'text-warning-muted-foreground'
-    assert.equal(html.match(new RegExp(`(?:^|[\\s"])${muted}(?=[\\s"])`, 'g'))?.length, 2)
-    assert.doesNotMatch(html, new RegExp(`(?:^|[\\s"])${opposite}(?:[\\s"]|$)`))
-    assert.match(html, /class="[^"]*\bellipsis\b[^"]*"/)
-    assert.match(html, /class="[^"]*\bflex items-center font-serif text-sm\b[^"]*"/)
-    assert.match(html, /class="[^"]*\bml-2\b[^"]*"/)
+    assert.equal(/\boutline-accent-typography\b/.test(html), pending)
+    assert.equal(/>\s*Unconfirmed\s*</.test(html), pending)
     assert.match(html, /text-negative-typography/)
-    if (warning) assert.match(html, /bg-warning text-warning-foreground/)
-    else assert.match(html, /bg-card text-card-foreground/)
     if (confirmed === true) assert.match(html, /text-positive-typography[^"]*"[^>]*aria-label="Confirmed occurrence"/)
   }
 })

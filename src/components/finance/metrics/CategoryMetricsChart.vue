@@ -1,23 +1,25 @@
 <script setup lang="ts">
+import { onClickOutside } from '@vueuse/core'
 import {
   BarElement,
   CategoryScale,
   Chart as ChartJS,
   LinearScale,
   LineElement,
-  PointElement,
-  Tooltip
+  PointElement
 } from 'chart.js'
+import type { Plugin } from 'chart.js'
 import { DateTime } from 'luxon'
-import { computed, toRef, useTemplateRef, unref } from 'vue'
+import { computed, ref, toRef, useTemplateRef, unref, watch } from 'vue'
 import { Bar } from 'vue-chartjs'
 
+import ChartTooltip from '@/components/charts/ChartTooltip.vue'
 import { useThemeColors } from '@/composables/themeColors'
 import { useWNS } from '@/composables/wns'
 import { formatBalance } from '@/lib/balance'
 import type { ICategory, ITransaction } from '@/lib/models'
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip)
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement)
 
 const props = defineProps<{
   transactions: any[]
@@ -46,7 +48,7 @@ const monthlyWNS = computed(() =>
       })
     )
 
-    return { label, ...useWNS(monthTx, categories) }
+    return { label, title: monthStart.toFormat('MMMM yyyy'), ...useWNS(monthTx, categories) }
   })
 )
 
@@ -65,7 +67,9 @@ const monthlyData = computed(() => {
     savedPct: [] as number[],
     needsAmt: [] as number[],
     wantsAmt: [] as number[],
-    savedAmt: [] as number[]
+    savedAmt: [] as number[],
+    // The income each month's percentages are relative to.
+    income: [] as { amount: number; averaged: boolean }[]
   }
 
   monthlyWNS.value.forEach((m, i) => {
@@ -91,6 +95,7 @@ const monthlyData = computed(() => {
       result.savedPct.push(m.savedPercentage.value)
     }
 
+    result.income.push({ amount: divisor, averaged: isCurrentMonth && avgIncome.value > 0 })
     result.needsAmt.push(-m.needsTotal.value)
     result.wantsAmt.push(-m.wantsTotal.value)
     result.savedAmt.push(m.savedTotal.value)
@@ -105,7 +110,6 @@ const chartData = computed<any>(() => ({
     {
       label: 'Needs',
       data: monthlyData.value.needsPct,
-      amountData: monthlyData.value.needsAmt,
       backgroundColor: warningColor.value,
       hoverBackgroundColor: warningColor.value,
       stack: 'wns',
@@ -115,7 +119,6 @@ const chartData = computed<any>(() => ({
     {
       label: 'Wants',
       data: monthlyData.value.wantsPct,
-      amountData: monthlyData.value.wantsAmt,
       backgroundColor: negativeColor.value,
       hoverBackgroundColor: negativeColor.value,
       stack: 'wns',
@@ -125,7 +128,6 @@ const chartData = computed<any>(() => ({
     {
       label: 'Saved',
       data: monthlyData.value.savedPct,
-      amountData: monthlyData.value.savedAmt,
       backgroundColor: positiveColor.value,
       hoverBackgroundColor: positiveColor.value,
       stack: 'wns',
@@ -139,20 +141,11 @@ const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
   animation: false as const,
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      mode: 'index' as const,
-      intersect: false,
-      callbacks: {
-        title: (items: any[]) => (items.length ? items[0].label : ''),
-        label: (ctx: any) => {
-          const amt: number = ctx.dataset.amountData?.[ctx.dataIndex] ?? 0
-          return `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%  (${formatBalance(amt, true, 0)})`
-        }
-      }
-    }
-  },
+  // No touch events, so swiping or scrolling across the chart does not open the tooltip.
+  events: ['mousemove' as const, 'mouseout' as const, 'click' as const],
+  interaction: { mode: 'index' as const, intersect: false },
+  // The template renders its own themed tooltip.
+  plugins: { legend: { display: false }, tooltip: { enabled: false } },
   scales: {
     x: {
       stacked: true,
@@ -166,6 +159,70 @@ const chartOptions = computed(() => ({
     }
   }
 }))
+
+const bar = useTemplateRef<{ chart: ChartJS | null }>('bar')
+const plot = useTemplateRef<HTMLDivElement>('plot')
+const active = ref<{ index: number; position: number }>()
+
+function hideTooltip() {
+  active.value = undefined
+}
+onClickOutside(plot, hideTooltip)
+watch([() => props.months, () => nowRef.value.toMillis()], hideTooltip)
+watch(
+  () => active.value?.index,
+  () => bar.value?.chart?.draw()
+)
+
+// Tracks the month the tooltip describes and shades its column. Chart.js delays events by a frame,
+// so hiding goes through it too: a DOM listener could run before a pending move and be undone.
+const activeColumn: Plugin<'bar'> = {
+  id: 'activeColumn',
+  afterEvent(chart, { event, inChartArea }) {
+    if (event.type === 'mouseout') return hideTooltip()
+    const [element] = chart.getActiveElements()
+    if (!inChartArea || !element) return
+    const x = chart.scales.x.getPixelForValue(element.index)
+    active.value = { index: element.index, position: (x / chart.width) * 100 }
+  },
+  beforeDatasetsDraw({ ctx, chartArea, scales }) {
+    if (!active.value) return
+    const width = chartArea.width / monthlyData.value.labels.length
+    const x = scales.x.getPixelForValue(active.value.index)
+    ctx.save()
+    ctx.fillStyle = gridColor.value
+    ctx.fillRect(x - width / 2, chartArea.top, width, chartArea.height)
+    ctx.restore()
+  }
+}
+
+const tooltip = computed(() => {
+  if (!active.value) return
+  const { index, position } = active.value
+  const month = monthlyWNS.value[index]
+  if (!month) return
+  const data = monthlyData.value
+  const income = data.income[index]
+  const row = (name: string, color: string, amount: number, percentage: number) => ({
+    name,
+    color,
+    amount: formatBalance(amount, true, 0),
+    percentage: income.amount ? `${Math.round(percentage)}%` : '—'
+  })
+  return {
+    position,
+    title: month.title,
+    rows: [
+      row('Needs', warningColor.value, data.needsAmt[index], data.needsPct[index]),
+      row('Wants', negativeColor.value, data.wantsAmt[index], data.wantsPct[index]),
+      row('Saved', positiveColor.value, data.savedAmt[index], data.savedPct[index])
+    ],
+    income: {
+      name: income.averaged ? 'Avg. income' : 'Income',
+      amount: formatBalance(income.amount, true, 0)
+    }
+  }
+})
 </script>
 
 <template>
@@ -177,8 +234,25 @@ const chartOptions = computed(() => ({
       <span class="text-chart-muted"> | </span>
       <span class="text-positive-typography">Saved</span>
     </p>
-    <div style="height: 200px">
-      <Bar :data="chartData" :options="chartOptions" />
+    <div ref="plot" class="relative h-[200px]">
+      <Bar ref="bar" :data="chartData" :options="chartOptions" :plugins="[activeColumn]" />
+      <ChartTooltip v-if="tooltip" :position="tooltip.position">
+        <div class="mb-1 font-semibold">{{ tooltip.title }}</div>
+        <div class="grid grid-cols-[auto_auto_auto] items-center gap-x-4">
+          <template v-for="row in tooltip.rows" :key="row.name">
+            <span class="flex items-center gap-2">
+              <span class="size-2 rounded-full" :style="{ backgroundColor: row.color }" />
+              {{ row.name }}
+            </span>
+            <span class="text-right tabular-nums">{{ row.amount }}</span>
+            <span class="text-muted-foreground text-right tabular-nums">{{ row.percentage }}</span>
+          </template>
+        </div>
+        <div class="border-muted-foreground/50 mt-1 flex justify-between gap-4 border-t pt-1">
+          <span>{{ tooltip.income.name }}</span>
+          <span class="tabular-nums">{{ tooltip.income.amount }}</span>
+        </div>
+      </ChartTooltip>
     </div>
   </div>
 </template>

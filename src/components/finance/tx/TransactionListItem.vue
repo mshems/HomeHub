@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Repeat2, StickyNote } from 'lucide-vue-next'
+import { AlertCircle, Check, Repeat2, StickyNote } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
@@ -20,37 +20,37 @@ const props = defineProps<{
 const user = getUser(props.transaction.paid_by)
 const category = getCategory(props.transaction.category)
 const type = computed(() => balanceType(props.transaction.amount))
-const mutedForeground = computed(() =>
-  isUnconfirmedRecurringOccurrence(props.transaction)
-    ? 'text-accent-muted-foreground'
-    : 'text-muted-foreground'
-)
+const pending = computed(() => isUnconfirmedRecurringOccurrence(props.transaction))
 </script>
 
 <template>
-  <Card
-    :hoverable="true"
-    :variant="isUnconfirmedRecurringOccurrence(transaction) ? 'accent' : 'default'"
-  >
+  <Card :hoverable="true" :variant="pending ? 'pending' : 'default'">
     <CardContent class="flex flex-row justify-between p-3 font-sans">
       <div class="flex flex-row items-center gap-3">
         <template v-if="category">
           <CategoryIcon
             :category="category.id"
-            :class="`mr-1 size-6 sm:mr-3 sm:size-7 text-[${category.color}]`"
+            :class="[`mr-1 size-6 sm:mr-3 sm:size-7 text-[${category.color}]`]"
           />
         </template>
         <div>
           <div>
             {{ transaction.name }}
           </div>
-          <div :class="cn(mutedForeground, 'flex items-center font-serif text-sm')">
-            {{ user?.name }}
+          <div class="text-muted-foreground flex items-center font-serif text-sm">
+            {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
             <Repeat2
               v-if="isRecurringOccurrence(transaction)"
               class="ml-2"
               :size="14"
               aria-label="Recurring transaction"
+              role="img"
+            />
+            <AlertCircle
+              v-if="transaction.confirmed === false"
+              class="text-warning-typography/70 ml-2"
+              :size="14"
+              aria-label="Unconfirmed occurrence"
               role="img"
             />
             <Check
@@ -68,8 +68,8 @@ const mutedForeground = computed(() =>
         <div :class="cn(balanceTextVariants({ variant: type }), 'font-medium')">
           {{ formatBalance(transaction.amount, true) }}
         </div>
-        <div :class="cn(mutedForeground, 'ellipsis font-serif text-sm')">
-          {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
+        <div class="ellipsis text-muted-foreground font-serif text-sm">
+          {{ user?.name }}
         </div>
       </div>
     </CardContent>
