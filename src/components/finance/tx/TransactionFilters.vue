@@ -58,14 +58,23 @@ const standaloneTx = filterTransactions(
 <template>
   <Accordion type="single" collapsible>
     <AccordionItem value="categories">
-      <AccordionTrigger>
-        <div class="flex w-full items-center justify-between pr-3 pl-1">
-          <div class="py-2">Filters</div>
-          <Button v-if="hasFilters()" variant="accent" class="h-8 px-2" @click.stop="clearFilters">
-            <FilterX class="size-6" />
-          </Button>
-        </div>
-      </AccordionTrigger>
+      <div class="relative">
+        <AccordionTrigger>
+          <div class="flex w-full items-center justify-between pr-3 pl-1">
+            <div class="py-2">Filters</div>
+          </div>
+        </AccordionTrigger>
+        <Button
+          v-if="hasFilters()"
+          variant="accent"
+          class="absolute top-4 right-11 h-8 px-2"
+          type="button"
+          aria-label="Clear filters"
+          @click.stop="clearFilters"
+        >
+          <FilterX class="size-6" />
+        </Button>
+      </div>
       <AccordionContent class="bg-muted mt-2 space-y-2 rounded-lg p-2 pb-2">
         <div class="flex flex-wrap gap-2" role="group" aria-label="Recurrence">
           <FilterButton
@@ -100,7 +109,7 @@ const standaloneTx = filterTransactions(
             />
           </template>
         </div> -->
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Categories">
           <template v-for="c in categories" :key="c.id">
             <CategoryFilterButton
               :active="
@@ -110,6 +119,9 @@ const standaloneTx = filterTransactions(
               "
               :category="c"
               :transactions="computed(() => tx)"
+              :aria-pressed="!!unref(filters.byCategory?.categories)?.includes(c.id)"
+              :aria-label="c.name"
+              :title="c.name"
               @toggle="toggleCategory(c.id)"
             />
           </template>

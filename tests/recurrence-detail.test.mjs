@@ -46,7 +46,11 @@ test('recurrence list items link to the detail route and preserve IDs', async ()
   const source = await readFile(new URL('../src/views/finance/RecurrencesView.vue', import.meta.url), 'utf8')
   const { descriptor } = parse(source)
   const links = [...descriptor.template.content.matchAll(/<RouterLink[\s\S]*?<\/RouterLink>/g)]
-  assert.ok(links.some(([link]) => link.includes("name: 'transaction-edit', query: { recurring: '1' }")))
+  assert.ok(
+    /<AddButton[^>]*name: 'transaction-edit', query: \{ recurring: '1' \}/.test(
+      descriptor.template.content
+    )
+  )
   const link = links.find(([link]) => link.includes('v-for="recurrence in displayedRecurrences"'))?.[0]
   assert.ok(link)
   assert.match(link, /:to="\{ name: 'recurrence-detail', params: \{ id: recurrence\.id \} \}"/)

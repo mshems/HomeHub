@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from '../ui/button'
 import { X, Link, ChefHat } from 'lucide-vue-next'
-import { useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,37 +9,39 @@ import MealIcon from '@/components/ui/icon/MealIcon.vue'
 import { getRecipe } from '@/composables/recipes'
 import type { IMeal } from '@/lib/models'
 
-const router = useRouter()
 const emit = defineEmits(['remove'])
 const props = defineProps<{ meal: IMeal; removable?: Boolean; overview?: Boolean }>()
 let recipe: any = undefined
 if (props.meal.recipe) {
   recipe = getRecipe(props.meal.recipe.id)
 }
-
-const newTab = (url: string) => {
-  window.open(url, '_blank', 'noopener')
-}
 </script>
 
 <template>
-  <Card
-    :hoverable="true"
-    class="relative w-full sm:w-64"
-    @click="
-      overview
-        ? recipe
-          ? router.push({ name: 'recipe-detail', params: { id: recipe.id } })
-          : meal.link
-            ? newTab(meal.link)
-            : null
-        : null
-    "
-  >
+  <Card :hoverable="true" class="relative w-full sm:w-64">
+    <!-- In the dashboard overview the whole card links to the recipe or source. -->
+    <template v-if="overview">
+      <RouterLink
+        v-if="meal.recipe"
+        :to="{ name: 'recipe-detail', params: { id: meal.recipe.id } }"
+        class="focus-visible:ring-ring absolute inset-0 z-20 rounded-lg focus-visible:ring-2"
+        :aria-label="meal.recipe.title"
+      />
+      <a
+        v-else-if="meal.link"
+        :href="meal.link"
+        target="_blank"
+        rel="noopener"
+        class="focus-visible:ring-ring absolute inset-0 z-20 rounded-lg focus-visible:ring-2"
+        :aria-label="`Open ${meal.label}`"
+      />
+    </template>
+
     <Button
       v-if="props.removable && !overview"
       variant="secondary"
-      class="absolute top-3 right-3 h-5 w-5 p-0"
+      class="absolute top-3 right-3 h-6 w-6 p-0"
+      aria-label="Remove meal"
       @click.stop="() => emit('remove')"
     >
       <X />
@@ -65,19 +67,16 @@ const newTab = (url: string) => {
     </template>
 
     <CardHeader class="px-3 py-3">
-      <CardTitle class="overflow-hidden text-base text-nowrap text-ellipsis">
+      <CardTitle class="truncate text-base leading-normal">
         {{ recipe ? recipe.title : meal.label }}
       </CardTitle>
     </CardHeader>
     <CardContent class="space-y-3 px-3 pb-5">
-      <Button
-        v-if="recipe && !overview"
-        size="sm"
-        variant="accent"
-        @click.stop="() => router.push({ name: 'recipe-detail', params: { id: recipe.id } })"
-      >
-        <ChefHat class="mr-2" :size="18" />
-        View Recipe
+      <Button v-if="recipe && !overview" size="sm" variant="accent" as-child>
+        <RouterLink :to="{ name: 'recipe-detail', params: { id: meal.recipe!.id } }" @click.stop>
+          <ChefHat class="mr-2" :size="18" />
+          View Recipe
+        </RouterLink>
       </Button>
       <Button
         v-if="!recipe && meal.link && !overview"

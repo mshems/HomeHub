@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { TagIcon, Wallet, LoaderCircle } from 'lucide-vue-next'
+import { TagIcon, Wallet, LoaderCircle, Repeat2 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import PageContainer from '@/components/layout/PageContainer.vue'
+import StatusMessage from '@/components/layout/StatusMessage.vue'
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import Button from '@/components/ui/button/Button.vue'
 import { Card, CardHeader, CardContent } from '@/components/ui/card/'
@@ -52,6 +54,14 @@ const recurrenceId =
   typeof route.params.id === 'string' && route.params.id ? route.params.id : undefined
 const editingRecurrence = !!recurrenceId
 const updating = !!id || editingRecurrence
+const startsRecurring = !updating && route.query.recurring === '1'
+const heading = editingRecurrence
+  ? 'Edit Recurring Transaction'
+  : updating
+    ? 'Edit Transaction'
+    : startsRecurring
+      ? 'New Recurring Transaction'
+      : 'New Transaction'
 const pending = ref(false)
 const loading = ref(updating)
 const error = ref('')
@@ -271,14 +281,18 @@ const onSave = async () => {
 const breadcrumbs = computed(() => {
   if (recurrenceId) {
     return {
-      'Recurring Transactions': '/finance/recurrences',
+      Recurring: '/finance/recurrences',
       [recurrenceDetails?.value?.name || 'Details']: router.resolve({
         name: 'recurrence-detail',
         params: { id: recurrenceId }
       }).href
     }
   }
-  if (!id) return { Transactions: transactionsPath() }
+  if (!id) {
+    return startsRecurring
+      ? { Recurring: '/finance/recurrences' }
+      : { Transactions: transactionsPath() }
+  }
   const date = details?.dateTime.value ?? DateTime.fromSeconds(data.value.timestamp)
   return {
     Transactions: transactionsPath(date),
@@ -291,28 +305,23 @@ const breadcrumbs = computed(() => {
 </script>
 
 <template>
-  <div class="container flex max-w-[800px] flex-col gap-5 py-8">
-    <AutoBreadcrumbs :page="updating ? 'Edit' : 'New'" :items="breadcrumbs" no-dashboard replace />
+  <PageContainer>
+    <AutoBreadcrumbs :page="updating ? 'Edit' : 'New'" :items="breadcrumbs" replace />
     <UnsavedChangesDialog :open="confirmingLeave" @answer="answerLeave" />
     <Card>
       <CardHeader>
-        <h2 class="font-title flex items-center gap-3 text-2xl font-semibold">
-          <Wallet class="h-8 w-8" />
-          {{
-            editingRecurrence
-              ? 'Edit Recurring Transaction'
-              : updating
-                ? 'Edit Transaction'
-                : 'New Transaction'
-          }}
-        </h2>
+        <h1 class="font-title flex items-center gap-3 text-2xl font-semibold">
+          <Repeat2 v-if="editingRecurrence || startsRecurring" class="h-8 w-8" />
+          <Wallet v-else class="h-8 w-8" />
+          {{ heading }}
+        </h1>
         <p v-if="generated" class="text-muted-foreground text-sm">
           This occurrence will be saved as a standalone transaction.
         </p>
       </CardHeader>
       <CardContent>
         <p v-if="error" role="alert" class="text-negative-typography mb-3">{{ error }}</p>
-        <p v-if="loading" class="text-muted-foreground mb-3">Loading transaction...</p>
+        <StatusMessage v-if="loading" kind="loading">Loading transaction...</StatusMessage>
         <form v-else @submit.prevent="onSave" class="space-y-5">
           <div class="flex flex-col space-y-2">
             <Label for="amount">Amount</Label>
@@ -550,5 +559,5 @@ const breadcrumbs = computed(() => {
         </form>
       </CardContent>
     </Card>
-  </div>
+  </PageContainer>
 </template>

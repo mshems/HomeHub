@@ -10,7 +10,7 @@ const props = defineProps<{
 <template>
   <h3
     :class="
-      cn('text-2xl font-title font-semibold leading-none tracking-tight', props.class)
+      cn('text-xl font-title font-semibold leading-none tracking-tight', props.class)
     "
   >
     <slot />

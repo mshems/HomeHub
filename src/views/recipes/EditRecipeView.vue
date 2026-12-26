@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+import PageContainer from '@/components/layout/PageContainer.vue'
 import RecipeEditor from '@/components/recipes/editor/RecipeEditor.vue'
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import UnsavedChangesDialog from '@/components/ui/dialog/UnsavedChangesDialog.vue'
@@ -31,20 +32,22 @@ const { exit } = useNavigation()
 const parent = () => (updating.value ? `/recipes/${route.query.id}` : '/recipes')
 
 const { create, update } = useRecipes()
-let saving = false
+const saving = ref(false)
+const error = ref('')
 const onSave = async (recipe: IRecipe) => {
-  if (saving) return
-  saving = true
+  if (saving.value) return
+  saving.value = true
+  error.value = ''
   const destination = parent()
   try {
     if (updating.value) await update(route.query.id as string, recipe)
     else await create(recipe)
     release()
     await exit(destination, { consume: true })
-  } catch {
-    console.log('error')
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : 'Unable to save recipe'
   } finally {
-    saving = false
+    saving.value = false
   }
 }
 
@@ -52,26 +55,26 @@ const onBack = () => exit(parent())
 
 type optString = string | undefined
 
-const breadcrumbs: Record<string, string> = {
-  Recipes: '/recipes'
-}
-if (updating.value) {
-  const id = route.query.id as string
-  const recipe = getRecipe(id)
-  breadcrumbs[recipe.value?.title || 'Recipe'] = '/recipes/' + id
-}
+const editedId = route.query.id as optString
+const edited = editedId ? getRecipe(editedId) : undefined
+const breadcrumbs = computed(() => ({
+  Recipes: '/recipes',
+  ...(editedId ? { [edited?.value?.title || 'Recipe']: '/recipes/' + editedId } : {})
+}))
 </script>
 <template>
-  <div class="container flex max-w-[800px] flex-col gap-5 py-8">
-    <AutoBreadcrumbs :page="updating ? 'Edit' : 'New'" :items="breadcrumbs" no-dashboard replace />
+  <PageContainer>
+    <AutoBreadcrumbs :page="updating ? 'Edit' : 'New'" :items="breadcrumbs" replace />
     <UnsavedChangesDialog :open="confirmingLeave" @answer="answerLeave" />
 
     <RecipeEditor
       ref="editor"
       :recipeId="route.query.id as string as optString"
       :knownTags="knownTags"
+      :saving="saving"
+      :error="error"
       @cancel="onBack"
       @save="(recipe) => onSave(recipe)"
     />
-  </div>
+  </PageContainer>
 </template>

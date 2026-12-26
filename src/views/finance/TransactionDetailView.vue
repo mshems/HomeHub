@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Calendar, Check, Pencil, RefreshCw, StickyNote, X } from 'lucide-vue-next'
+import { Calendar, Check, ChevronRight, Pencil, Repeat2, StickyNote, Tag, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 
+import AmountHero from '@/components/finance/AmountHero.vue'
+import PageContainer from '@/components/layout/PageContainer.vue'
+import StatusMessage from '@/components/layout/StatusMessage.vue'
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -17,10 +19,8 @@ import {
 } from '@/composables/recurrences'
 import { useTransactionDetails, useTransactions } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
-import { cn } from '@/lib/utils'
-import { balanceVariants } from '@/lib/variants'
+import { getOccurrenceReferences, parseRecurringTransactionId } from '@/lib/recurrences'
 
-const router = useRouter()
 const { exit, swap } = useNavigation()
 const props = defineProps({
   id: {
@@ -43,6 +43,14 @@ const onLoaded = () => {
   loaded.value = true
 }
 promise.then(onLoaded, onLoaded)
+// The recurrence this occurrence came from. Ambiguous legacy IDs get no link.
+const seriesId = computed(() => {
+  if (!tx.value) return undefined
+  const occurrence = parseRecurringTransactionId(tx.value.id)
+  if (occurrence) return occurrence.recurrenceId
+  const references = getOccurrenceReferences(tx.value)
+  return references.length === 1 ? references[0].recurrenceId : undefined
+})
 const { remove } = useTransactions()
 const confirmRecurringOccurrence = useConfirmRecurringOccurrence()
 const deleteRecurringOccurrence = useDeleteRecurringOccurrence()
@@ -101,33 +109,17 @@ const onDelete = async () => {
 }
 </script>
 <template>
-  <div class="container flex max-w-[800px] flex-col gap-5 py-8">
+  <PageContainer>
     <AutoBreadcrumbs
       :page="tx?.name || 'Details'"
       :items="{ Transactions: transactionsPath(dateTime) }"
-      no-dashboard
     />
 
-    <Card
-      :class="
-        cn(balanceVariants({ variant: type }), 'font-title rounded-lg p-8 text-4xl font-semibold')
-      "
-    >
-      <div class="flex items-center justify-between">
-        <div>
-          <CategoryIcon
-            no-color
-            :category="category?.id || ''"
-            :class="cn(balanceVariants({ variant: type }), 'size-10')"
-          />
-        </div>
-        <div>
-          {{ tx ? formatBalance(tx.amount, true) : '' }}
-        </div>
-      </div>
-    </Card>
+    <AmountHero v-if="tx" :type="type" :category-id="category?.id">
+      {{ formatBalance(tx.amount, true) }}
+    </AmountHero>
 
-    <Card v-if="tx" class="relative">
+    <Card v-if="tx">
       <CardHeader>
         <CardTitle>{{ tx.name }}</CardTitle>
       </CardHeader>
@@ -136,10 +128,12 @@ const onDelete = async () => {
         <div class="flex flex-wrap gap-2">
           <Button
             variant="warning"
-            :disabled="confirming || unconfirming || deleting"
-            @click="router.push({ name: 'transaction-edit', query: { id: tx?.id } })"
+            as-child
+            :class="(confirming || unconfirming || deleting) && 'pointer-events-none opacity-30'"
           >
-            <Pencil :size="20" class="mr-2" /> Edit
+            <RouterLink :to="{ name: 'transaction-edit', query: { id: tx.id } }">
+              <Pencil :size="20" class="mr-2" /> Edit
+            </RouterLink>
           </Button>
           <Button
             v-if="generated && tx.confirmed === false"
@@ -163,8 +157,16 @@ const onDelete = async () => {
             </Button>
           </DeleteDialog>
         </div>
-        <div v-if="recurring" class="flex items-center gap-3">
-          <RefreshCw :size="20" />Recurring Transaction
+        <RouterLink
+          v-if="recurring && seriesId"
+          :to="{ name: 'recurrence-detail', params: { id: seriesId } }"
+          class="hover:text-accent-typography flex items-center gap-3"
+        >
+          <Repeat2 :size="20" />Recurring Transaction
+          <ChevronRight :size="16" class="text-muted-foreground ml-auto" />
+        </RouterLink>
+        <div v-else-if="recurring" class="flex items-center gap-3">
+          <Repeat2 :size="20" />Recurring Transaction
         </div>
         <div v-if="tx.confirmed === true" class="flex items-center gap-3">
           <Check :size="20" class="text-positive-typography" />Confirmed
@@ -172,19 +174,18 @@ const onDelete = async () => {
         <div v-if="tx.confirmed === false" class="flex items-center gap-3">
           <X :size="20" class="text-negative-typography" />Unconfirmed
         </div>
-        <!-- <div class="flex items-center gap-3"><Tag :size="20" />{{ tx.name }}</div> -->
         <div class="flex items-center gap-3 capitalize">
-          <RefreshCw v-if="!category" :size="20" />
+          <Tag v-if="!category" :size="20" />
           <CategoryIcon v-else :category="category?.id || ''" size="20" />{{ category?.name || '' }}
         </div>
         <div class="flex items-center gap-3"><Calendar :size="20" /> {{ date }}</div>
-        <div class="flex flex-col">
+        <div v-if="tx.notes" class="flex flex-col">
           <div class="flex items-center gap-3">
-            <StickyNote filled :size="20" />
+            <StickyNote :size="20" />
             Notes
           </div>
           <div class="text-muted-foreground ml-8 font-serif text-base">
-            {{ tx.notes || '' }}
+            {{ tx.notes }}
           </div>
         </div>
       </CardContent>
@@ -206,11 +207,14 @@ const onDelete = async () => {
       </CardFooter>
     </Card>
 
-    <p v-else-if="loaded && !deleting" class="text-muted-foreground">
+    <StatusMessage v-else-if="!loaded" kind="loading">Loading transaction...</StatusMessage>
+    <StatusMessage v-else-if="!deleting">
       Transaction not found.
-      <RouterLink :to="{ name: 'transactions-list' }" class="underline">
-        View transactions
-      </RouterLink>
-    </p>
-  </div>
+      <template #action>
+        <Button variant="secondary" as-child>
+          <RouterLink :to="{ name: 'transactions-list' }">View transactions</RouterLink>
+        </Button>
+      </template>
+    </StatusMessage>
+  </PageContainer>
 </template>

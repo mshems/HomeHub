@@ -5,7 +5,9 @@ import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import WeeksHeader from '@/components/mealprep/WeekHeader.vue'
+import PageContainer from '@/components/layout/PageContainer.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PeriodNav from '@/components/layout/PeriodNav.vue'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 
 const router = useRouter()
@@ -16,8 +18,9 @@ const props = defineProps({
   }
 })
 
+const weekStart = computed(() => DateTime.fromISO(props.d))
 const dates = computed(() => {
-  const startDate = DateTime.fromISO(props.d)
+  const startDate = weekStart.value
   let date = startDate
   const dates = []
   while (date < startDate.plus({ weeks: 1 })) {
@@ -28,11 +31,11 @@ const dates = computed(() => {
 })
 
 // Swipe gesture handling
-const containerEl = ref<HTMLElement>()
+const containerEl = ref<InstanceType<typeof PageContainer>>()
 const contentEl = ref<HTMLElement>()
 const { animateAndNavigate } = useSwipeNavigation(contentEl)
 
-useSwipe(containerEl, {
+useSwipe(() => containerEl.value?.$el, {
   onSwipeEnd(e, direction) {
     const currentDate = DateTime.fromISO(props.d)
     if (direction === 'right') {
@@ -52,23 +55,21 @@ useSwipe(containerEl, {
 })
 </script>
 <template>
-  <div ref="containerEl" class="container flex max-w-[800px] flex-col gap-5 py-8">
-    <WeeksHeader
-      :date="DateTime.fromISO(d)"
-      @onChange="(date) => router.replace({ query: { d: date.toISODate() } })"
+  <PageContainer ref="containerEl">
+    <PageHeader
+      title="Meal Prep"
+      :subtitle="`${weekStart.toFormat('MMM d')} – ${weekStart.plus({ days: 6 }).toFormat('MMM d')}`"
     >
-      <div>
-        <h1 class="font-title flex flex-row items-center text-4xl font-semibold">Meal Prep</h1>
-        <h2 class="font-title text-muted-foreground text-lg font-semibold">
-          {{ DateTime.fromISO(d).toFormat('MMM d') }} -
-          {{ DateTime.fromISO(d).plus({ weeks: 1, days: -1 }).toFormat('MMM d') }}
-        </h2>
-      </div>
-    </WeeksHeader>
-    <div ref="contentEl" class="flex flex-col gap-5 overflow-hidden">
+      <PeriodNav
+        :date="weekStart"
+        unit="week"
+        @change="(date) => router.replace({ query: { d: date.toISODate() } })"
+      />
+    </PageHeader>
+    <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <template v-for="day in dates" :key="day">
         <MealPrepDay v-if="day" :day="day" />
       </template>
     </div>
-  </div>
+  </PageContainer>
 </template>

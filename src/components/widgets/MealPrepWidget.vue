@@ -1,45 +1,40 @@
 <script setup lang="ts">
 import MealPrepMeal from '../mealprep/MealPrepMeal.vue'
-import { Button } from '../ui/button'
-import { Calendar } from 'lucide-vue-next'
+import WidgetCard from './WidgetCard.vue'
+import { ChefHat } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
-import { useRouter } from 'vue-router'
 
-import Card from '@/components/ui/card/Card.vue'
-import CardContent from '@/components/ui/card/CardContent.vue'
-import CardHeader from '@/components/ui/card/CardHeader.vue'
-import CardTitle from '@/components/ui/card/CardTitle.vue'
+import AddButton from '@/components/layout/AddButton.vue'
+import StatusMessage from '@/components/layout/StatusMessage.vue'
+import MealPrepDialog from '@/components/mealprep/MealPrepDialog.vue'
 import { useCollection } from '@/composables/collections'
+import { useAddMeal } from '@/composables/mealprep'
 import type { IMeal } from '@/lib/models'
 
-const router = useRouter()
-const { collection: meals } = useCollection<IMeal>(
-  `data/mealprep/${DateTime.local().toISODate()}/meals`
-)
+const today = DateTime.local()
+const { collection: meals } = useCollection<IMeal>(`data/mealprep/${today.toISODate()}/meals`)
+const addMeal = useAddMeal()
 </script>
 
 <template>
-  <Card>
-    <CardHeader>
-      <CardTitle>Meal Prep</CardTitle>
-    </CardHeader>
-    <CardContent class="flex flex-col gap-3">
-      <h4 v-if="meals.length" class="font-title font-medium">Today's Meals</h4>
-      <div class="flex flex-wrap gap-3">
-        <template v-for="meal in meals" :key="meal.id">
-          <MealPrepMeal
-            class="bg-muted hover:bg-card-focus sm:w-full"
-            :meal="meal"
-            :overview="true"
-          />
-        </template>
-      </div>
-      <div class="pt-3">
-        <Button variant="accent" @click.stop="() => router.push('/mealprep')">
-          <Calendar class="mr-2" />
-          <span>View Schedule</span>
-        </Button>
-      </div>
-    </CardContent>
-  </Card>
+  <WidgetCard title="Meal Prep" :to="{ name: 'meal-prep' }">
+    <template #action>
+      <MealPrepDialog @save="addMeal" :timestamp="today.toSeconds()">
+        <AddButton label="Plan a meal" />
+      </MealPrepDialog>
+    </template>
+    <h3 v-if="meals.length" class="font-title font-medium">Today's Meals</h3>
+    <StatusMessage v-else :icon="ChefHat" :icon-color="'text-muted-foreground'">
+      Nothing planned today
+    </StatusMessage>
+    <div class="flex flex-wrap gap-3">
+      <template v-for="meal in meals" :key="meal.id">
+        <MealPrepMeal
+          class="bg-muted hover:bg-card-focus sm:w-full"
+          :meal="meal"
+          :overview="true"
+        />
+      </template>
+    </div>
+  </WidgetCard>
 </template>

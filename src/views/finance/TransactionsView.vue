@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { useSorted, useSwipe } from '@vueuse/core'
-import { BanknoteArrowUp, BanknoteArrowDown, ChartLine, Plus, Repeat2 } from 'lucide-vue-next'
+import { BanknoteArrowUp, BanknoteArrowDown } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
+import FinanceTabs from '@/components/finance/FinanceTabs.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import TransactionFilters from '@/components/finance/tx/TransactionFilters.vue'
 import TransactionList from '@/components/finance/tx/TransactionList.vue'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import AddButton from '@/components/layout/AddButton.vue'
+import PageContainer from '@/components/layout/PageContainer.vue'
+import { Card, CardContent } from '@/components/ui/card'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
@@ -47,7 +49,7 @@ const { transactions: monthTx, total } = useFilteredTransactions(
 )
 
 const filterContext = useFilters({})
-useHistoryState('filters', filterContext.filters)
+useHistoryState('transactionFilters', filterContext.filters)
 const { transactions: displayedTx, total: displayedTotal } = useFilteredTransactions(
   monthTx,
   filterContext.filters
@@ -55,11 +57,11 @@ const { transactions: displayedTx, total: displayedTotal } = useFilteredTransact
 const sortedTransactions = useSorted(displayedTx, (a, b) => b.timestamp - a.timestamp)
 
 // Swipe gesture handling
-const containerEl = ref<HTMLElement>()
+const containerEl = ref<InstanceType<typeof PageContainer>>()
 const contentEl = ref<HTMLElement>()
 const { animateAndNavigate } = useSwipeNavigation(contentEl)
 
-useSwipe(containerEl, {
+useSwipe(() => containerEl.value?.$el, {
   onSwipeEnd(e, direction) {
     if (direction === 'right') {
       // Swipe right - go to previous month
@@ -79,14 +81,17 @@ useSwipe(containerEl, {
 </script>
 
 <template>
-  <div ref="containerEl" class="container flex max-w-[800px] flex-col gap-3 py-8">
+  <PageContainer ref="containerEl">
+    <FinanceTabs>
+      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+    </FinanceTabs>
     <MonthHeader
       :date="date"
       @onChange="(date) => router.replace({ query: { m: date.month, y: date.year } })"
     />
 
-    <div ref="contentEl" class="flex flex-col gap-3 overflow-hidden">
-      <div class="mt-3 flex flex-row flex-wrap gap-3">
+    <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
+      <div class="flex flex-row flex-wrap gap-3">
         <BalanceMiniCard :balance="total">
           <template v-if="total >= 0">
             <BanknoteArrowUp />
@@ -94,31 +99,15 @@ useSwipe(containerEl, {
           <template v-else>
             <BanknoteArrowDown />
           </template>
+          <span class="font-medium">Net</span>
         </BalanceMiniCard>
         <!-- <template v-for="u of users" :key="u.id">
           <UserBalanceMiniCard :balance="useUserTransactions(u.id, ref(monthTx)).total" :user="u" />
         </template> -->
-        <Button variant="secondary" size="lg" @click.stop="router.push('/finance/recurrences')">
-          <Repeat2 />
-        </Button>
-        <Button
-          variant="secondary"
-          size="iconxl"
-          @click="router.push('/finance/transactions/metrics?m=' + month + '&y=' + year)"
-        >
-          <ChartLine />
-        </Button>
-
-        <Button variant="accent" size="iconxl" @click="router.push('/finance/transactions/edit')">
-          <Plus />
-        </Button>
       </div>
 
       <Card>
-        <CardHeader class="font-title pb-2 text-xl font-semibold">
-          <CardTitle>Transactions</CardTitle>
-        </CardHeader>
-        <CardContent class="flex flex-col gap-2 px-2">
+        <CardContent class="flex flex-col gap-2 p-2">
           <TransactionFilters
             :tx="monthTx"
             :users="users"
@@ -145,5 +134,5 @@ useSwipe(containerEl, {
         </CardContent>
       </Card>
     </div>
-  </div>
+  </PageContainer>
 </template>

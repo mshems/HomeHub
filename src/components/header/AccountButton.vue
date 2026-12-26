@@ -12,20 +12,22 @@ const router = useRouter()
 const { logout, authorized, user } = useAuth()
 const onLogOut = () => {
   logout()
-  router.push('/login')
+  router.replace({ name: 'login' })
 }
 </script>
 
 <template>
   <template v-if="!authorized">
-    <Button variant="ghost" size="icon" @click="router.push('/login')">
-      <LogIn />
+    <Button variant="ghost" size="icon" as-child>
+      <RouterLink :to="{ name: 'login' }" aria-label="Log in">
+        <LogIn />
+      </RouterLink>
     </Button>
   </template>
   <template v-else>
     <Popover>
       <PopoverTrigger as-child>
-        <Button variant="ghost" size="icon">
+        <Button variant="ghost" size="icon" aria-label="Account">
           <User />
         </Button>
       </PopoverTrigger>

@@ -23,7 +23,7 @@ import { getRecipesList, useRecipes } from '@/composables/recipes'
 import type { IMeal, IRecipe } from '@/lib/models'
 
 const props = defineProps<{ recipe: IRecipe | undefined }>()
-const emit = defineEmits(['cook', 'edit', 'delete'])
+const emit = defineEmits(['cook', 'delete'])
 
 const body = ref<string | undefined>(props.recipe?.body || '')
 watch(
@@ -98,16 +98,13 @@ const saveTags = async () => {
             Prep
           </Button>
         </MealPrepDialog>
-        <Button v-if="authorized" variant="warning" @click="emit('edit')">
-          <Pencil :size="20" class="mr-2" /> Edit
+        <Button v-if="authorized" variant="warning" as-child>
+          <RouterLink :to="{ name: 'recipe-edit', query: { id: recipe.id } }">
+            <Pencil :size="20" class="mr-2" /> Edit
+          </RouterLink>
         </Button>
-        <Button variant="secondary" v-if="recipe.link">
-          <a
-            :href="recipe.link"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex cursor-default items-center"
-          >
+        <Button v-if="recipe.link" variant="secondary" as-child>
+          <a :href="recipe.link" target="_blank" rel="noopener noreferrer">
             <Link :size="20" class="mr-2" /> View Source
           </a>
         </Button>

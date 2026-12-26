@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { Calendar, CalendarX, Pencil, RefreshCw, StickyNote } from 'lucide-vue-next'
+import { Calendar, CalendarX, Pencil, Repeat2, StickyNote } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
+import AmountHero from '@/components/finance/AmountHero.vue'
+import PageContainer from '@/components/layout/PageContainer.vue'
+import StatusMessage from '@/components/layout/StatusMessage.vue'
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,13 +19,10 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { getCategory } from '@/composables/categories'
 import { getRecurringTransaction, useEndRecurringTransaction } from '@/composables/recurrences'
 import { balanceType, formatBalance } from '@/lib/balance'
 import { getRecurringTransactionRuleText, isRecurringTransactionActive } from '@/lib/recurrences'
-import { cn } from '@/lib/utils'
-import { balanceVariants } from '@/lib/variants'
 
 const props = defineProps<{ id: string }>()
 const recurrence = getRecurringTransaction(() => props.id)
@@ -70,65 +70,58 @@ const onEnd = async () => {
 </script>
 
 <template>
-  <div class="container flex max-w-[800px] flex-col gap-5 py-8">
+  <PageContainer>
     <AutoBreadcrumbs
       :page="recurrence?.name || 'Details'"
-      :items="{ 'Recurring Transactions': '/finance/recurrences' }"
-      no-dashboard
+      :items="{ Recurring: '/finance/recurrences' }"
     />
 
-    <Card
-      :class="
-        cn(balanceVariants({ variant: type }), 'font-title rounded-lg p-8 text-4xl font-semibold')
-      "
-    >
-      <div class="flex items-center justify-between">
-        <div>
-          <CategoryIcon
-            v-if="category"
-            no-color
-            :category="category.id"
-            :class="cn(balanceVariants({ variant: type }), 'size-10')"
-          />
-        </div>
-        <div>
-          {{ pending ? 'Loading...' : recurrence ? formatBalance(recurrence.amount, true) : '' }}
-        </div>
-      </div>
-    </Card>
+    <AmountHero v-if="pending || recurrence" :type="type" :category-id="category?.id">
+      {{ pending ? 'Loading...' : recurrence ? formatBalance(recurrence.amount, true) : '' }}
+    </AmountHero>
 
-    <p v-if="loadError" role="alert" class="text-negative-typography">
+    <StatusMessage v-if="loadError" kind="error">
       {{ loadError.message || 'Unable to load recurring transaction' }}
-    </p>
-    <p v-else-if="pending" class="text-muted-foreground">Loading recurring transaction...</p>
-    <p v-else-if="!recurrence" class="text-muted-foreground">Recurring transaction not found.</p>
+    </StatusMessage>
+    <StatusMessage v-else-if="pending" kind="loading">
+      Loading recurring transaction...
+    </StatusMessage>
+    <StatusMessage v-else-if="!recurrence">
+      Recurring transaction not found.
+      <template #action>
+        <Button variant="secondary" as-child>
+          <RouterLink :to="{ name: 'recurrences' }">View recurring transactions</RouterLink>
+        </Button>
+      </template>
+    </StatusMessage>
 
-    <Card v-if="recurrence" class="relative">
+    <Card v-if="recurrence">
       <CardHeader>
         <CardTitle>{{ recurrence.name }}</CardTitle>
       </CardHeader>
       <CardContent class="space-y-5 text-base">
-        <Button variant="warning" class="self-start" as-child>
-          <RouterLink :to="{ name: 'recurrence-edit', params: { id: props.id } }">
-            <Pencil :size="20" class="mr-2" /> Edit
-          </RouterLink>
-        </Button>
-        <!-- <div class="flex items-center gap-3"><Tag :size="20" />{{ recurrence.name }}</div> -->
+        <div class="flex flex-wrap gap-2">
+          <Button variant="warning" as-child>
+            <RouterLink :to="{ name: 'recurrence-edit', params: { id: props.id } }">
+              <Pencil :size="20" class="mr-2" /> Edit
+            </RouterLink>
+          </Button>
+        </div>
         <div class="flex items-center gap-3"><Calendar :size="20" />{{ date }}</div>
         <div v-if="endDate" class="flex items-center gap-3">
           <CalendarX :size="20" />End date: {{ endDate }}
         </div>
-        <!-- <div class="flex items-center gap-3"><User :size="20" />{{ user?.name }}</div> -->
-        <div class="flex items-center gap-3 first-letter:uppercase">
-          <RefreshCw :size="20" />{{ schedule }}
+        <div class="flex items-center gap-3">
+          <Repeat2 :size="20" />
+          <span class="inline-block first-letter:uppercase">{{ schedule }}</span>
         </div>
-        <div class="flex flex-col">
+        <div v-if="recurrence.notes" class="flex flex-col">
           <div class="flex items-center gap-3">
-            <StickyNote filled :size="20" />
+            <StickyNote :size="20" />
             Notes
           </div>
           <div class="text-muted-foreground ml-8 font-serif text-base">
-            {{ recurrence.notes || '' }}
+            {{ recurrence.notes }}
           </div>
         </div>
       </CardContent>
@@ -159,5 +152,5 @@ const onEnd = async () => {
         <p v-else class="text-muted-foreground">This recurring transaction has ended.</p>
       </CardFooter>
     </Card>
-  </div>
+  </PageContainer>
 </template>

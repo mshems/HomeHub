@@ -65,15 +65,17 @@ export const createNavigation = (
   }
 
   /**
-   * Go up to a parent page, going back instead when that is where we came from.
-   * `sync` then updates the query to match `target`.
+   * Go up to a parent page, going back instead when that is where we came from, so that its
+   * scroll and filters return. A query on `target`, such as the month, is then applied.
    */
-  const up = async (target: RouteLocationRaw, { sync = false, replace = false } = {}) => {
+  const up = async (target: RouteLocationRaw, { replace = false } = {}) => {
     if (leaving) return
     const previous = previousEntry()
     if (previous && samePage(previous, target)) {
       const failure = await goBack()
-      if (!failure && sync) await router.replace(target)
+      if (!failure && Object.keys(router.resolve(target).query).length) {
+        await router.replace(target)
+      }
     } else {
       await router[replace ? 'replace' : 'push'](target)
     }

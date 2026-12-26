@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { Plus, Search } from 'lucide-vue-next'
+import { Search } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 
+import AddButton from '@/components/layout/AddButton.vue'
+import PageContainer from '@/components/layout/PageContainer.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import StatusMessage from '@/components/layout/StatusMessage.vue'
 import RecipeCard from '@/components/recipes/RecipeCard.vue'
 import { Button } from '@/components/ui/button'
 import { InputWithIcon } from '@/components/ui/input'
@@ -13,9 +16,9 @@ import { getRecipesList } from '@/composables/recipes'
 import type { RecipeSortType } from '@/lib/models'
 import { useSettingsStore } from '@/stores/settings'
 
-const router = useRouter()
 const { authorized } = useAuth()
 const recipes = getRecipesList()
+const { pending } = recipes
 const settingsStore = useSettingsStore()
 
 const sortType = computed(() => settingsStore.recipeSort.sortType)
@@ -84,23 +87,16 @@ const sortedRecipes = computed(() => {
 })
 </script>
 <template>
-  <div class="container flex max-w-[1200px] flex-col gap-3 py-8">
-    <h1 class="font-title flex flex-row items-center pb-3 text-4xl font-semibold">
-      Recipes
-      <Button
-        v-if="authorized"
-        variant="accent"
-        @click="router.push('/recipes/edit')"
-        class="ml-auto font-sans"
-      >
-        <Plus :size="20" class="mr-2" />
-        Add Recipe
-      </Button>
-    </h1>
-    <div class="mb-2 flex gap-2">
+  <PageContainer wide>
+    <PageHeader title="Recipes">
+      <AddButton v-if="authorized" label="Add recipe" :to="{ name: 'recipe-edit' }" />
+    </PageHeader>
+    <div class="flex gap-2">
       <div class="flex-1">
         <InputWithIcon
           v-model="searchTerm"
+          type="search"
+          aria-label="Search recipes"
           placeholder="Search by name or tag..."
           class="bg-card rounded-md border-none shadow-none"
         >
@@ -112,17 +108,26 @@ const sortedRecipes = computed(() => {
         :options="sortOptions"
         :current-sort-type="sortType"
         :current-direction="sortDirection"
+        aria-label="Sort recipes"
         @sort="setSortOption"
       />
     </div>
-    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-      <template v-for="recipe in sortedRecipes" :key="recipe.id">
-        <RecipeCard
-          :recipe="recipe"
-          @click="router.push(`/recipes/` + recipe.id)"
-          :hoverable="true"
-        />
+    <StatusMessage v-if="pending" kind="loading">Loading recipes...</StatusMessage>
+    <StatusMessage v-else-if="!sortedRecipes.length">
+      {{ searchTerm ? `No recipes match “${searchTerm}”` : 'No recipes yet' }}
+      <template v-if="searchTerm" #action>
+        <Button variant="secondary" @click="searchTerm = ''">Clear search</Button>
       </template>
+    </StatusMessage>
+    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      <RouterLink
+        v-for="recipe in sortedRecipes"
+        :key="recipe.id"
+        :to="{ name: 'recipe-detail', params: { id: recipe.id } }"
+        class="focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
+      >
+        <RecipeCard :recipe="recipe" :hoverable="true" />
+      </RouterLink>
     </div>
-  </div>
+  </PageContainer>
 </template>

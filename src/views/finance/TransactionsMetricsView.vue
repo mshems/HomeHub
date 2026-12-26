@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { useSwipe } from '@vueuse/core'
-import { Wallet, Plus, Repeat2 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import MonthlySpendingBar from '@/components/charts/MonthlySpendingBar.vue'
+import FinanceTabs from '@/components/finance/FinanceTabs.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import MetricsPanel from '@/components/finance/metrics/MetricsPanel.vue'
-import { Button } from '@/components/ui/button'
+import AddButton from '@/components/layout/AddButton.vue'
+import PageContainer from '@/components/layout/PageContainer.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Select,
@@ -19,13 +20,11 @@ import {
 } from '@/components/ui/select'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
-import { transactionsPath, useNavigation } from '@/composables/navigation'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { useSettingsStore } from '@/stores/settings'
 
 const router = useRouter()
-const { up } = useNavigation()
 const settings = useSettingsStore()
 const windowSize = computed({
   get: () => String(settings.metrics.windowSize),
@@ -61,11 +60,11 @@ const { transactions: tx } = useFilteredTransactions(
   }).filters
 )
 // Swipe gesture handling
-const containerEl = ref<HTMLElement>()
+const containerEl = ref<InstanceType<typeof PageContainer>>()
 const contentEl = ref<HTMLElement>()
 const { animateAndNavigate } = useSwipeNavigation(contentEl)
 
-useSwipe(containerEl, {
+useSwipe(() => containerEl.value?.$el, {
   onSwipeEnd(e, direction) {
     if (direction === 'right') {
       // Swipe right - go to previous month
@@ -85,41 +84,23 @@ useSwipe(containerEl, {
 </script>
 
 <template>
-  <div ref="containerEl" class="container flex max-w-[800px] flex-col gap-3 py-8">
+  <PageContainer ref="containerEl">
+    <FinanceTabs>
+      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+    </FinanceTabs>
     <MonthHeader
       :date="date"
       @onChange="(date) => router.replace({ query: { m: date.month, y: date.year } })"
     />
 
-    <div ref="contentEl" class="flex flex-col gap-3 overflow-hidden">
-      <div class="mt-3 flex flex-row flex-wrap gap-3">
-        <Card
-          class="bg-secondary text-secondary-foreground hover:bg-secondary-focus"
-          @click="up(transactionsPath(date), { sync: true })"
-        >
-          <div class="flex flex-row items-center gap-3 py-3 pr-5 pl-3">
-            <Wallet />
-            Transactions
-          </div>
-        </Card>
-        <!-- <SpendingBalance :tx="computed(() => tx)" /> -->
-        <Button variant="secondary" size="lg" @click.stop="router.push('/finance/recurrences')">
-          <Repeat2 />
-        </Button>
-        <Button variant="accent" size="iconxl" @click="router.push('/finance/transactions/edit')">
-          <Plus />
-        </Button>
-      </div>
-
-      <div>
-        <MonthlySpendingBar :transactions="tx" :month="date" />
-      </div>
+    <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
+      <MonthlySpendingBar :transactions="tx" :month="date" />
 
       <Card>
         <CardHeader class="flex flex-row items-center justify-between pb-2">
-          <CardTitle class="font-title text-xl font-semibold">Metrics</CardTitle>
+          <CardTitle>Trends</CardTitle>
           <Select v-model="windowSize">
-            <SelectTrigger class="w-auto">
+            <SelectTrigger class="w-auto" aria-label="Trend window">
               <SelectValue placeholder="Window" />
             </SelectTrigger>
             <SelectContent>
@@ -134,5 +115,5 @@ useSwipe(containerEl, {
         </CardContent>
       </Card>
     </div>
-  </div>
+  </PageContainer>
 </template>

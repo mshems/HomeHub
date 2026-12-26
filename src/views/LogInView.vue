@@ -72,9 +72,11 @@ const onLogin = () => {
       </CardHeader>
       <CardContent>
         <form @submit.prevent="onLogin" class="flex w-full max-w-md flex-col gap-3">
-          <Input placeholder="email" v-model="email" />
+          <Input placeholder="email" aria-label="Email" autocomplete="username" v-model="email" />
           <Input
             placeholder="password"
+            aria-label="Password"
+            autocomplete="current-password"
             v-model="password"
             :type="showPassword ? 'text' : 'password'"
           />

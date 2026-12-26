@@ -88,10 +88,10 @@ test('repeated or stale exits do not go back twice', async () => {
   assert.deepEqual(unmounted.calls, [])
 })
 
-test('up goes back to a parent we came from, optionally syncing its query', async () => {
+test('up goes back to a parent we came from, applying any query it names', async () => {
   const cameFrom = setup({ back: '/list?m=2' })
+  await cameFrom.up('/list')
   await cameFrom.up('/list?m=1')
-  await cameFrom.up('/list?m=1', { sync: true })
   assert.deepEqual(cameFrom.calls, [['back'], ['back'], ['replace', '/list?m=1']])
 
   const other = setup({ back: '/items/1' })

@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import BalanceMiniCard from '../finance/BalanceMiniCard.vue'
 import { Button } from '../ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
-import { PiggyBank, Plus, Repeat2, Wallet } from 'lucide-vue-next'
+import WidgetCard from './WidgetCard.vue'
+import { ChartLine, Repeat2, Wallet } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
-import { useRouter } from 'vue-router'
 
+import AddButton from '@/components/layout/AddButton.vue'
 import { useFilters } from '@/composables/filters'
 import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 
-const router = useRouter()
 const now = DateTime.now()
 const last6Months = now.minus({ months: 6 })
 const { data: transactions } = getTransactionsInWindow(
@@ -42,11 +41,11 @@ const { total: monthly } = useFilteredTransactions(
 </script>
 
 <template>
-  <Card class="w-full" @click="router.push('/finance/transactions')" :hoverable="true">
-    <CardHeader>
-      <CardTitle> Finance </CardTitle>
-    </CardHeader>
-    <CardContent class="flex flex-row flex-wrap items-center gap-3">
+  <WidgetCard title="Finance" :to="{ name: 'transactions-list' }">
+    <template #action>
+      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+    </template>
+    <div class="flex flex-row flex-wrap gap-3">
       <BalanceMiniCard :balance="YTD">
         <span class="font-medium">YTD</span>
       </BalanceMiniCard>
@@ -54,28 +53,25 @@ const { total: monthly } = useFilteredTransactions(
         <span class="font-medium">Last 6 Months</span>
       </BalanceMiniCard>
       <BalanceMiniCard :balance="monthly">
-        <span class="font-medium">{{ DateTime.now().monthLong }}</span>
+        <span class="font-medium">{{ now.monthLong }}</span>
       </BalanceMiniCard>
-      <!-- <Button variant="secondary" size="lg" @click.stop="router.push('/finance/budgets')">
-        <PiggyBank />
-      </Button> -->
-      <Button variant="secondary" size="lg" @click.stop="router.push('/finance/recurrences')">
-        <Repeat2 />
+    </div>
+    <div class="flex flex-row flex-wrap gap-3">
+      <Button variant="secondary" as-child>
+        <RouterLink :to="{ name: 'transactions' }">
+          <Wallet class="mr-2 size-5" /> Transactions
+        </RouterLink>
       </Button>
-      <Button variant="secondary" size="lg" @click.stop="router.push('/finance/transactions')">
-        <Wallet class="mr-2" /> View Transactions
+      <Button variant="secondary" as-child>
+        <RouterLink :to="{ name: 'transaction-metrics' }">
+          <ChartLine class="mr-2 size-5" /> Metrics
+        </RouterLink>
       </Button>
-      <Button variant="accent" size="lg" @click.stop="router.push('/finance/transactions/edit')">
-        <Plus class="mr-2" /> Add Transaction
+      <Button variant="secondary" as-child>
+        <RouterLink :to="{ name: 'recurrences' }">
+          <Repeat2 class="mr-2 size-5" /> Recurring
+        </RouterLink>
       </Button>
-      <!-- <Card
-        class="bg-accent text-accent-foreground hover:bg-accent-focus"
-        @click.stop="router.push('/finance/transactions/edit')"
-      >
-        <div class="flex flex-row items-center gap-3 px-5 py-3">
-          <Plus class="mr-2" /> Add Transaction
-        </div>
-      </Card> -->
-    </CardContent>
-  </Card>
+    </div>
+  </WidgetCard>
 </template>

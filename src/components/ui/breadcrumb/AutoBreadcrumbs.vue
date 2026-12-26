@@ -20,10 +20,6 @@ const props = defineProps({
     type: Object,
     required: true
   },
-  noDashboard: {
-    type: Boolean,
-    default: false
-  },
   // Set on forms, so that following a crumb does not leave them in the history.
   replace: {
     type: Boolean,
@@ -45,25 +41,17 @@ const onCrumb = (event: MouseEvent, target: string) => {
 
 <template>
   <Breadcrumb class="font-title font-medium">
-    <BreadcrumbList>
-      <template v-if="!noDashboard">
-        <BreadcrumbItem>
-          <BreadcrumbLink as-child>
-            <a :href="href('/')" @click="onCrumb($event, '/')"> Dashboard </a>
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-      </template>
+    <BreadcrumbList class="flex-nowrap">
       <template v-for="[k, v] in Object.entries(items)" :key="k">
-        <BreadcrumbItem>
+        <BreadcrumbItem class="max-w-[40%] min-w-0 shrink-0">
           <BreadcrumbLink as-child>
-            <a :href="href(v)" @click="onCrumb($event, v)"> {{ k }} </a>
+            <a :href="href(v)" class="truncate" @click="onCrumb($event, v)"> {{ k }} </a>
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />
       </template>
-      <BreadcrumbItem>
-        <BreadcrumbPage>{{ page }}</BreadcrumbPage>
+      <BreadcrumbItem class="min-w-0">
+        <BreadcrumbPage class="truncate">{{ page }}</BreadcrumbPage>
       </BreadcrumbItem>
     </BreadcrumbList>
   </Breadcrumb>
