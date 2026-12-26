@@ -11,7 +11,9 @@ const server = await createServer({
 after(() => server.close())
 
 const { DateTime } = await server.ssrLoadModule('luxon')
-const { getMonthlySpendingQuarters } = await server.ssrLoadModule('/src/lib/monthlySpending.ts')
+const { findSegment, getMonthlySpendingQuarters } = await server.ssrLoadModule(
+  '/src/lib/monthlySpending.ts'
+)
 
 const month = DateTime.local(2026, 12, 1)
 const tx = (day, amount, date = month) => ({
@@ -56,6 +58,14 @@ test('uses the selected month for empty data and short months', () => {
     getMonthlySpendingQuarters([tx(28, -8, february)], DateTime.local(2023, 2, 1))[3].label,
     'Days 22–28'
   )
+})
+
+test('finds the segment under a bar position, skipping empty ones', () => {
+  const amounts = [100, 0, 50, 0]
+  assert.equal(findSegment(amounts, 0), 0)
+  assert.equal(findSegment(amounts, 101), 2)
+  assert.equal(findSegment(amounts, 500), 2)
+  assert.equal(findSegment([0, 0], 0), -1)
 })
 
 test('ignores transactions outside the selected month and year', () => {

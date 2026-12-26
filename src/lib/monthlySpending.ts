@@ -3,6 +3,19 @@ import { DateTime } from 'luxon'
 import { getTransactionAmount } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 
+// Index of the stacked segment covering `value`; values past the end belong to the last segment.
+export const findSegment = (amounts: number[], value: number) => {
+  let end = 0
+  let last = -1
+  for (const [index, amount] of amounts.entries()) {
+    if (amount <= 0) continue
+    end += amount
+    last = index
+    if (value <= end) break
+  }
+  return last
+}
+
 export const getMonthlySpendingQuarters = (
   transactions: ITransaction[],
   month = transactions.length ? DateTime.fromSeconds(transactions[0].timestamp) : DateTime.local()

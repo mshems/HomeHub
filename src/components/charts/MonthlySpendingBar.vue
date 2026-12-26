@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { BarElement, CategoryScale, Chart as ChartJS, LinearScale, Tooltip } from 'chart.js'
+import { onClickOutside } from '@vueuse/core'
+import { BarElement, CategoryScale, Chart as ChartJS, LinearScale } from 'chart.js'
 import type { Plugin } from 'chart.js'
 import { DateTime } from 'luxon'
-import { computed, toRef, useTemplateRef } from 'vue'
+import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
 import { Bar } from 'vue-chartjs'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,11 +12,11 @@ import { useThemeColors } from '@/composables/themeColors'
 import { useFilteredTransactions } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
-import { getMonthlySpendingQuarters } from '@/lib/monthlySpending'
+import { findSegment, getMonthlySpendingQuarters } from '@/lib/monthlySpending'
 import { cn } from '@/lib/utils'
 import { balanceTextVariants } from '@/lib/variants'
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip)
+ChartJS.register(CategoryScale, LinearScale, BarElement)
 
 const props = defineProps<{
   transactions: ITransaction[]
@@ -46,6 +47,25 @@ const variant = computed(() => {
 
 const remaining = computed(() => Math.max(0, maximum - spent.value))
 const quarters = computed(() => getMonthlySpendingQuarters(nonRecurringExpenses.value, props.month))
+// Overspending extends the bar past the budget instead of being clipped.
+const axisMaximum = computed(() => Math.max(maximum, spent.value))
+
+const money = (amount: number) => formatBalance(amount, true, 0)
+
+// In bar order, starting from the left.
+const segments = computed(() => {
+  let end = 0
+  return [
+    { name: 'Recurring', amount: recurring.value },
+    ...quarters.value.map((quarter) => ({ name: quarter.label, amount: quarter.amount })),
+    { name: 'Remaining', amount: remaining.value }
+  ].map((segment) => {
+    const start = end
+    end += segment.amount
+    return { ...segment, start }
+  })
+})
+const weeks = computed(() => segments.value.slice(1, -1))
 
 const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
 const { positiveColor, negativeColor, negativeAlternateColor, mutedColor, backgroundColor } =
@@ -71,6 +91,36 @@ const quarterLines: Plugin<'bar'> = {
     ctx.restore()
   }
 }
+
+const activeIndex = ref<number>()
+const tooltip = computed(() => {
+  const segment = segments.value[activeIndex.value ?? -1]
+  if (!segment?.amount) return
+  const isWeek = weeks.value.includes(segment)
+  return {
+    // Percentage along the bar of the hovered segment's center.
+    position: ((segment.start + segment.amount / 2) / axisMaximum.value) * 100,
+    // Narrow weeks are hard to target, so any of them lists all four.
+    rows: isWeek ? weeks.value : [segment],
+    active: segment.name,
+    footer: isWeek
+      ? { name: 'Total', value: money(other.value) }
+      : { name: 'Share of budget', value: `${Math.round((segment.amount / maximum) * 100)}%` }
+  }
+})
+
+function showTooltip(event: MouseEvent) {
+  const { left, width } = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  activeIndex.value = findSegment(
+    segments.value.map((segment) => segment.amount),
+    ((event.clientX - left) / width) * axisMaximum.value
+  )
+}
+function hideTooltip() {
+  activeIndex.value = undefined
+}
+onClickOutside(wrapper, hideTooltip)
+watch(() => props.month?.toMillis(), hideTooltip)
 
 // const spendingLines: Plugin<'bar'> = {
 //   id: 'spendingLines',
@@ -124,18 +174,10 @@ const chartOptions = computed(() => ({
   maintainAspectRatio: false,
   animation: false as const,
   datasets: { bar: { barPercentage: 1, categoryPercentage: 1 } },
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      callbacks: {
-        title: () => '',
-        label: (ctx: any) => `${ctx.dataset.label}: ${formatBalance(ctx.parsed.x, true, 0)}`
-      }
-    }
-  },
+  // The canvas is too short for Chart.js tooltips, so the template renders its own.
+  plugins: { legend: { display: false }, tooltip: { enabled: false } },
   scales: {
-    // Overspending extends the bar past the budget instead of being clipped.
-    x: { stacked: true, display: false, max: Math.max(maximum, spent.value) },
+    x: { stacked: true, display: false, max: axisMaximum.value },
     y: { stacked: true, display: false }
   }
 }))
@@ -158,11 +200,14 @@ const chartOptions = computed(() => ({
       </CardTitle>
     </CardHeader>
     <CardContent class="px-6 pt-0">
-      <div ref="wrapper" class="space-y-2">
+      <div ref="wrapper" class="relative">
         <div
           class="h-8"
           role="img"
-          :aria-label="`Recurring: ${formatBalance(recurring, true, 0)}; ${quarters.map((quarter) => `${quarter.label}: ${formatBalance(quarter.amount, true, 0)}`).join('; ')}; Remaining: ${formatBalance(remaining, true, 0)}`"
+          :aria-label="segments.map(({ name, amount }) => `${name}: ${money(amount)}`).join('; ')"
+          @pointermove="$event.pointerType === 'mouse' && showTooltip($event)"
+          @pointerleave="$event.pointerType === 'mouse' && hideTooltip()"
+          @click="showTooltip"
         >
           <Bar
             :data="chartData"
@@ -170,6 +215,27 @@ const chartOptions = computed(() => ({
             :plugins="[quarterLines]"
             class="rounded"
           />
+        </div>
+        <!-- Anchoring and shifting by the same percentage keeps the tooltip within the bar. -->
+        <div
+          v-if="tooltip"
+          role="tooltip"
+          class="bg-popover text-popover-foreground pointer-events-none absolute top-full z-10 mt-2 w-max rounded-md border px-3 py-2 text-sm shadow-md"
+          :style="{ left: `${tooltip.position}%`, transform: `translateX(-${tooltip.position}%)` }"
+        >
+          <div
+            v-for="row in tooltip.rows"
+            :key="row.name"
+            class="flex justify-between gap-4"
+            :class="row.name === tooltip.active ? 'font-semibold' : 'text-muted-foreground'"
+          >
+            <span>{{ row.name }}</span>
+            <span class="tabular-nums">{{ money(row.amount) }}</span>
+          </div>
+          <div class="mt-1 flex justify-between gap-4 border-t pt-1">
+            <span>{{ tooltip.footer.name }}</span>
+            <span class="tabular-nums">{{ tooltip.footer.value }}</span>
+          </div>
         </div>
       </div>
     </CardContent>
