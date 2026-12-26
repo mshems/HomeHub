@@ -105,7 +105,8 @@ can be edited directly when their schedule is not represented by the standard co
 
 ## Navigation
 
-Four primary sections (Home, Finance, Recipes, Meals) are in the header on larger screens. Finance
+Four primary sections (Home, Finance, Recipes, Meals) are in the header, as links on larger screens
+and in a menu on phones. Finance
 has Transactions, Metrics, and Recurring tabs; they replace one another in history
 and keep the chosen month.
 

@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import { ChefHat, House, UtensilsCrossed, Wallet } from 'lucide-vue-next'
+import { ChefHat, House, LayoutGrid, UtensilsCrossed, Wallet } from 'lucide-vue-next'
 import { useRoute } from 'vue-router'
 
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/composables/auth'
+
+withDefaults(defineProps<{ placement?: 'header' | 'mobile' }>(), { placement: 'header' })
 
 const sections = [
   { key: 'home', label: 'Home', icon: House, to: { name: 'dashboard' } },
@@ -21,7 +30,46 @@ const onSelect = (isCurrent: boolean) => {
 </script>
 
 <template>
-  <nav v-if="authorized" aria-label="Main" class="hidden gap-1 sm:flex">
+  <DropdownMenu v-if="authorized && placement === 'mobile'">
+    <DropdownMenuTrigger as-child>
+      <Button
+        variant="ghost"
+        size="icon"
+        class="data-[state=open]:bg-foreground/10 sm:hidden"
+        aria-label="Navigation"
+      >
+        <LayoutGrid />
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent
+      align="end"
+      :side-offset="8"
+      class="bg-card border-border w-52 border p-1.5 shadow-lg"
+    >
+      <!-- A plain RouterLink: with `custom`, the menu's attributes and listeners are dropped. -->
+      <DropdownMenuItem
+        v-for="section in sections"
+        :key="section.key"
+        as-child
+        class="focus:bg-foreground/10 min-h-11 cursor-pointer gap-3 rounded-md px-3 text-base font-medium"
+        :class="
+          route.meta.section === section.key
+            ? 'text-primary focus:text-primary'
+            : 'text-muted-foreground focus:text-foreground'
+        "
+      >
+        <RouterLink
+          :to="section.to"
+          :aria-current="route.meta.section === section.key ? 'page' : undefined"
+          @click="onSelect(route.name === section.to.name)"
+        >
+          <component :is="section.icon" class="size-5" />
+          {{ section.label }}
+        </RouterLink>
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
+  <nav v-else-if="authorized" aria-label="Main" class="hidden gap-1 sm:flex">
     <RouterLink
       v-for="section in sections"
       :key="section.key"

@@ -9,6 +9,7 @@ import ThemeSelect from './ThemeSelect.vue'
     <RouterLink to="/" class="font-title text-primary text-2xl font-semibold"> HomeHub </RouterLink>
     <PrimaryNav />
     <div class="flex gap-2">
+      <PrimaryNav placement="mobile" />
       <AccountButton />
       <ThemeSelect />
     </div>
