@@ -16,7 +16,7 @@ const step = (amount: number) => emit('change', props.date.plus({ [props.unit]: 
 </script>
 
 <template>
-  <div class="flex items-center gap-1">
+  <div class="flex items-center min-[360px]:gap-1">
     <Button variant="ghost" size="icon" :aria-label="`Previous ${unit}`" @click="step(-1)">
       <ChevronLeft />
     </Button>

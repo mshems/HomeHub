@@ -58,7 +58,7 @@ const quarterLines: Plugin<'bar'> = {
     const discretionary = maximum - recurring.value
     if (discretionary <= 0) return
     ctx.save()
-    ctx.fillStyle = backgroundColor.value
+    ctx.fillStyle = '#00000044'
     for (const quarter of [0.25, 0.5, 0.75]) {
       const x = scales.x.getPixelForValue(recurring.value + discretionary * quarter)
       ctx.fillRect(x - 0.5, chartArea.top, 1, chartArea.height)

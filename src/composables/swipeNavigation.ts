@@ -1,48 +1,42 @@
-import { ref, readonly, type Ref } from 'vue'
+import { nextTick, ref, readonly, type Ref } from 'vue'
+
+// How far the content travels while fading, as a percentage of its width
+const TRAVEL = 30
 
 export function useSwipeNavigation(contentEl: Ref<HTMLElement | undefined>) {
   const isAnimating = ref(false)
 
-  const animateAndNavigate = async (direction: 'left' | 'right', navigateFn: () => void) => {
-    if (isAnimating.value || !contentEl.value) return
+  const animateAndNavigate = async (direction: 'left' | 'right', navigateFn: () => unknown) => {
+    const el = contentEl.value
+    if (isAnimating.value || !el) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      await navigateFn()
+      return
+    }
     isAnimating.value = true
 
-    // Add transition class
-    contentEl.value.style.transition = 'transform 150ms ease-in-out'
+    const offset = direction === 'left' ? -TRAVEL : TRAVEL
+    // Holds the old content out of sight until the new content is ready
+    const exit = el.animate(
+      { transform: ['translateX(0)', `translateX(${offset}%)`], opacity: [1, 0] },
+      { duration: 120, easing: 'ease-in', fill: 'forwards' }
+    )
 
-    // Slide out current content
-    contentEl.value.style.transform =
-      direction === 'left' ? 'translateX(-100%)' : 'translateX(100%)'
+    try {
+      await exit.finished
+      await navigateFn()
+      await nextTick()
 
-    // Wait for animation to complete
-    await new Promise((resolve) => setTimeout(resolve, 150))
-
-    // Execute navigation
-    navigateFn()
-
-    // Slide in new content from opposite direction
-    setTimeout(() => {
-      if (!contentEl.value) return
-
-      // Position new content off screen
-      contentEl.value.style.transition = 'none'
-      contentEl.value.style.transform =
-        direction === 'left' ? 'translateX(100%)' : 'translateX(-100%)'
-
-      // Animate to center
-      setTimeout(() => {
-        if (!contentEl.value) return
-        contentEl.value.style.transition = 'transform 150ms ease-in-out'
-        contentEl.value.style.transform = 'translateX(0)'
-
-        setTimeout(() => {
-          if (contentEl.value) {
-            contentEl.value.style.transition = ''
-          }
-          isAnimating.value = false
-        }, 150)
-      }, 10)
-    }, 50)
+      const enter = el.animate(
+        { transform: [`translateX(${-offset}%)`, 'translateX(0)'], opacity: [0, 1] },
+        { duration: 200, easing: 'ease-out' }
+      )
+      exit.cancel()
+      await enter.finished
+    } finally {
+      exit.cancel()
+      isAnimating.value = false
+    }
   }
 
   return {

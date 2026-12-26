@@ -7,7 +7,8 @@ import StatusMessage from './components/layout/StatusMessage.vue'
   <header>
     <GlobalHeader />
   </header>
-  <main>
+  <!-- Keeps off-screen swipe transitions from widening the page, which zooms out mobile browsers -->
+  <main class="overflow-x-clip">
     <Suspense>
       <template #default>
         <RouterView v-slot="{ Component, route }">

@@ -44,7 +44,7 @@ const onSelect = (isCurrent: boolean) => {
     <DropdownMenuContent
       align="end"
       :side-offset="8"
-      class="bg-card border-border w-52 border p-1.5 shadow-lg"
+      class="border-border w-52 border p-1.5 shadow-lg"
     >
       <!-- A plain RouterLink: with `custom`, the menu's attributes and listeners are dropped. -->
       <DropdownMenuItem

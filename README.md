@@ -26,6 +26,25 @@ npm install
 npm run dev
 ```
 
+### Offline Preview
+
+```sh
+npm run preview:offline
+```
+
+Serves the app at <http://localhost:4180> with hot reload and no Firebase: no network, API key, or
+`src/credentials.ts` needed. It never reads or writes real data.
+
+- You start signed in as `alex@preview.test`. To test logging in, use that address or
+  `sam@preview.test` with the password `preview`.
+- Sample users, transactions, recurrences, recipes, and meals are dated relative to the day they
+  are first loaded. Edits are saved in the browser's local storage and survive reloads.
+- Add `?reset` to any URL to restore the sample data and sign back in.
+- Web fonts are left out, so text uses local fallback fonts.
+
+The stand-ins for Firebase and VueFire live in `preview/` and cover only what the app uses. Add to
+them when the app starts using something new. They do not enforce database security rules.
+
 ### Type-Check, Compile and Minify for Production
 
 ```sh

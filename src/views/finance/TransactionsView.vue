@@ -66,15 +66,15 @@ useSwipe(() => containerEl.value?.$el, {
     if (direction === 'right') {
       // Swipe right - go to previous month
       const previousMonth = date.value.minus({ months: 1 })
-      animateAndNavigate('right', () => {
+      animateAndNavigate('right', () =>
         router.replace({ query: { m: previousMonth.month, y: previousMonth.year } })
-      })
+      )
     } else if (direction === 'left') {
       // Swipe left - go to next month
       const nextMonth = date.value.plus({ months: 1 })
-      animateAndNavigate('left', () => {
+      animateAndNavigate('left', () =>
         router.replace({ query: { m: nextMonth.month, y: nextMonth.year } })
-      })
+      )
     }
   }
 })
@@ -99,7 +99,6 @@ useSwipe(() => containerEl.value?.$el, {
           <template v-else>
             <BanknoteArrowDown />
           </template>
-          <span class="font-medium">Net</span>
         </BalanceMiniCard>
         <!-- <template v-for="u of users" :key="u.id">
           <UserBalanceMiniCard :balance="useUserTransactions(u.id, ref(monthTx)).total" :user="u" />

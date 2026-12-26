@@ -12,15 +12,14 @@ const props = defineProps<{
   date: DateTime
 }>()
 
-const title = computed(() =>
-  props.date.year === DateTime.now().year
-    ? props.date.toFormat('LLLL')
-    : props.date.toFormat('LLLL yyyy')
-)
+const thisYear = computed(() => props.date.year === DateTime.now().year)
+const title = computed(() => props.date.toFormat(thisYear.value ? 'LLLL' : 'LLLL yyyy'))
+// A full month and year would push the controls onto a second line on phones.
+const shortTitle = computed(() => (thisYear.value ? undefined : props.date.toFormat('LLL yyyy')))
 </script>
 
 <template>
-  <PageHeader :title="title">
+  <PageHeader :title="title" :short-title="shortTitle">
     <PeriodNav :date="date" unit="month" @change="(value) => emit('onChange', value)" />
   </PageHeader>
 </template>

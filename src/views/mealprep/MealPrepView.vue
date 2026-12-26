@@ -41,15 +41,11 @@ useSwipe(() => containerEl.value?.$el, {
     if (direction === 'right') {
       // Swipe right - go to previous week
       const previousWeek = currentDate.minus({ weeks: 1 })
-      animateAndNavigate('right', () => {
-        router.replace({ query: { d: previousWeek.toISODate() } })
-      })
+      animateAndNavigate('right', () => router.replace({ query: { d: previousWeek.toISODate() } }))
     } else if (direction === 'left') {
       // Swipe left - go to next week
       const nextWeek = currentDate.plus({ weeks: 1 })
-      animateAndNavigate('left', () => {
-        router.replace({ query: { d: nextWeek.toISODate() } })
-      })
+      animateAndNavigate('left', () => router.replace({ query: { d: nextWeek.toISODate() } }))
     }
   }
 })
