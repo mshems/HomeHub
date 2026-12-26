@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import GlobalHeader from './components/header/GlobalHeader.vue'
-import PrimaryNav from './components/header/PrimaryNav.vue'
 import StatusMessage from './components/layout/StatusMessage.vue'
 </script>
 
@@ -8,8 +7,7 @@ import StatusMessage from './components/layout/StatusMessage.vue'
   <header>
     <GlobalHeader />
   </header>
-  <!-- Leaves room for the fixed bottom bar on small screens. -->
-  <main class="pb-16 sm:pb-0">
+  <main>
     <Suspense>
       <template #default>
         <RouterView v-slot="{ Component, route }">
@@ -24,5 +22,4 @@ import StatusMessage from './components/layout/StatusMessage.vue'
       </template>
     </Suspense>
   </main>
-  <PrimaryNav placement="bottom" />
 </template>

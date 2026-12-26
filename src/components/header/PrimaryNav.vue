@@ -4,8 +4,6 @@ import { useRoute } from 'vue-router'
 
 import { useAuth } from '@/composables/auth'
 
-defineProps<{ placement: 'header' | 'bottom' }>()
-
 const sections = [
   { key: 'home', label: 'Home', icon: House, to: { name: 'dashboard' } },
   { key: 'finance', label: 'Finance', icon: Wallet, to: { name: 'transactions-list' } },
@@ -23,16 +21,7 @@ const onSelect = (isCurrent: boolean) => {
 </script>
 
 <template>
-  <!-- Forms hide the bottom bar, which would crowd the keyboard. -->
-  <nav
-    v-if="authorized && !(placement === 'bottom' && route.meta.form)"
-    aria-label="Main"
-    :class="
-      placement === 'header'
-        ? 'hidden gap-1 sm:flex'
-        : 'bg-card border-border fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t sm:hidden'
-    "
-  >
+  <nav v-if="authorized" aria-label="Main" class="hidden gap-1 sm:flex">
     <RouterLink
       v-for="section in sections"
       :key="section.key"
@@ -45,7 +34,7 @@ const onSelect = (isCurrent: boolean) => {
         :aria-current="route.meta.section === section.key ? 'page' : undefined"
         class="focus-visible:ring-ring flex items-center rounded-md font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
         :class="[
-          placement === 'header' ? 'gap-2 px-3 py-2 text-sm' : 'flex-col gap-0.5 py-2 text-xs',
+          'gap-2 px-3 py-2 text-sm',
           route.meta.section === section.key
             ? 'text-primary'
             : 'text-muted-foreground hover:text-foreground'
@@ -57,7 +46,7 @@ const onSelect = (isCurrent: boolean) => {
           }
         "
       >
-        <component :is="section.icon" :class="placement === 'header' ? 'size-4' : 'size-5'" />
+        <component :is="section.icon" class="size-4" />
         {{ section.label }}
       </a>
     </RouterLink>

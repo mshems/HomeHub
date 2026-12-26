@@ -105,8 +105,8 @@ can be edited directly when their schedule is not represented by the standard co
 
 ## Navigation
 
-Four primary sections (Home, Finance, Recipes, Meals) are in the header, or in a bottom bar on
-phones. Finance has Transactions, Metrics, and Recurring tabs; they replace one another in history
+Four primary sections (Home, Finance, Recipes, Meals) are in the header on larger screens. Finance
+has Transactions, Metrics, and Recurring tabs; they replace one another in history
 and keep the chosen month.
 
 Saving, cancelling, or deleting returns to the page you came from, or to a sensible parent page if
@@ -117,7 +117,7 @@ and scroll position. Forms ask before discarding unsaved edits.
 When adding pages:
 
 - Give the route `meta.section` (which navigation item is current) and `meta.title`, plus
-  `meta.form` for editors, which hides the bottom bar.
+  `meta.form` for editors.
 - Build the page from `src/components/layout`: `PageContainer`, `PageHeader`, `PeriodNav`,
   `StatusMessage` (loading, empty, and error states), and `AddButton` (the create action).
 - Navigate with `RouterLink`, not click handlers. To leave a form or a deleted record use
