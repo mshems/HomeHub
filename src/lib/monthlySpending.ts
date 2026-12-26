@@ -1,0 +1,34 @@
+import { DateTime } from 'luxon'
+
+import { getTransactionAmount } from '@/lib/balance'
+import type { ITransaction } from '@/lib/models'
+
+export const getMonthlySpendingQuarters = (
+  transactions: ITransaction[],
+  month = transactions.length ? DateTime.fromSeconds(transactions[0].timestamp) : DateTime.local()
+) => {
+  const days = month.daysInMonth ?? 31
+  const ranges = [
+    { start: 1, end: 7 },
+    { start: 8, end: 14 },
+    { start: 15, end: 21 },
+    { start: 22, end: days }
+  ]
+
+  return ranges.map(({ start, end }) => ({
+    label: `Days ${start}–${end}`,
+    amount: transactions.reduce((total, transaction) => {
+      const date = DateTime.fromSeconds(transaction.timestamp)
+      if (
+        date.month !== month.month ||
+        date.year !== month.year ||
+        date.day < start ||
+        date.day > end
+      ) {
+        return total
+      }
+      const amount = getTransactionAmount(transaction.amount)
+      return total + (amount !== undefined && amount < 0 ? -amount : 0)
+    }, 0)
+  }))
+}

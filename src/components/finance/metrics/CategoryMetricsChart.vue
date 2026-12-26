@@ -27,7 +27,8 @@ const props = defineProps<{
 }>()
 
 const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
-const { positiveColor, negativeColor, warningColor, mutedColor } = useThemeColors(wrapper)
+const { positiveColor, negativeColor, warningColor, mutedColor, gridColor } =
+  useThemeColors(wrapper)
 
 const nowRef = computed(() => unref(props.activeMonth) ?? DateTime.now())
 const categories = toRef(props, 'categories')
@@ -160,7 +161,7 @@ const chartOptions = computed(() => ({
     },
     y: {
       stacked: true,
-      grid: { color: mutedColor.value + '40' },
+      grid: { color: gridColor.value },
       ticks: { display: false }
     }
   }
@@ -169,12 +170,12 @@ const chartOptions = computed(() => ({
 
 <template>
   <div ref="wrapper" class="w-full space-y-1">
-    <p class="text-muted-foreground text-xs font-medium tracking-wide">
-      <span class="text-warning-foreground">Needs</span>
-      <span class="text-muted-foreground"> | </span>
-      <span class="text-negative-foreground">Wants</span>
-      <span class="text-muted-foreground"> | </span>
-      <span class="text-positive-foreground">Saved</span>
+    <p class="text-chart-foreground text-xs font-medium tracking-wide">
+      <span class="text-warning-typography">Needs</span>
+      <span class="text-chart-muted"> | </span>
+      <span class="text-negative-typography">Wants</span>
+      <span class="text-chart-muted"> | </span>
+      <span class="text-positive-typography">Saved</span>
     </p>
     <div style="height: 200px">
       <Bar :data="chartData" :options="chartOptions" />

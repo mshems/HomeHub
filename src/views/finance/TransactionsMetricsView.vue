@@ -112,7 +112,7 @@ useSwipe(containerEl, {
       </div>
 
       <div>
-        <MonthlySpendingBar :transactions="tx" />
+        <MonthlySpendingBar :transactions="tx" :month="date" />
       </div>
 
       <Card>

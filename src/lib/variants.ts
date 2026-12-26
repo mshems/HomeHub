@@ -7,7 +7,8 @@ export const balanceVariants = cva('', {
     variant: {
       credit: 'bg-positive! text-positive-foreground',
       debit: 'bg-negative! text-negative-foreground',
-      neutral: 'bg-secondary! text-secondary-foreground'
+      neutral: 'bg-secondary! text-secondary-foreground',
+      warning: 'bg-warning! text-warning-foreground'
     }
   }
 })
@@ -18,7 +19,8 @@ export const balanceTextVariants = cva('', {
     variant: {
       credit: 'text-positive-typography',
       debit: 'text-negative-typography',
-      neutral: 'text-secondary-foreground'
+      neutral: 'text-secondary-foreground',
+      warning: 'text-warning-typography'
     }
   }
 })
@@ -29,7 +31,8 @@ export const balanceBgVariants = cva('', {
     variant: {
       credit: 'bg-positive',
       debit: 'bg-negative',
-      neutral: 'bg-secondary'
+      neutral: 'bg-secondary',
+      warning: 'bg-warning'
     }
   }
 })
