@@ -21,7 +21,7 @@ import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
 import { transactionsPath, useNavigation } from '@/composables/navigation'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
-import { getTransactionsList, useFilteredTransactions } from '@/composables/transactions'
+import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { useSettingsStore } from '@/stores/settings'
 
 const router = useRouter()
@@ -50,8 +50,12 @@ const windowSizeOptions = [
   { label: '24 months', value: '24' },
   { label: '36 months', value: '36' }
 ]
+const { data: transactions } = getTransactionsInWindow(
+  computed(() => date.value.startOf('month')),
+  computed(() => date.value.endOf('month'))
+)
 const { transactions: tx } = useFilteredTransactions(
-  getTransactionsList(),
+  transactions,
   useFilters({
     byMonth: { month, year }
   }).filters
@@ -108,7 +112,7 @@ useSwipe(containerEl, {
       </div>
 
       <div>
-        <MonthlySpendingBar :transactions="computed(() => tx)" />
+        <MonthlySpendingBar :transactions="tx" />
       </div>
 
       <Card>

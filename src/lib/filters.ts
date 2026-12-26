@@ -88,8 +88,7 @@ export const filterFns: StringToFn = {
     const amount = getTransactionAmount(tx.amount)
     return amount !== undefined && amount > 0 === unref(credit)
   },
-  byRecurring,
-  is_recurring: byRecurring
+  byRecurring
 }
 
 export interface Filters extends StringToObj {
@@ -103,7 +102,6 @@ export interface Filters extends StringToObj {
   byCredit?: ByCreditProps
   byRecurring?: RecurringFilter
   byRecurrenceStatus?: ByRecurrenceStatusProps
-  is_recurring?: RecurringFilter
 }
 
 export function filterTransactions(transactions: Ref<ITransaction[]>, filters: Filters) {

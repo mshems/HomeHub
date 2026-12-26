@@ -27,7 +27,7 @@ const { filters, hasFilter, hasFilters, clearFilters, setFilter, deleteFilter, t
   props.filterContext
 
 const recurringFilter = computed(() => {
-  const filter = filters.value.byRecurring ?? filters.value.is_recurring
+  const filter = filters.value.byRecurring ?? filters.value.byRecurring
   if (typeof filter === 'boolean' || isRef(filter)) return unref(filter)
   return unref(filter?.recurring ?? filter?.is_recurring)
 })
@@ -41,12 +41,18 @@ const toggleRecurring = (recurring: boolean) => {
     setFilter('byRecurring', { recurring })
   }
 }
-const recurringTx = filterTransactions(computed(() => props.tx), {
-  byRecurring: { recurring: true }
-})
-const standaloneTx = filterTransactions(computed(() => props.tx), {
-  byRecurring: { recurring: false }
-})
+const recurringTx = filterTransactions(
+  computed(() => props.tx),
+  {
+    byRecurring: { recurring: true }
+  }
+)
+const standaloneTx = filterTransactions(
+  computed(() => props.tx),
+  {
+    byRecurring: { recurring: false }
+  }
+)
 </script>
 
 <template>
@@ -55,12 +61,7 @@ const standaloneTx = filterTransactions(computed(() => props.tx), {
       <AccordionTrigger>
         <div class="flex w-full items-center justify-between pr-3 pl-1">
           <div class="py-2">Filters</div>
-          <Button
-            v-if="hasFilters()"
-            variant="accent"
-            class="h-8 px-2"
-            @click.stop="clearFilters"
-          >
+          <Button v-if="hasFilters()" variant="accent" class="h-8 px-2" @click.stop="clearFilters">
             <FilterX class="size-6" />
           </Button>
         </div>
