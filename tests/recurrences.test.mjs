@@ -38,7 +38,8 @@ const {
   parseRecurringTransactionId,
   recurringOccurrenceKey,
   recurringTransactionId,
-  resolveRecurringTransactionOccurrence
+  resolveRecurringTransactionOccurrence,
+  sortRecurringTransactionsByNextOccurrence
 } = await server.ssrLoadModule('/src/lib/recurrences.ts')
 const { balanceType, formatBalance, getTransactionAmount, parseMoneyInput } =
   await server.ssrLoadModule('/src/lib/balance.ts')
@@ -472,6 +473,30 @@ test('filters active and inactive recurrences, including finite schedules and fu
   assert.equal(isRecurringTransactionActive(recurrences[2], now), false)
   assert.deepEqual(filterRecurringTransactions([], 'inactive', now), [])
   assert.equal(isRecurringTransactionActive(recurrences[7], date(2024, 3, 15, 11)), true)
+})
+
+test('sorts recurrences by next upcoming occurrence with finished ones last', () => {
+  const now = date(2024, 3, 15, 18)
+  const monthlyOn = (id, day, overrides = {}) =>
+    transaction({ id, timestamp: date(2024, 1, day).toSeconds(), ...overrides })
+  const recurrences = [
+    monthlyOn('ended', 16, { endDate: date(2024, 3, 1).toSeconds() }),
+    monthlyOn('next-month', 14),
+    monthlyOn('skipped', 16, {
+      excludedOccurrences: { [recurringOccurrenceKey(date(2024, 3, 16).toSeconds())]: true }
+    }),
+    monthlyOn('tomorrow', 16),
+    monthlyOn('future-start', 1, { timestamp: date(2024, 3, 20).toSeconds() }),
+    monthlyOn('finished', 10, { rrule: 'FREQ=MONTHLY;COUNT=2' }),
+    monthlyOn('today', 15)
+  ]
+  const original = [...recurrences]
+
+  assert.deepEqual(
+    sortRecurringTransactionsByNextOccurrence(recurrences, now).map((item) => item.id),
+    ['today', 'tomorrow', 'future-start', 'next-month', 'skipped', 'ended', 'finished']
+  )
+  assert.deepEqual(recurrences, original)
 })
 
 test('recurrence status reacts to the filter context and source list updates', async () => {

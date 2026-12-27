@@ -41,7 +41,7 @@ const { total: monthly } = useFilteredTransactions(
 </script>
 
 <template>
-  <WidgetCard title="Finance" :to="{ name: 'transactions-list' }">
+  <WidgetCard title="Finance" :to="{ name: 'finance' }">
     <template #action>
       <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
     </template>

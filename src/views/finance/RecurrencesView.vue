@@ -13,7 +13,10 @@ import { getCategoriesList } from '@/composables/categories'
 import { useFilters } from '@/composables/filters'
 import { useHistoryState } from '@/composables/navigation'
 import { getRecurringTransactionList } from '@/composables/recurrences'
-import { filterRecurringTransactions } from '@/lib/recurrences'
+import {
+  filterRecurringTransactions,
+  sortRecurringTransactionsByNextOccurrence
+} from '@/lib/recurrences'
 
 const recurrences = getRecurringTransactionList()
 const { error, pending } = recurrences
@@ -21,11 +24,13 @@ const categories = getCategoriesList()
 const filterContext = useFilters({ byRecurrenceStatus: { status: 'active' } })
 useHistoryState('recurrenceFilters', filterContext.filters)
 const displayedRecurrences = computed(() =>
-  filterRecurringTransactions(
-    recurrences.value,
-    unref(filterContext.filters.value.byRecurrenceStatus?.status) ?? 'active',
-    undefined,
-    unref(filterContext.filters.value.byCategory?.categories)
+  sortRecurringTransactionsByNextOccurrence(
+    filterRecurringTransactions(
+      recurrences.value,
+      unref(filterContext.filters.value.byRecurrenceStatus?.status) ?? 'active',
+      undefined,
+      unref(filterContext.filters.value.byCategory?.categories)
+    )
   )
 )
 </script>

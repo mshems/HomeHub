@@ -338,6 +338,36 @@ export const filterRecurringTransactions = (
   )
 }
 
+// Today's occurrence stays upcoming all day, since only dates are shown.
+export const getNextOccurrenceTimestamp = (
+  transaction: IRecurringTransaction,
+  now = DateTime.now()
+) => {
+  if (!isRecurringTransactionActive(transaction, now)) return undefined
+  const { rule, zone } = getRule(transaction)
+  let date = rule.after(toRuleDate(now.startOf('day').setZone(zone)), true)
+  while (date) {
+    const timestamp = fromRuleDate(date, zone).toSeconds()
+    if (transaction.endDate != null && timestamp > transaction.endDate) return undefined
+    if (!transaction.excludedOccurrences?.[recurringOccurrenceKey(timestamp)]) return timestamp
+    date = rule.after(date)
+  }
+  return undefined
+}
+
+/** Soonest first; recurrences with nothing upcoming keep their order at the end. */
+export const sortRecurringTransactionsByNextOccurrence = (
+  transactions: IRecurringTransaction[],
+  now = DateTime.now()
+) =>
+  transactions
+    .map((transaction) => ({
+      transaction,
+      next: getNextOccurrenceTimestamp(transaction, now) ?? Number.MAX_VALUE
+    }))
+    .sort((first, second) => first.next - second.next)
+    .map(({ transaction }) => transaction)
+
 export const getRecurringTransactionEndUpdates = (
   recurrenceId: string,
   endDate: number,

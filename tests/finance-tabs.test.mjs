@@ -22,6 +22,7 @@ const render = async (location) => {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
+      ['finance', '/finance'],
       ['transactions-list', '/finance/transactions'],
       ['transaction-metrics', '/finance/transactions/metrics'],
       ['recurrences', '/finance/recurrences']
@@ -39,6 +40,7 @@ const render = async (location) => {
 
 test('finance tabs carry the chosen month and mark the current tab', async () => {
   assert.deepEqual(await render('/finance/transactions/metrics?m=3&y=2025&extra=1'), [
+    { href: '/finance?m=3&y=2025', current: false },
     { href: '/finance/transactions?m=3&y=2025', current: false },
     { href: '/finance/transactions/metrics?m=3&y=2025', current: true },
     { href: '/finance/recurrences?m=3&y=2025', current: false }
@@ -49,6 +51,6 @@ test('without a chosen month the tabs link to the current one', async () => {
   const links = await render('/finance/recurrences')
   assert.deepEqual(
     links.map((link) => link.href),
-    ['/finance/transactions', '/finance/transactions/metrics', '/finance/recurrences']
+    ['/finance', '/finance/transactions', '/finance/transactions/metrics', '/finance/recurrences']
   )
 })

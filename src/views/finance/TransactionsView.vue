@@ -5,8 +5,8 @@ import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import MonthlySpendingBar from '@/components/charts/MonthlySpendingBar.vue'
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
-import BudgetMiniCard from '@/components/finance/BudgetMiniCard.vue'
 import FinanceTabs from '@/components/finance/FinanceTabs.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import TransactionFilters from '@/components/finance/tx/TransactionFilters.vue'
@@ -48,10 +48,6 @@ const { transactions: monthTx, total } = useFilteredTransactions(
     byMonth: { month, year }
   }).filters
 )
-const { total: expenseTotal } = useFilteredTransactions(
-  monthTx,
-  useFilters({ byCredit: { credit: false } }).filters
-)
 
 const filterContext = useFilters({})
 useHistoryState('transactionFilters', filterContext.filters)
@@ -87,13 +83,14 @@ useSwipe(() => containerEl.value?.$el, {
 
 <template>
   <PageContainer ref="containerEl">
-    <FinanceTabs>
-      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
-    </FinanceTabs>
     <MonthHeader
       :date="date"
       @onChange="(date) => router.replace({ query: { m: date.month, y: date.year } })"
     />
+
+    <FinanceTabs>
+      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+    </FinanceTabs>
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <div class="flex flex-row flex-wrap gap-3">
@@ -105,10 +102,13 @@ useSwipe(() => containerEl.value?.$el, {
             <BanknoteArrowDown />
           </template>
         </BalanceMiniCard>
-        <BudgetMiniCard :spent="Math.abs(expenseTotal)" />
+        <!-- <BudgetMiniCard :spent="Math.abs(expenseTotal)" /> -->
         <!-- <template v-for="u of users" :key="u.id">
           <UserBalanceMiniCard :balance="useUserTransactions(u.id, ref(monthTx)).total" :user="u" />
         </template> -->
+      </div>
+      <div>
+        <MonthlySpendingBar :transactions="monthTx" :month="date" />
       </div>
 
       <Card>

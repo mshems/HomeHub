@@ -98,8 +98,11 @@ Recurrence database access and occurrence handling live in `src/composables/recu
 the pure recurrence rule and occurrence helpers live in `src/lib/recurrences.ts`.
 
 Open **Recurring Transactions** from Finance to view a recurrence's amount, category, payer, start
-date, schedule, and notes. Use **Filters** to show **Active**, **Inactive**, or **All** recurrences.
-Only active recurrences are shown by default, and each status option shows its recurrence count.
+date, schedule, and notes. The list shows each recurrence's next upcoming date (including today)
+instead of its start date, sorted soonest first. Confirmed or deleted dates are skipped, and
+recurrences with nothing upcoming are listed last. Use **Filters** to show **Active**,
+**Inactive**, or **All** recurrences. Only active recurrences are shown by default, and each status
+option shows its recurrence count.
 Select one or more categories to narrow the list; each category button shows the total of its
 recurrences. Status and category filters can be combined. Choose **All** to include inactive
 recurrences, or clear the filters to return to active only with all categories. A recurrence
@@ -126,8 +129,12 @@ can be edited directly when their schedule is not represented by the standard co
 
 Four primary sections (Home, Finance, Recipes, Meals) are in the header, as links on larger screens
 and in a menu on phones. Finance
-has Transactions, Metrics, and Recurring tabs; they replace one another in history
+has Overview, Transactions, Metrics, and Recurring tabs; they replace one another in history
 and keep the chosen month.
+
+Finance opens on the Overview at `/finance`: the month's income, spending, net, budget progress,
+top spending categories, and recent transactions, plus what is coming up in the next 30 days when
+viewing the current month.
 
 Saving, cancelling, or deleting returns to the page you came from, or to a sensible parent page if
 you opened the link directly. A saved form or deleted record cannot be reopened with Forward.

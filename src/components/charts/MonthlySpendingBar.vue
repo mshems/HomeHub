@@ -184,7 +184,7 @@ const chartOptions = computed(() => ({
 
 <template>
   <Card>
-    <CardHeader class="pb-2">
+    <CardHeader class="px-4 pt-4 pb-2">
       <CardTitle class="font-title text-xl leading-snug font-semibold">
         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <div>Budget</div>
@@ -198,7 +198,7 @@ const chartOptions = computed(() => ({
         </div>
       </CardTitle>
     </CardHeader>
-    <CardContent class="px-6 pt-0">
+    <CardContent class="px-4 pt-0">
       <div ref="wrapper" class="relative">
         <div
           class="h-8"

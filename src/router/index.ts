@@ -101,7 +101,13 @@ const router = createRouter({
     },
     {
       path: '/finance',
-      redirect: { name: 'transactions-list' }
+      name: 'finance',
+      meta: { requiresAuth: true, section: 'finance', title: 'Finance' },
+      props: (route) => ({
+        m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
+        y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
+      }),
+      component: () => import('@/views/finance/FinanceDashboardView.vue')
     },
     {
       path: '/finance/recurrences',

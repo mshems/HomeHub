@@ -4,7 +4,6 @@ import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import MonthlySpendingBar from '@/components/charts/MonthlySpendingBar.vue'
 import FinanceTabs from '@/components/finance/FinanceTabs.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import MetricsPanel from '@/components/finance/metrics/MetricsPanel.vue'
@@ -19,9 +18,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useDateProps } from '@/composables/dateProps'
-import { useFilters } from '@/composables/filters'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
-import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { useSettingsStore } from '@/stores/settings'
 
 const router = useRouter()
@@ -49,16 +46,7 @@ const windowSizeOptions = [
   { label: '24 months', value: '24' },
   { label: '36 months', value: '36' }
 ]
-const { data: transactions } = getTransactionsInWindow(
-  computed(() => date.value.startOf('month')),
-  computed(() => date.value.endOf('month'))
-)
-const { transactions: tx } = useFilteredTransactions(
-  transactions,
-  useFilters({
-    byMonth: { month, year }
-  }).filters
-)
+
 // Swipe gesture handling
 const containerEl = ref<InstanceType<typeof PageContainer>>()
 const contentEl = ref<HTMLElement>()
@@ -85,17 +73,16 @@ useSwipe(() => containerEl.value?.$el, {
 
 <template>
   <PageContainer ref="containerEl">
-    <FinanceTabs>
-      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
-    </FinanceTabs>
     <MonthHeader
       :date="date"
       @onChange="(date) => router.replace({ query: { m: date.month, y: date.year } })"
     />
 
-    <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <MonthlySpendingBar :transactions="tx" :month="date" />
+    <FinanceTabs>
+      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+    </FinanceTabs>
 
+    <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <Card>
         <CardHeader class="flex flex-row items-center justify-between pb-2">
           <CardTitle>Trends</CardTitle>

@@ -10,6 +10,7 @@ import { getCategory } from '@/composables/categories'
 import { getUser } from '@/composables/users'
 import { formatBalance, balanceType } from '@/lib/balance'
 import type { IRecurringTransaction } from '@/lib/models'
+import { getNextOccurrenceTimestamp } from '@/lib/recurrences'
 import { cn } from '@/lib/utils'
 import { balanceTextVariants } from '@/lib/variants'
 
@@ -19,6 +20,12 @@ const props = defineProps<{
 const user = getUser(props.transaction.paid_by)
 const category = getCategory(props.transaction.category)
 const type = computed(() => balanceType(props.transaction.amount))
+const next = computed(() => getNextOccurrenceTimestamp(props.transaction))
+const ended = computed(
+  () =>
+    props.transaction.endDate !== undefined &&
+    props.transaction.endDate <= DateTime.now().toSeconds()
+)
 </script>
 
 <template>
@@ -36,9 +43,16 @@ const type = computed(() => balanceType(props.transaction.amount))
             {{ transaction.name }}
           </div>
           <div class="text-muted-foreground flex items-center font-serif text-sm">
-            {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
-            <span v-if="transaction.endDate !== undefined" class="ml-2">
-              Ends {{ DateTime.fromSeconds(transaction.endDate).toLocaleString() }}
+            <span v-if="next !== undefined">
+              Next {{ DateTime.fromSeconds(next).toLocaleString() }}
+            </span>
+            <span v-else-if="!ended">No upcoming date</span>
+            <span
+              v-if="transaction.endDate !== undefined"
+              :class="{ 'ml-2': next !== undefined || !ended }"
+            >
+              {{ ended ? 'Ended' : 'Ends' }}
+              {{ DateTime.fromSeconds(transaction.endDate).toLocaleString() }}
             </span>
             <StickyNote v-if="transaction.notes" class="text-muted-foreground ml-2" :size="14" />
           </div>

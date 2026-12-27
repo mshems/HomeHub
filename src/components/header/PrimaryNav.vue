@@ -15,7 +15,7 @@ withDefaults(defineProps<{ placement?: 'header' | 'mobile' }>(), { placement: 'h
 
 const sections = [
   { key: 'home', label: 'Home', icon: House, to: { name: 'dashboard' } },
-  { key: 'finance', label: 'Finance', icon: Wallet, to: { name: 'transactions-list' } },
+  { key: 'finance', label: 'Finance', icon: Wallet, to: { name: 'finance' } },
   { key: 'recipes', label: 'Recipes', icon: ChefHat, to: { name: 'recipes-list' } },
   { key: 'mealprep', label: 'Meals', icon: UtensilsCrossed, to: { name: 'meal-prep' } }
 ]
