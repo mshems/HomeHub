@@ -3,6 +3,19 @@ import { DateTime } from 'luxon'
 import { getTransactionAmount } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 
+export const monthlyBudget = 8540
+// Spending this close to the budget is shown as a warning.
+
+export const getBudgetVariant = (
+  spent: number,
+  budget: number = monthlyBudget,
+  margin: number = 0.75
+) => {
+  if (spent > budget) return 'debit'
+  if (spent > budget * margin) return 'warning'
+  return 'credit'
+}
+
 // Index of the stacked segment covering `value`; values past the end belong to the last segment.
 export const findSegment = (amounts: number[], value: number) => {
   let end = 0

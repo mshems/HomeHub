@@ -14,7 +14,7 @@ defineProps<{
 
 <template>
   <Card :class="cn(useBalanceVariants({ amount: unref(balance), text: true, bg: true }))">
-    <CardContent class="flex flex-row items-center gap-3 px-5 py-3">
+    <CardContent class="font-title flex flex-row items-center gap-3 px-5 py-3">
       <slot></slot>
       <div class="text-right font-medium">
         {{ formatBalance(unref(balance), !showNegative) }}<slot name="append"></slot>

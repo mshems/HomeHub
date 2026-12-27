@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
+import BudgetMiniCard from '@/components/finance/BudgetMiniCard.vue'
 import FinanceTabs from '@/components/finance/FinanceTabs.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import TransactionFilters from '@/components/finance/tx/TransactionFilters.vue'
@@ -46,6 +47,10 @@ const { transactions: monthTx, total } = useFilteredTransactions(
   useFilters({
     byMonth: { month, year }
   }).filters
+)
+const { total: expenseTotal } = useFilteredTransactions(
+  monthTx,
+  useFilters({ byCredit: { credit: false } }).filters
 )
 
 const filterContext = useFilters({})
@@ -100,6 +105,7 @@ useSwipe(() => containerEl.value?.$el, {
             <BanknoteArrowDown />
           </template>
         </BalanceMiniCard>
+        <BudgetMiniCard :spent="Math.abs(expenseTotal)" />
         <!-- <template v-for="u of users" :key="u.id">
           <UserBalanceMiniCard :balance="useUserTransactions(u.id, ref(monthTx)).total" :user="u" />
         </template> -->

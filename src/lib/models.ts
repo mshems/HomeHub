@@ -42,6 +42,12 @@ export interface ICategory {
   type: 'need' | 'want' | 'save'
 }
 
+export interface IBudget {
+  id: string
+  name: string
+  amount: number
+}
+
 export interface IIngredient {
   name: string
   quantity: string | undefined

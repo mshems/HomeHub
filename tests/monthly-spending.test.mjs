@@ -11,9 +11,8 @@ const server = await createServer({
 after(() => server.close())
 
 const { DateTime } = await server.ssrLoadModule('luxon')
-const { findSegment, getMonthlySpendingQuarters } = await server.ssrLoadModule(
-  '/src/lib/monthlySpending.ts'
-)
+const { findSegment, getBudgetVariant, getMonthlySpendingQuarters, monthlyBudget } =
+  await server.ssrLoadModule('/src/lib/monthlySpending.ts')
 
 const month = DateTime.local(2026, 12, 1)
 const tx = (day, amount, date = month) => ({
@@ -66,6 +65,13 @@ test('finds the segment under a bar position, skipping empty ones', () => {
   assert.equal(findSegment(amounts, 101), 2)
   assert.equal(findSegment(amounts, 500), 2)
   assert.equal(findSegment([0, 0], 0), -1)
+})
+
+test('warns near the budget and flags spending over it', () => {
+  assert.equal(getBudgetVariant(monthlyBudget - 1000), 'credit')
+  assert.equal(getBudgetVariant(monthlyBudget - 999), 'warning')
+  assert.equal(getBudgetVariant(monthlyBudget), 'warning')
+  assert.equal(getBudgetVariant(monthlyBudget + 1), 'debit')
 })
 
 test('ignores transactions outside the selected month and year', () => {
