@@ -120,7 +120,7 @@ test('recurrence controls select either group and are included in clearing filte
   assert.match(source, /@toggle="toggleRecurring\(true\)"/)
   assert.match(source, /@toggle="toggleRecurring\(false\)"/)
   assert.match(source, /setFilter\('byRecurring', \{ recurring \}\)/)
-  assert.match(source, /v-if="hasFilters\(\) && !open"/)
+  assert.match(source, /:showClear="hasFilters\(\) && !open"/)
   assert.match(source, /aria-label="Recurrence"/)
 
   // While the filters are open, the clear button moves to the status row before the total
@@ -129,10 +129,12 @@ test('recurrence controls select either group and are included in clearing filte
     'utf8'
   )
   assert.match(view, /v-model:open="filtersOpen"/)
-  assert.match(
-    view,
-    /v-if="filtersOpen"[^>]*aria-label="Clear filters"[\s\S]*:balance="displayedTotal"/
+  assert.match(view, /<FilterStatusRow[\s\S]*?:showClear="filtersOpen"/)
+  const row = await readFile(
+    new URL('../src/components/finance/tx/FilterStatusRow.vue', import.meta.url),
+    'utf8'
   )
+  assert.match(row, /v-if="showClear"[^>]*aria-label="Clear filters"[\s\S]*:balance="total"/)
 })
 
 test('category toggles share multi-select behavior and preserve other filters', () => {
@@ -219,4 +221,16 @@ test('computes wants, needs and savings from reactive category data', () => {
   assert.equal(result.value.needsTotal.value, -10)
   assert.equal(result.value.wantsTotal.value, -100)
   assert.equal(result.value.savedTotal.value, 90)
+})
+
+test('recurrence filtering ignores the default active status', async () => {
+  const { hasRecurrenceFilters } = await server.ssrLoadModule('/src/composables/filters.ts')
+  const context = useFilters({ byRecurrenceStatus: { status: 'active' } })
+  assert.equal(hasRecurrenceFilters(context), false)
+  context.setFilter('byRecurrenceStatus', { status: 'all' })
+  assert.equal(hasRecurrenceFilters(context), true)
+  context.clearFilters()
+  assert.equal(hasRecurrenceFilters(context), false)
+  context.toggleCategory('food')
+  assert.equal(hasRecurrenceFilters(context), true)
 })

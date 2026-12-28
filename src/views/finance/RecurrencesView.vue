@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { PiggyBank, Wallet } from 'lucide-vue-next'
-import { computed, unref } from 'vue'
+import { computed, ref, unref } from 'vue'
 
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
+import FilterStatusRow from '@/components/finance/tx/FilterStatusRow.vue'
 import RecurrenceFilters from '@/components/finance/tx/RecurrenceFilters.vue'
 import RecurrenceListItem from '@/components/finance/tx/RecurrenceListItem.vue'
 import AddButton from '@/components/layout/AddButton.vue'
@@ -11,7 +12,7 @@ import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import { getCategoriesList } from '@/composables/categories'
-import { useFilters } from '@/composables/filters'
+import { hasRecurrenceFilters, useFilters } from '@/composables/filters'
 import { useHistoryState } from '@/composables/navigation'
 import { getRecurringTransactionList } from '@/composables/recurrences'
 import { getMonthlyCommitment } from '@/lib/financeSummary'
@@ -26,6 +27,7 @@ const { error, pending } = recurrences
 const categories = getCategoriesList()
 const filterContext = useFilters({ byRecurrenceStatus: { status: 'active' } })
 useHistoryState('recurrenceFilters', filterContext.filters)
+const filtersOpen = ref(false)
 const displayedRecurrences = computed(() =>
   sortRecurringTransactionsByNextOccurrence(
     filterRecurringTransactions(
@@ -36,6 +38,7 @@ const displayedRecurrences = computed(() =>
     )
   )
 )
+const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurrences.value))
 </script>
 
 <template>
@@ -64,7 +67,17 @@ const displayedRecurrences = computed(() =>
           :filterContext="filterContext"
           :recurrences="recurrences"
           :categories="categories"
+          v-model:open="filtersOpen"
         />
+        <FilterStatusRow
+          v-if="hasRecurrenceFilters(filterContext)"
+          :label="`${displayedRecurrences.length} ${displayedRecurrences.length === 1 ? 'recurrence' : 'recurrences'}`"
+          :total="displayedCommitment.net"
+          :showClear="filtersOpen"
+          @clear="filterContext.clearFilters"
+        >
+          <template #append><span class="text-sm"> /mo</span></template>
+        </FilterStatusRow>
         <StatusMessage v-if="error" kind="error">
           {{ error.message || 'Unable to load recurring transactions' }}
         </StatusMessage>

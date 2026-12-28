@@ -188,10 +188,8 @@ const chartOptions = computed(() => ({
   <Card>
     <CardHeader class="px-4 pt-4 pb-2">
       <CardTitle class="font-title text-xl leading-snug font-semibold">
-        <!-- Replaces history, like the month switch, which leads to the same place. -->
         <RouterLink
           :to="budgetView"
-          replace
           class="focus-visible:ring-ring hover:text-accent-typography flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md focus-visible:ring-2 focus-visible:outline-hidden"
         >
           <div class="flex items-center gap-1">Budget <ChevronRight class="size-5" /></div>

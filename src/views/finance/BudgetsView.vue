@@ -111,7 +111,6 @@ useSwipe(() => containerEl.value?.$el, {
         <WidgetCard
           title="Transactions"
           :to="{ name: 'transactions-list', query: { m: date.month, y: date.year } }"
-          replace
         >
           <BudgetPace :transactions="monthTx" :budget="monthlyBudget" :month="date" />
         </WidgetCard>
@@ -120,41 +119,45 @@ useSwipe(() => containerEl.value?.$el, {
           <CardHeader class="pb-4">
             <CardTitle>Categories</CardTitle>
           </CardHeader>
-          <CardContent class="flex flex-col gap-4">
+          <CardContent class="flex flex-col gap-2 p-2 pt-0">
             <StatusMessage v-if="!categoryRows.length">No categories yet</StatusMessage>
-            <ul v-else class="flex flex-col gap-4">
-              <li v-for="item in categoryRows" :key="item.id">
-                <RouterLink
-                  :to="{
-                    name: 'transactions-list',
-                    query: { m: date.month, y: date.year, category: item.id }
-                  }"
-                  class="hover:bg-foreground/5 focus-visible:ring-ring -m-2 flex items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-hidden"
-                >
+            <RouterLink
+              v-for="item in categoryRows"
+              :key="item.id"
+              :to="{
+                name: 'transactions-list',
+                query: { m: date.month, y: date.year, category: item.id }
+              }"
+              class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
+            >
+              <Card :hoverable="true">
+                <CardContent class="p-3">
                   <BudgetProgress
-                    class="min-w-0 grow"
                     :label="item.label"
                     :spent="item.spent"
                     :budget="item.budget"
                     :average="item.average"
                   >
                     <template #icon>
-                      <CategoryIcon :category="item.id" class="size-6 shrink-0" />
+                      <CategoryIcon :category="item.id" class="size-6 shrink-0 sm:size-7" />
+                    </template>
+                    <template #chart>
+                      <SparklineChart
+                        class="shrink-0"
+                        :class="categoryColors[item.id]"
+                        :data="item.trend"
+                        :width="64"
+                        :height="32"
+                        :use-gradient="false"
+                        :show-average="true"
+                        role="img"
+                        :aria-label="`${item.label} spending over ${months} months`"
+                      />
                     </template>
                   </BudgetProgress>
-                  <SparklineChart
-                    class="shrink-0"
-                    :class="categoryColors[item.id]"
-                    :data="item.trend"
-                    :height="40"
-                    :use-gradient="false"
-                    :show-average="true"
-                    role="img"
-                    :aria-label="`${item.label} spending over ${months} months`"
-                  />
-                </RouterLink>
-              </li>
-            </ul>
+                </CardContent>
+              </Card>
+            </RouterLink>
           </CardContent>
         </Card>
       </template>

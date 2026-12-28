@@ -14,6 +14,11 @@ export type FilterContext = {
   toggleCategory: (id: string) => void
 }
 
+// Showing active recurrences is the default, so it doesn't count as filtering.
+export const hasRecurrenceFilters = ({ filters, hasFilter }: FilterContext) =>
+  (unref(filters.value.byRecurrenceStatus?.status) ?? 'active') !== 'active' ||
+  hasFilter('byCategory')
+
 export const useFilters = (initial: Filters = {}): FilterContext => {
   const filters = ref<Filters>({ ...initial } as Filters)
   const setFilter = (key: string, value: any) => {

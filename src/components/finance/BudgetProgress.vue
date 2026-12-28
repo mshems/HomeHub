@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronUp, TrendingUp } from 'lucide-vue-next'
+import { ChevronDown, ChevronUp } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import { formatBalance } from '@/lib/balance'
@@ -35,15 +35,22 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
 
 <template>
-  <div class="flex items-center gap-3">
-    <slot name="icon" />
-    <!-- Without a budget there is no bar, so the label centres against the amount and average. -->
-    <div class="grid min-w-0 grow grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
-      <span class="truncate font-medium capitalize" :class="budget === undefined && 'row-span-2'">
-        {{ label }}
-      </span>
-      <span class="justify-self-end tabular-nums">
-        <span class="font-medium" :class="trend && balanceTextVariants(trend)">
+  <div class="flex flex-col gap-2">
+    <div class="flex items-center gap-3">
+      <slot name="icon" />
+      <div class="min-w-0 grow">
+        <div class="truncate font-sans font-medium capitalize">{{ label }}</div>
+        <div
+          v-if="average !== undefined"
+          class="text-muted-foreground truncate text-sm tabular-nums"
+        >
+          {{ money(average) }} /mo
+        </div>
+      </div>
+      <slot name="chart" />
+      <!-- A fixed width keeps the charts of all rows in one column. -->
+      <div class="w-20 shrink-0 text-right tabular-nums">
+        <div class="font-medium" :class="trend && balanceTextVariants(trend)">
           <component
             :is="trend.icon"
             v-if="trend"
@@ -52,15 +59,16 @@ const money = (amount: number) => formatBalance(amount, true, 0)
             :aria-label="trend.label"
           />
           {{ money(spent) }}
-        </span>
-        <template v-if="budget !== undefined">
-          <span class="text-muted-foreground"> of </span>
-          {{ money(budget) }}
-        </template>
-      </span>
+        </div>
+        <div v-if="budget !== undefined" class="text-muted-foreground text-sm">
+          of {{ money(budget) }}
+        </div>
+      </div>
+    </div>
+
+    <div v-if="budget !== undefined" class="flex items-center gap-3">
       <div
-        v-if="budget !== undefined"
-        class="bg-muted col-span-2 my-1 h-2 overflow-hidden rounded-full"
+        class="bg-muted h-2 grow overflow-hidden rounded-full"
         role="progressbar"
         :aria-label="`${label} budget used`"
         aria-valuemin="0"
@@ -74,15 +82,11 @@ const money = (amount: number) => formatBalance(amount, true, 0)
           :style="{ width: `${Math.min(share, 100)}%` }"
         />
       </div>
-      <span v-if="budget !== undefined" class="text-sm" :class="balanceTextVariants({ variant })">
-        {{ money(remaining) }} {{ remaining < 0 ? 'over' : 'left' }}
-      </span>
       <span
-        v-if="average !== undefined"
-        class="text-muted-foreground col-start-2 justify-self-end text-sm tabular-nums"
+        class="w-20 shrink-0 text-right text-sm tabular-nums"
+        :class="balanceTextVariants({ variant })"
       >
-        <TrendingUp class="mb-0.5 inline size-4" aria-hidden="true" />
-        {{ money(average) }} avg
+        {{ money(Math.abs(remaining)) }} {{ remaining < 0 ? 'over' : 'left' }}
       </span>
     </div>
   </div>

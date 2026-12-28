@@ -87,11 +87,8 @@ test('recurrence list items link to the detail route and preserve IDs', async ()
 test('recurrence status filters use the same accordion and clearing pattern as transaction filters', async () => {
   const source = await readFile(new URL('../src/components/finance/tx/RecurrenceFilters.vue', import.meta.url), 'utf8')
   const { descriptor } = parse(source)
-  assert.match(source, /<Accordion type="single" collapsible>/)
   assert.match(source, /aria-label="Recurrence status"/)
-  assert.match(source, /v-if="hasFilters\(\) && \(status !== 'active' \|\| hasFilter\('byCategory'\)\)"/)
-  assert.match(source, /aria-label="Clear filters"/)
-  assert.match(source, /@click\.stop="clearFilters"/)
+  assert.match(source, /:showClear="hasRecurrenceFilters\(filterContext\) && !open"/)
   assert.match(source, /@toggle="setFilter\('byRecurrenceStatus', \{ status: 'all' \}\)"/)
   assert.match(source, /@toggle="toggleStatus\('active'\)"/)
   assert.match(source, /@toggle="toggleStatus\('inactive'\)"/)
@@ -106,25 +103,26 @@ test('recurrence status filters use the same accordion and clearing pattern as t
     assert.ok(descriptor.template.content.includes(`:aria-pressed="status === '${value}'"`))
   }
   const transactionFilters = await readFile(new URL('../src/components/finance/tx/TransactionFilters.vue', import.meta.url), 'utf8')
-  assert.equal(
-    source.match(/<AccordionContent[^>]+>/)?.[0],
-    transactionFilters.match(/<AccordionContent[^>]+>/)?.[0]
-  )
-  assert.equal(
-    source.match(/<div class="flex w-full items-center[^"]+">/)?.[0],
-    transactionFilters.match(/<div class="flex w-full items-center[^"]+">/)?.[0]
-  )
+  // Both lists share the drawer, its clear button, and the category filters
+  assert.match(source, /<FilterDrawer/)
+  assert.match(transactionFilters, /<FilterDrawer/)
+  const drawer = await readFile(new URL('../src/components/finance/tx/FilterDrawer.vue', import.meta.url), 'utf8')
+  assert.match(drawer, /<Accordion\s+type="single"\s+collapsible/)
+  assert.match(drawer, /v-if="showClear"/)
+  assert.match(drawer, /aria-label="Clear filters"/)
+  assert.match(drawer, /@click\.stop="clearFilters"/)
   assert.match(source, /<span class="mr-2">All<\/span>/)
   assert.match(source, /<span class="mr-2">Active<\/span>/)
   assert.match(source, /<span class="mr-2">Inactive<\/span>/)
-  assert.match(source, /role="group" aria-label="Categories"/)
-  assert.match(source, /v-for="category in categories"/)
-  assert.match(source, /:category="category"/)
-  assert.match(source, /:transactions="computed\(\(\) => props\.recurrences\)"/)
-  assert.match(source, /:active="!selectedCategories\.length \|\| selectedCategories\.includes\(category\.id\)"/)
-  assert.match(source, /:aria-pressed="selectedCategories\.includes\(category\.id\)"/)
-  assert.match(source, /:aria-label="category\.name"/)
-  assert.match(source, /@toggle="toggleCategory\(category\.id\)"/)
+  assert.match(source, /:transactions="recurrences"/)
+  assert.match(drawer, /role="group" aria-label="Categories"/)
+  assert.match(drawer, /v-for="category in categories"/)
+  assert.match(drawer, /:category="category"/)
+  assert.match(drawer, /:transactions="computed\(\(\) => props\.transactions\)"/)
+  assert.match(drawer, /:active="!selectedCategories\.length \|\| selectedCategories\.includes\(category\.id\)"/)
+  assert.match(drawer, /:aria-pressed="selectedCategories\.includes\(category\.id\)"/)
+  assert.match(drawer, /:aria-label="category\.name"/)
+  assert.match(drawer, /@toggle="toggleCategory\(category\.id\)"/)
 })
 
 test('the transaction editor offers optional recurrence fields without changing generated occurrence edits', async () => {

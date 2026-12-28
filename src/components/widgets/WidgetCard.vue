@@ -4,18 +4,14 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-defineProps<{ title: string; to: RouteLocationRaw; replace?: boolean }>()
+defineProps<{ title: string; to: RouteLocationRaw }>()
 </script>
 
 <template>
   <Card class="w-full">
     <CardHeader class="flex-row items-center justify-between gap-3 pb-4">
       <CardTitle>
-        <RouterLink
-          :to="to"
-          :replace="replace"
-          class="hover:text-accent-typography flex items-center gap-1"
-        >
+        <RouterLink :to="to" class="hover:text-accent-typography flex items-center gap-1">
           {{ title }}
           <ChevronRight class="size-5" />
         </RouterLink>

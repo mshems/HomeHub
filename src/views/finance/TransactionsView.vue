@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSorted, useSwipe } from '@vueuse/core'
-import { BanknoteArrowDown, BanknoteArrowUp, FilterX, PiggyBank, Wallet } from 'lucide-vue-next'
+import { BanknoteArrowDown, BanknoteArrowUp, PiggyBank, Wallet } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -9,11 +9,11 @@ import MonthlySpendingBar from '@/components/charts/MonthlySpendingBar.vue'
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
+import FilterStatusRow from '@/components/finance/tx/FilterStatusRow.vue'
 import TransactionFilters from '@/components/finance/tx/TransactionFilters.vue'
 import TransactionList from '@/components/finance/tx/TransactionList.vue'
 import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useMonthlyBudget } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
@@ -135,31 +135,13 @@ useSwipe(() => containerEl.value?.$el, {
             :categories="categories"
             :filterContext="filterContext"
           />
-          <div v-if="filterContext.hasFilters()" class="flex flex-row items-center gap-2">
-            <Card class="bg-accent text-accent-foreground grow">
-              <CardContent class="flex flex-row items-center justify-between gap-2 p-3">
-                <div>{{ displayedTx.length }} transactions</div>
-              </CardContent>
-            </Card>
-            <Button
-              v-if="filtersOpen"
-              variant="accent"
-              class="h-auto self-stretch px-3"
-              type="button"
-              aria-label="Clear filters"
-              @click="filterContext.clearFilters"
-            >
-              <FilterX class="size-6" />
-            </Button>
-            <BalanceMiniCard :balance="displayedTotal">
-              <template v-if="displayedTotal >= 0">
-                <BanknoteArrowUp />
-              </template>
-              <template v-else>
-                <BanknoteArrowDown />
-              </template>
-            </BalanceMiniCard>
-          </div>
+          <FilterStatusRow
+            v-if="filterContext.hasFilters()"
+            :label="`${displayedTx.length} transactions`"
+            :total="displayedTotal"
+            :showClear="filtersOpen"
+            @clear="filterContext.clearFilters"
+          />
 
           <TransactionList :transactions="sortedTransactions" :loading="pending" />
         </CardContent>

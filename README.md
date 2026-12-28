@@ -105,7 +105,8 @@ recurrences with nothing upcoming are listed last. Use **Filters** to show **Act
 option shows its recurrence count.
 Select one or more categories to narrow the list; each category button shows the total of its
 recurrences. Status and category filters can be combined. Choose **All** to include inactive
-recurrences, or clear the filters to return to active only with all categories. A recurrence
+recurrences, or clear the filters to return to active only with all categories. While filtered, a
+row below the filters shows how many recurrences match and their net amount per month. A recurrence
 is inactive once its `endDate` is reached or its rule has no future occurrences (including `UNTIL`
 and `COUNT` limits); scheduled future recurrences are active. Choose **End Recurring Transaction**
 to set its optional `endDate` (Unix seconds) to now.
