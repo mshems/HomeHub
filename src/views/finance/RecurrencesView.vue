@@ -4,6 +4,7 @@ import { computed, ref, unref } from 'vue'
 
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
+import CategoryIconLink from '@/components/finance/tx/CategoryIconLink.vue'
 import FilterStatusRow from '@/components/finance/tx/FilterStatusRow.vue'
 import RecurrenceFilters from '@/components/finance/tx/RecurrenceFilters.vue'
 import RecurrenceListItem from '@/components/finance/tx/RecurrenceListItem.vue'
@@ -13,6 +14,7 @@ import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import { getCategoriesList } from '@/composables/categories'
 import { hasRecurrenceFilters, useFilters } from '@/composables/filters'
+import { useMonthQuery } from '@/composables/monthQuery'
 import { useHistoryState } from '@/composables/navigation'
 import { getRecurringTransactionList } from '@/composables/recurrences'
 import { getMonthlyCommitment } from '@/lib/financeSummary'
@@ -21,6 +23,7 @@ import {
   sortRecurringTransactionsByNextOccurrence
 } from '@/lib/recurrences'
 
+const monthQuery = useMonthQuery()
 const recurrences = getRecurringTransactionList()
 const committed = computed(() => getMonthlyCommitment(recurrences.value))
 const { error, pending } = recurrences
@@ -87,14 +90,15 @@ const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurre
         <StatusMessage v-else-if="!displayedRecurrences.length">
           No recurring transactions found
         </StatusMessage>
-        <RouterLink
-          v-for="recurrence in displayedRecurrences"
-          :key="recurrence.id"
-          :to="{ name: 'recurrence-detail', params: { id: recurrence.id } }"
-          class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
-        >
-          <RecurrenceListItem :transaction="recurrence" />
-        </RouterLink>
+        <div v-for="recurrence in displayedRecurrences" :key="recurrence.id" class="relative">
+          <RouterLink
+            :to="{ name: 'recurrence-detail', params: { id: recurrence.id }, query: monthQuery }"
+            class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
+          >
+            <RecurrenceListItem :transaction="recurrence" />
+          </RouterLink>
+          <CategoryIconLink :category="recurrence.category" :query="monthQuery" />
+        </div>
       </CardContent>
     </Card>
   </PageContainer>

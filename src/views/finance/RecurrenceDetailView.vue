@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Calendar, CalendarX, Pencil, Repeat2, StickyNote } from 'lucide-vue-next'
+import { Calendar, CalendarX, ChevronRight, Pencil, Repeat2, StickyNote } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
@@ -19,12 +19,15 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
+import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { getCategory } from '@/composables/categories'
+import { useMonthQuery } from '@/composables/monthQuery'
 import { getRecurringTransaction, useEndRecurringTransaction } from '@/composables/recurrences'
 import { balanceType, formatBalance } from '@/lib/balance'
 import { getRecurringTransactionRuleText, isRecurringTransactionActive } from '@/lib/recurrences'
 
 const props = defineProps<{ id: string }>()
+const monthQuery = useMonthQuery()
 const recurrence = getRecurringTransaction(() => props.id)
 const { error: loadError, pending } = recurrence
 const category = getCategory(() => recurrence.value?.category)
@@ -71,7 +74,7 @@ const onEnd = async () => {
 
 <template>
   <PageContainer>
-    <BackLink to="/finance/recurrences" label="Recurring" returns />
+    <BackLink :to="{ name: 'recurrences', query: monthQuery }" label="Recurring" returns />
 
     <AmountHero v-if="pending || recurrence" :type="type" :category-id="category?.id">
       {{ pending ? 'Loading...' : recurrence ? formatBalance(recurrence.amount, true) : '' }}
@@ -104,6 +107,14 @@ const onEnd = async () => {
             </RouterLink>
           </Button>
         </div>
+        <RouterLink
+          v-if="category"
+          :to="{ name: 'category-detail', params: { id: category.id }, query: monthQuery }"
+          class="hover:text-accent-typography flex items-center gap-3 capitalize"
+        >
+          <CategoryIcon :category="category.id" size="20" />{{ category.name }}
+          <ChevronRight :size="16" class="text-muted-foreground ml-auto" />
+        </RouterLink>
         <div class="flex items-center gap-3"><Calendar :size="20" />{{ date }}</div>
         <div v-if="endDate" class="flex items-center gap-3">
           <CalendarX :size="20" />End date: {{ endDate }}

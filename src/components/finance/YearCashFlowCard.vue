@@ -8,13 +8,20 @@ import { getPeriodTotals } from '@/lib/financeSummary'
 import type { ITransaction } from '@/lib/models'
 import { balanceChartVariants, balanceTextVariants } from '@/lib/variants'
 
-const props = withDefaults(defineProps<{ transactions: ITransaction[]; today?: DateTime }>(), {
-  today: () => DateTime.now()
-})
+const props = withDefaults(
+  defineProps<{ transactions: ITransaction[]; today?: DateTime; month?: DateTime }>(),
+  { today: () => DateTime.now(), month: undefined }
+)
+
+// The month being looked at, whose year is shown.
+const selected = computed(() => props.month ?? props.today)
+const currentYear = computed(() => selected.value.year === props.today.year)
+// A past year is complete, and a future one has not started.
+const until = computed(() => (currentYear.value ? props.today : selected.value.endOf('year')))
 
 const months = computed(() =>
   Array.from({ length: 12 }, (_, index) => {
-    const date = props.today.startOf('year').plus({ months: index })
+    const date = selected.value.startOf('year').plus({ months: index })
     const { income, spent } =
       date <= props.today
         ? getPeriodTotals(props.transactions, date, date.endOf('month'))
@@ -27,7 +34,7 @@ const maximum = computed(() =>
 )
 
 const totals = computed(() =>
-  getPeriodTotals(props.transactions, props.today.startOf('year'), props.today.endOf('month'))
+  getPeriodTotals(props.transactions, selected.value.startOf('year'), until.value.endOf('month'))
 )
 const savedShare = computed(() =>
   totals.value.income > 0 ? Math.round((totals.value.net / totals.value.income) * 100) : undefined
@@ -38,7 +45,10 @@ const height = (amount: number) => `${(amount / maximum.value) * 100}%`
 </script>
 
 <template>
-  <WidgetCard :title="`${today.year} year to date`" :to="{ name: 'transaction-metrics' }">
+  <WidgetCard
+    :title="currentYear ? `${selected.year} year to date` : `${selected.year}`"
+    :to="{ name: 'transaction-metrics', query: { m: selected.month, y: selected.year } }"
+  >
     <dl class="font-title grid grid-cols-3 gap-3">
       <div>
         <dt class="text-muted-foreground flex items-center gap-1.5 font-sans text-sm">
@@ -90,7 +100,7 @@ const height = (amount: number) => `${(amount / maximum.value) * 100}%`
           </span>
           <span
             class="mt-1 block text-center font-sans text-xs"
-            :class="month.date.month === today.month ? 'font-semibold' : 'text-muted-foreground'"
+            :class="month.date.month === selected.month ? 'font-semibold' : 'text-muted-foreground'"
           >
             <span class="sm:hidden">{{ month.date.monthShort![0] }}</span>
             <span class="hidden sm:inline">{{ month.date.monthShort }}</span>

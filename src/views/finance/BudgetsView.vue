@@ -4,6 +4,7 @@ import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import NeedsWantsSavedBar from '@/components/charts/NeedsWantsSavedBar.vue'
 import SparklineChart from '@/components/charts/SparklineChart.vue'
 import BudgetPace from '@/components/finance/BudgetPace.vue'
 import BudgetProgress from '@/components/finance/BudgetProgress.vue'
@@ -15,12 +16,13 @@ import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
-import { getBudgetsList, useMonthlyBudget } from '@/composables/budgets'
+import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsInWindow } from '@/composables/transactions'
-import { getBudgetSummary, getSpendingHistory } from '@/lib/budgets'
+import { formatBalance } from '@/lib/balance'
+import { getAllocatedBudget, getBudgetSummary, getSpendingHistory } from '@/lib/budgets'
 import { categoryColors } from '@/lib/icons'
 import { useSettingsStore } from '@/stores/settings'
 
@@ -44,19 +46,24 @@ const monthTx = computed(() =>
   )
 )
 
-const budgets = getBudgetsList()
+const { records, budgets, total: monthlyBudget, pending: budgetsPending } = useCategoryBudgets()
 const categories = getCategoriesList()
-const { amount: monthlyBudget, pending: monthlyPending } = useMonthlyBudget()
+const overAllocated = computed(() => getAllocatedBudget(records.value) - monthlyBudget.value)
 const pending = computed(
-  () =>
-    transactionsPending.value ||
-    budgets.pending.value ||
-    categories.pending.value ||
-    monthlyPending.value
+  () => transactionsPending.value || categories.pending.value || budgetsPending.value
 )
 
 const summary = computed(() => getBudgetSummary(monthTx.value, budgets.value))
 const history = computed(() => getSpendingHistory(transactions.value, date.value, months.value))
+// This month's income is still coming in, so it is measured against earlier months' average.
+const income = computed(() => {
+  const totals = history.value.get('income') ?? []
+  const own = totals[totals.length - 1] ?? 0
+  const earlier = totals.slice(0, -1).filter((total) => total > 0)
+  const averaged = date.value.endOf('month') >= DateTime.now() && earlier.length > 0
+  const amount = averaged ? earlier.reduce((sum, total) => sum + total, 0) / earlier.length : own
+  return { amount, averaged }
+})
 // Budgets closest to (or furthest over) their limit first, then the rest by amount spent.
 const categoryRows = computed(() => {
   const budgeted = new Map(summary.value.categories.map((item) => [item.id, item]))
@@ -115,18 +122,33 @@ useSwipe(() => containerEl.value?.$el, {
           <BudgetPace :transactions="monthTx" :budget="monthlyBudget" :month="date" />
         </WidgetCard>
 
+        <NeedsWantsSavedBar
+          :transactions="monthTx"
+          :categories="categories"
+          :income="income.amount"
+          :averaged="income.averaged"
+        />
+
         <Card>
           <CardHeader class="pb-4">
             <CardTitle>Categories</CardTitle>
           </CardHeader>
           <CardContent class="flex flex-col gap-2 p-2 pt-0">
+            <p
+              v-if="overAllocated >= 0.005"
+              class="text-negative-typography px-3 font-serif text-sm"
+            >
+              Category budgets are {{ formatBalance(overAllocated, true, 0) }} over the
+              {{ formatBalance(monthlyBudget, true, 0) }} spending budget.
+            </p>
             <StatusMessage v-if="!categoryRows.length">No categories yet</StatusMessage>
             <RouterLink
               v-for="item in categoryRows"
               :key="item.id"
               :to="{
-                name: 'transactions-list',
-                query: { m: date.month, y: date.year, category: item.id }
+                name: 'category-detail',
+                params: { id: item.id },
+                query: { m: date.month, y: date.year }
               }"
               class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
             >

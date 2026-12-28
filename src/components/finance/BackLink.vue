@@ -22,6 +22,7 @@ const pages: Record<string, string> = {
   'transaction-metrics': 'Trends',
   recurrences: 'Recurring',
   'recurrence-detail': 'Series',
+  'category-detail': 'Category',
   'transaction-detail': 'Transaction'
 }
 
@@ -29,13 +30,22 @@ const route = useRoute()
 const router = useRouter()
 const { up } = useNavigation()
 
+// The month may have been changed since leaving the page being returned to.
+const monthPages = ['finance', 'budgets', 'transactions-list', 'category-detail']
+const keepMonth = (previous: string) => {
+  const { m, y } = route.query
+  const { name, path, query } = router.resolve(previous)
+  if (!m || !y || !monthPages.includes(String(name))) return previous
+  return router.resolve({ path, query: { ...query, m, y } }).fullPath
+}
+
 const target = computed(() => {
   // History state is not reactive, but it only changes along with the route.
   void route.fullPath
   const previous = props.returns ? router.options.history.state.back : undefined
   if (typeof previous === 'string') {
     const label = pages[String(router.resolve(previous).name)]
-    if (label) return { to: previous, label }
+    if (label) return { to: keepMonth(previous), label }
   }
   return { to: props.to, label: props.label }
 })

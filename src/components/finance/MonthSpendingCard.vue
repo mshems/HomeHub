@@ -16,11 +16,14 @@ const props = withDefaults(
     budget: number
     categories?: { id: string; label: string; spent: number; budget: number }[]
     today?: DateTime
+    /** Any time in the month to describe; defaults to the current one. */
+    month?: DateTime
   }>(),
-  { categories: () => [], today: () => DateTime.now() }
+  { categories: () => [], today: () => DateTime.now(), month: undefined }
 )
 
-const query = computed(() => ({ m: props.today.month, y: props.today.year }))
+const month = computed(() => props.month ?? props.today)
+const query = computed(() => ({ m: month.value.month, y: month.value.year }))
 
 // Closest to (or furthest over) its limit first.
 const tightest = computed(() =>
@@ -43,8 +46,8 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
 
 <template>
-  <WidgetCard :title="today.monthLong!" :to="{ name: 'transactions-list', query }">
-    <BudgetPace :transactions="transactions" :budget="budget" :today="today" />
+  <WidgetCard :title="month.monthLong!" :to="{ name: 'transactions-list', query }">
+    <BudgetPace :transactions="transactions" :budget="budget" :today="today" :month="month" />
     <RouterLink
       :to="{ name: 'budgets', query }"
       class="font-title flex items-center gap-1 pt-2 font-semibold"
@@ -54,7 +57,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
     <ul v-if="tightest.length" class="font-title mt-2 grid gap-2 sm:grid-cols-3">
       <li v-for="category in tightest" :key="category.id">
         <RouterLink
-          :to="{ name: 'transactions-list', query: { ...query, category: category.id } }"
+          :to="{ name: 'category-detail', params: { id: category.id }, query }"
           class="bg-background/50 hover:bg-background block rounded-lg p-3 transition-colors"
         >
           <span class="flex items-center gap-2">

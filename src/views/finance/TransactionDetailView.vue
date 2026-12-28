@@ -156,7 +156,11 @@ const onDelete = async () => {
         </div>
         <RouterLink
           v-if="recurring && seriesId"
-          :to="{ name: 'recurrence-detail', params: { id: seriesId } }"
+          :to="{
+            name: 'recurrence-detail',
+            params: { id: seriesId },
+            query: { m: dateTime?.month, y: dateTime?.year }
+          }"
           class="hover:text-accent-typography flex items-center gap-3"
         >
           <Repeat2 :size="20" />Recurring Transaction
@@ -171,9 +175,20 @@ const onDelete = async () => {
         <div v-if="tx.confirmed === false" class="flex items-center gap-3">
           <X :size="20" class="text-negative-typography" />Unconfirmed
         </div>
-        <div class="flex items-center gap-3 capitalize">
-          <Tag v-if="!category" :size="20" />
-          <CategoryIcon v-else :category="category?.id || ''" size="20" />{{ category?.name || '' }}
+        <RouterLink
+          v-if="category"
+          :to="{
+            name: 'category-detail',
+            params: { id: category.id },
+            query: { m: dateTime?.month, y: dateTime?.year }
+          }"
+          class="hover:text-accent-typography flex items-center gap-3 capitalize"
+        >
+          <CategoryIcon :category="category.id" size="20" />{{ category.name }}
+          <ChevronRight :size="16" class="text-muted-foreground ml-auto" />
+        </RouterLink>
+        <div v-else class="flex items-center gap-3">
+          <Tag :size="20" />
         </div>
         <div class="flex items-center gap-3"><Calendar :size="20" /> {{ date }}</div>
         <div v-if="tx.notes" class="flex flex-col">

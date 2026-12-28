@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronUp } from 'lucide-vue-next'
+import { TrendingUp, ChevronDown, ChevronUp } from 'lucide-vue-next'
 import { computed } from 'vue'
 
+import BudgetBar from '@/components/finance/BudgetBar.vue'
 import { formatBalance } from '@/lib/balance'
-import { getBudgetVariant } from '@/lib/monthlySpending'
-import { balanceTextVariants, balanceChartVariants } from '@/lib/variants'
+import { balanceTextVariants } from '@/lib/variants'
 
 const props = defineProps<{
   label: string
@@ -25,12 +25,6 @@ const trend = computed(() => {
   }
   return undefined
 })
-const variant = computed(() => getBudgetVariant(props.spent, props.budget))
-const remaining = computed(() => (props.budget ?? 0) - props.spent)
-const share = computed(() => {
-  if (props.budget && props.budget > 0) return Math.round((props.spent / props.budget) * 100)
-  return props.spent > 0 ? 100 : 0
-})
 const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
 
@@ -42,9 +36,10 @@ const money = (amount: number) => formatBalance(amount, true, 0)
         <div class="truncate font-sans font-medium capitalize">{{ label }}</div>
         <div
           v-if="average !== undefined"
-          class="text-muted-foreground truncate text-sm tabular-nums"
+          class="text-muted-foreground truncate font-serif text-sm tabular-nums"
         >
-          {{ money(average) }} /mo
+          <TrendingUp class="mb-0.5 inline size-4" role="img" aria-label="Monthly average" />
+          {{ money(average) }}
         </div>
       </div>
       <slot name="chart" />
@@ -60,34 +55,12 @@ const money = (amount: number) => formatBalance(amount, true, 0)
           />
           {{ money(spent) }}
         </div>
-        <div v-if="budget !== undefined" class="text-muted-foreground text-sm">
+        <div v-if="budget !== undefined" class="text-muted-foreground font-serif text-sm">
           of {{ money(budget) }}
         </div>
       </div>
     </div>
 
-    <div v-if="budget !== undefined" class="flex items-center gap-3">
-      <div
-        class="bg-muted h-2 grow overflow-hidden rounded-full"
-        role="progressbar"
-        :aria-label="`${label} budget used`"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="Math.min(share, 100)"
-        :aria-valuetext="`${share}%`"
-      >
-        <div
-          class="h-full rounded-full"
-          :class="balanceChartVariants({ variant })"
-          :style="{ width: `${Math.min(share, 100)}%` }"
-        />
-      </div>
-      <span
-        class="w-20 shrink-0 text-right text-sm tabular-nums"
-        :class="balanceTextVariants({ variant })"
-      >
-        {{ money(Math.abs(remaining)) }} {{ remaining < 0 ? 'over' : 'left' }}
-      </span>
-    </div>
+    <BudgetBar v-if="budget !== undefined" :label="label" :spent="spent" :budget="budget" />
   </div>
 </template>
