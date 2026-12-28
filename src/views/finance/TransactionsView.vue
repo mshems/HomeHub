@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useSorted, useSwipe } from '@vueuse/core'
-import { BanknoteArrowDown, BanknoteArrowUp, PiggyBank, Wallet, X } from 'lucide-vue-next'
+import { BanknoteArrowDown, BanknoteArrowUp, FilterX, PiggyBank, Wallet } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
-import { computed, ref, unref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import MonthlySpendingBar from '@/components/charts/MonthlySpendingBar.vue'
@@ -15,7 +15,6 @@ import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { useMonthlyBudget } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
@@ -24,7 +23,6 @@ import { useHistoryState } from '@/composables/navigation'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { getUsersList } from '@/composables/users'
-import { formatBalance } from '@/lib/balance'
 import { getPeriodTotals } from '@/lib/financeSummary'
 
 const router = useRouter()
@@ -65,10 +63,7 @@ const filterContext = useFilters(
   typeof category === 'string' ? { byCategory: { categories: [category] } } : {}
 )
 useHistoryState('transactionFilters', filterContext.filters)
-const selectedCategories = computed(
-  () => unref(filterContext.filters.value.byCategory?.categories) ?? []
-)
-const categoryName = (id: string) => categories.value.find((item) => item.id === id)?.name ?? id
+const filtersOpen = ref(false)
 const { transactions: displayedTx, total: displayedTotal } = useFilteredTransactions(
   monthTx,
   filterContext.filters
@@ -134,30 +129,36 @@ useSwipe(() => containerEl.value?.$el, {
       <Card>
         <CardContent class="flex flex-col gap-2 p-2">
           <TransactionFilters
+            v-model:open="filtersOpen"
             :tx="monthTx"
             :users="users"
             :categories="categories"
             :filterContext="filterContext"
           />
-          <div v-if="filterContext.hasFilters()" class="flex flex-wrap items-center gap-2 px-2">
+          <div v-if="filterContext.hasFilters()" class="flex flex-row items-center gap-2">
+            <Card class="bg-accent text-accent-foreground grow">
+              <CardContent class="flex flex-row items-center justify-between gap-2 p-3">
+                <div>{{ displayedTx.length }} transactions</div>
+              </CardContent>
+            </Card>
             <Button
-              v-for="id in selectedCategories"
-              :key="id"
-              variant="secondary"
-              size="sm"
-              class="capitalize"
-              :aria-label="`Remove ${categoryName(id)} filter`"
-              @click="filterContext.toggleCategory(id)"
+              v-if="filtersOpen"
+              variant="accent"
+              class="h-auto self-stretch px-3"
+              type="button"
+              aria-label="Clear filters"
+              @click="filterContext.clearFilters"
             >
-              <CategoryIcon :category="id" class="mr-1.5 size-4" />
-              {{ categoryName(id) }}
-              <X class="ml-1.5 size-4" />
+              <FilterX class="size-6" />
             </Button>
-            <span class="font-title text-muted-foreground ml-auto text-sm tabular-nums">
-              {{ displayedTx.length }}
-              {{ displayedTx.length === 1 ? 'transaction' : 'transactions' }} ·
-              {{ formatBalance(displayedTotal, false, 2) }}
-            </span>
+            <BalanceMiniCard :balance="displayedTotal">
+              <template v-if="displayedTotal >= 0">
+                <BanknoteArrowUp />
+              </template>
+              <template v-else>
+                <BanknoteArrowDown />
+              </template>
+            </BalanceMiniCard>
           </div>
 
           <TransactionList :transactions="sortedTransactions" :loading="pending" />

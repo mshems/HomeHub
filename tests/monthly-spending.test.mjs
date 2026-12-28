@@ -68,8 +68,9 @@ test('finds the segment under a bar position, skipping empty ones', () => {
 })
 
 test('warns near the budget and flags spending over it', () => {
-  assert.equal(getBudgetVariant(monthlyBudget - 1000), 'credit')
-  assert.equal(getBudgetVariant(monthlyBudget - 999), 'warning')
+  // The warning starts past 75% of the budget by default
+  assert.equal(getBudgetVariant(monthlyBudget * 0.75), 'credit')
+  assert.equal(getBudgetVariant(monthlyBudget * 0.75 + 1), 'warning')
   assert.equal(getBudgetVariant(monthlyBudget), 'warning')
   assert.equal(getBudgetVariant(monthlyBudget + 1), 'debit')
 })

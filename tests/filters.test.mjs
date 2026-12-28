@@ -68,13 +68,13 @@ test('filters recurring occurrences separately from ordinary and edited standalo
     ids(filterTransactions(transactions, { byRecurring: { recurring: true } })),
     recurringIds
   )
-  assert.deepEqual(ids(filterTransactions(transactions, { is_recurring: true })), recurringIds)
+  assert.deepEqual(ids(filterTransactions(transactions, { byRecurring: true })), recurringIds)
   assert.deepEqual(ids(filterTransactions(transactions, { byRecurring: false })), otherIds)
-  assert.deepEqual(ids(filterTransactions(transactions, { is_recurring: false })), otherIds)
+  assert.deepEqual(ids(filterTransactions(transactions, { byRecurring: { is_recurring: false } })), otherIds)
   assert.deepEqual(
     ids(
       filterTransactions(transactions, {
-        is_recurring: true,
+        byRecurring: { is_recurring: true },
         byCategory: { categories: ['housing'] }
       })
     ),
@@ -101,14 +101,14 @@ test('filters recurring occurrences separately from ordinary and edited standalo
   assert.equal(context.hasFilter('byRecurring'), false)
   assert.deepEqual(ids(filtered), transactions.value.map((item) => item.id))
 
-  context.setFilter('is_recurring', filter)
+  context.setFilter('byRecurring', filter)
   assert.deepEqual(ids(filtered), otherIds)
   filter.value = true
   assert.deepEqual(ids(filtered), recurringIds)
-  context.deleteFilter('is_recurring')
-  context.setFilter('is_recurring', false)
+  context.deleteFilter('byRecurring')
+  context.setFilter('byRecurring', false)
   assert.deepEqual(ids(filtered), otherIds)
-  context.deleteFilter('is_recurring')
+  context.deleteFilter('byRecurring')
   assert.deepEqual(ids(filtered), transactions.value.map((item) => item.id))
 })
 
@@ -120,8 +120,19 @@ test('recurrence controls select either group and are included in clearing filte
   assert.match(source, /@toggle="toggleRecurring\(true\)"/)
   assert.match(source, /@toggle="toggleRecurring\(false\)"/)
   assert.match(source, /setFilter\('byRecurring', \{ recurring \}\)/)
-  assert.match(source, /v-if="hasFilters\(\)"/)
+  assert.match(source, /v-if="hasFilters\(\) && !open"/)
   assert.match(source, /aria-label="Recurrence"/)
+
+  // While the filters are open, the clear button moves to the status row before the total
+  const view = await readFile(
+    new URL('../src/views/finance/TransactionsView.vue', import.meta.url),
+    'utf8'
+  )
+  assert.match(view, /v-model:open="filtersOpen"/)
+  assert.match(
+    view,
+    /v-if="filtersOpen"[^>]*aria-label="Clear filters"[\s\S]*:balance="displayedTotal"/
+  )
 })
 
 test('category toggles share multi-select behavior and preserve other filters', () => {

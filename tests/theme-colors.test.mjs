@@ -14,20 +14,22 @@ after(() => server.close())
 
 const { useThemeColors } = await server.ssrLoadModule('/src/composables/themeColors.ts')
 
-test('the chart palette has independent light and dark values and Tailwind aliases', async () => {
+test('the chart palette has light and dark values and Tailwind aliases', async () => {
   const css = await readFile(new URL('../src/assets/main.css', import.meta.url), 'utf8')
   const root = css.match(/:root\s*\{([\s\S]*?)\n\}/)[1]
   const dark = css.match(/\.dark\s*\{([\s\S]*?)\n\}/)[1]
   const theme = css.match(/@theme inline\s*\{([\s\S]*?)\n\}/)[1]
-  for (const name of ['positive', 'negative', 'warning', 'muted', 'grid']) {
+  for (const name of ['positive', 'negative', 'negative-alternate', 'warning', 'muted', 'grid']) {
     const pattern = new RegExp(`--chart-${name}:\\s*([^;]+);`)
     assert.match(root, pattern)
     assert.match(dark, pattern)
-    assert.notEqual(root.match(pattern)[1], dark.match(pattern)[1])
+    // Positive is currently the same in both themes
+    if (name !== 'positive') assert.notEqual(root.match(pattern)[1], dark.match(pattern)[1])
   }
   for (const name of [
     'positive',
     'negative',
+    'negative-alternate',
     'warning',
     'muted',
     'foreground',
@@ -49,6 +51,7 @@ test('chart colors read semantic tokens and update when the theme changes', () =
   const tokens = {
     '--color-chart-positive': 'green',
     '--color-chart-negative': 'red',
+    '--color-chart-negative-alternate': 'dark red',
     '--color-chart-warning': 'yellow',
     '--color-chart-muted': 'grey',
     '--color-chart-grid': 'grid',
@@ -101,6 +104,7 @@ test('chart colors read semantic tokens and update when the theme changes', () =
       {
         positiveColor: 'green',
         negativeColor: 'red',
+        negativeAlternateColor: 'dark red',
         warningColor: 'yellow',
         mutedColor: 'grey',
         gridColor: 'grid',

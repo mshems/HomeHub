@@ -143,7 +143,7 @@ test('the transaction editor offers optional recurrence fields without changing 
 test('recurrence details link to a dedicated editor that updates the recurrence itself', async () => {
   const detail = await readFile(new URL('../src/views/finance/RecurrenceDetailView.vue', import.meta.url), 'utf8')
   assert.match(detail, /name: 'recurrence-edit', params: \{ id: props\.id \}/)
-  assert.match(detail, /Edit Recurrence/)
+  assert.match(detail, /<Pencil[^>]*\/> Edit\s*<\/RouterLink>/)
   const editor = await readFile(new URL('../src/views/finance/EditTransactionView.vue', import.meta.url), 'utf8')
   assert.match(editor, /getRecurringTransaction\(recurrenceId\)/)
   assert.match(editor, /await updateRecurringTransaction\(recurrenceId, transaction\)/)

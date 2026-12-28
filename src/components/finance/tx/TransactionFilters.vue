@@ -22,6 +22,7 @@ const props = defineProps<{
   categories: ICategory[]
   users: IUser[]
 }>()
+const open = defineModel<boolean>('open', { default: false })
 
 const { filters, hasFilter, hasFilters, clearFilters, setFilter, deleteFilter, toggleCategory } =
   props.filterContext
@@ -56,16 +57,21 @@ const standaloneTx = filterTransactions(
 </script>
 
 <template>
-  <Accordion type="single" collapsible>
+  <Accordion
+    type="single"
+    collapsible
+    :modelValue="open ? 'categories' : ''"
+    @update:modelValue="(value) => (open = value === 'categories')"
+  >
     <AccordionItem value="categories">
       <div class="relative">
         <AccordionTrigger>
           <div class="flex w-full items-center justify-between pr-3 pl-1">
-            <div class="py-2">Filters</div>
+            <div class="">Filters</div>
           </div>
         </AccordionTrigger>
         <Button
-          v-if="hasFilters()"
+          v-if="hasFilters() && !open"
           variant="accent"
           class="absolute top-4 right-11 h-8 px-2"
           type="button"

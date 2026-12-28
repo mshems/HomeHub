@@ -39,27 +39,23 @@ const pending = computed(() => isUnconfirmedRecurringOccurrence(props.transactio
           </div>
           <div class="text-muted-foreground flex items-center font-serif text-sm">
             {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
-            <Repeat2
-              v-if="isRecurringOccurrence(transaction)"
-              class="ml-2"
-              :size="14"
-              aria-label="Recurring transaction"
-              role="img"
-            />
-            <AlertCircle
-              v-if="transaction.confirmed === false"
-              class="text-warning-typography/70 ml-2"
-              :size="14"
-              aria-label="Unconfirmed occurrence"
-              role="img"
-            />
-            <Check
-              v-if="transaction.confirmed === true"
-              class="text-positive-typography ml-2"
-              :size="14"
-              aria-label="Confirmed occurrence"
-              role="img"
-            />
+            <template v-if="isRecurringOccurrence(transaction)">
+              <Repeat2 class="ml-2" :size="14" aria-label="Recurring transaction" role="img" />
+              <AlertCircle
+                v-if="transaction.confirmed === false"
+                class="text-warning-typography/70 ml-2"
+                :size="14"
+                aria-label="Unconfirmed occurrence"
+                role="img"
+              />
+              <Check
+                v-if="transaction.confirmed === true"
+                class="text-positive-typography ml-2"
+                :size="14"
+                aria-label="Confirmed occurrence"
+                role="img"
+              />
+            </template>
             <StickyNote v-if="transaction.notes" class="ml-2" :size="14" />
           </div>
         </div>

@@ -38,7 +38,7 @@ const toggleStatus = (value: RecurrenceStatus) => {
       <div class="relative">
         <AccordionTrigger>
           <div class="flex w-full items-center justify-between pr-3 pl-1">
-            <div class="py-2">Filters</div>
+            <div class="">Filters</div>
           </div>
         </AccordionTrigger>
         <Button

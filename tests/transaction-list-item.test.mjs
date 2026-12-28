@@ -53,8 +53,10 @@ test('only unconfirmed recurring occurrences are shown as pending', async () => 
     [transaction.id, undefined, false]
   ]) {
     const html = await render({ ...transaction, id, confirmed })
-    assert.equal(/\boutline-accent-typography\b/.test(html), pending)
-    assert.equal(/>\s*Unconfirmed\s*</.test(html), pending)
+    assert.equal(/\boutline-warning-typography\/50/.test(html), pending)
+    const unconfirmedIcon = /aria-label="Unconfirmed occurrence"/
+    if (pending && confirmed === false) assert.match(html, unconfirmedIcon)
+    if (confirmed !== false) assert.doesNotMatch(html, unconfirmedIcon)
     assert.match(html, /text-negative-typography/)
     if (confirmed === true) assert.match(html, /text-positive-typography[^"]*"[^>]*aria-label="Confirmed occurrence"/)
   }
