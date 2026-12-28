@@ -12,8 +12,14 @@ const server = await createServer({
 after(() => server.close())
 
 const { DateTime } = await server.ssrLoadModule('luxon')
-const { getCashFlow, getSpendingByCategory, getRecentTransactions, getUpcomingTransactions } =
-  await server.ssrLoadModule('/src/lib/financeSummary.ts')
+const {
+  getCashFlow,
+  getPeriodTotals,
+  getSpendingPace,
+  getSpendingByCategory,
+  getRecentTransactions,
+  getUpcomingTransactions
+} = await server.ssrLoadModule('/src/lib/financeSummary.ts')
 
 const now = DateTime.local(2026, 12, 27, 12)
 const tx = (id, amount, category = 'other', offset = {}) => ({
@@ -26,6 +32,35 @@ const tx = (id, amount, category = 'other', offset = {}) => ({
 test('separates income from spending, ignoring unavailable amounts', () => {
   const transactions = [tx('a', 100), tx('b', '-30.5'), tx('c', undefined), tx('d', -9.5)]
   assert.deepEqual(getCashFlow(transactions), { income: 100, spent: 40, net: 60 })
+})
+
+test('totals a period by category, so refunds offset spending', () => {
+  const transactions = [
+    tx('pay', 100, 'income'),
+    tx('rent', -40, 'home'),
+    tx('refund', '10', 'home'),
+    tx('lastYear', -5, 'home', { years: -1 }),
+    tx('nextMonth', -5, 'home', { months: 1 })
+  ]
+  assert.deepEqual(getPeriodTotals(transactions, now.startOf('year'), now.endOf('month')), {
+    income: 100,
+    spent: -30,
+    net: 70
+  })
+})
+
+test('expects recurring bills on their dates and spreads the rest of the budget', () => {
+  const rent = { ...tx('recurrence:rent:1', -690, 'home', { days: -26 }) }
+  const { spent, expected } = getSpendingPace(
+    [rent, tx('food', -100, 'groceries'), tx('pay', 500, 'income')],
+    1000,
+    now
+  )
+  assert.equal(spent.length, 32)
+  assert.equal(spent[1], 690)
+  assert.equal(spent[31], 790)
+  assert.equal(expected[1], 700)
+  assert.equal(expected[31], 1000)
 })
 
 test('ranks expense categories by size and leaves out income', () => {

@@ -181,6 +181,13 @@ export const createSeed = (now = DateTime.now()) => {
       finance: {
         categories,
         transactions,
+        budgets: {
+          spending: { name: 'Spending', amount: 3500 },
+          home: { name: 'Home', amount: 1900 },
+          groceries: { name: 'Groceries', amount: 400 },
+          utilities: { name: 'Utilities', amount: 200 },
+          restaurants: { name: 'Restaurants', amount: 75 }
+        },
         recurrences: {
           rent: recurrence(1, 'Rent', 'home', -1850),
           internet: recurrence(7, 'Internet', 'utilities', -65),

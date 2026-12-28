@@ -129,12 +129,23 @@ can be edited directly when their schedule is not represented by the standard co
 
 Four primary sections (Home, Finance, Recipes, Meals) are in the header, as links on larger screens
 and in a menu on phones. Finance
-has Overview, Transactions, Metrics, and Recurring tabs; they replace one another in history
-and keep the chosen month.
+opens on the Overview, which has no tabs. The Transactions, Metrics, Recurring, and Budgets views
+reached from it share tabs that replace one another in history and keep the chosen month; their
+Overview tab returns to the Overview.
 
-Finance opens on the Overview at `/finance`: the month's income, spending, net, budget progress,
-top spending categories, and recent transactions, plus what is coming up in the next 30 days when
-viewing the current month.
+**Budgets** shows the chosen month's spending against the overall budget and each category budget.
+Budgets are read from `data/finance/budgets/<key>` as `{ name, amount }`: the key `spending` is the
+overall budget (8,540 if not stored), and any other key is a category ID. There is no in-app budget
+editor yet.
+
+Finance opens on the Overview at `/finance`, which always reflects today rather than a chosen month:
+
+- **This month:** what is left of the budget, and a chart of spending against the expected pace.
+  Recurring bills are expected on their due dates and the rest of the budget is spread evenly. The
+  three category budgets closest to (or over) their limits are listed below it.
+- **Year to date:** income, spending, and savings, with a bar pair per month that opens that month's
+  transactions. It runs to the end of the current month, including anything scheduled.
+- **Recent** transactions, and what is **upcoming** in the next 30 days.
 
 Saving, cancelling, or deleting returns to the page you came from, or to a sensible parent page if
 you opened the link directly. A saved form or deleted record cannot be reopened with Forward.

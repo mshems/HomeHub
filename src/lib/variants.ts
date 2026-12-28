@@ -25,6 +25,18 @@ export const balanceTextVariants = cva('', {
   }
 })
 
+export type BalanceChartVariantProps = VariantProps<typeof balanceChartVariants>
+export const balanceChartVariants = cva('', {
+  variants: {
+    variant: {
+      credit: 'bg-chart-positive',
+      debit: 'bg-chart-negative',
+      neutral: 'bg-secondary-foreground',
+      warning: 'bg-chart-warning'
+    }
+  }
+})
+
 export type BalanceBgVariantProps = VariantProps<typeof balanceBgVariants>
 export const balanceBgVariants = cva('', {
   variants: {

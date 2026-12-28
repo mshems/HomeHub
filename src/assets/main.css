@@ -64,7 +64,7 @@
   --chart-positive: hsl(120 100 80);
   --chart-negative: hsl(0 100 80);
   --chart-negative-alternate: hsl(0, 94%, 74%);
-  --chart-warning: hsl(47 100 75);
+  --chart-warning: hsl(47, 82%, 67%);
   --chart-muted: hsl(240 7 58);
   --chart-foreground: var(--foreground);
   --chart-background: var(--card);
@@ -122,7 +122,7 @@
   --warning: hsl(38 66 29);
   --warning-foreground: hsl(47 100 80);
   --warning-focus: hsl(38 66 34);
-  --warning-typography: hsl(47 100 45);
+  --warning-typography: hsl(47 100 75);
 
   --negative: hsl(0 50 30);
   --negative-foreground: hsl(0 100 90);
@@ -142,7 +142,7 @@
   --chart-positive: hsl(120 100 80);
   --chart-negative: hsl(0 100 75);
   --chart-negative-alternate: hsl(0, 54%, 60%);
-  --chart-warning: hsl(47 100 80);
+  --chart-warning: hsl(47, 100%, 75%);
   --chart-muted: hsl(232 8 64);
   --chart-grid: hsl(232 8 64 / 0.25);
 

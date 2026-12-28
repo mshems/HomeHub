@@ -14,6 +14,7 @@ import TransactionList from '@/components/finance/tx/TransactionList.vue'
 import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import { Card, CardContent } from '@/components/ui/card'
+import { useMonthlyBudget } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
@@ -41,6 +42,7 @@ const { data: transactions, pending } = getTransactionsInWindow(
   computed(() => date.value.endOf('month'))
 )
 const categories = getCategoriesList()
+const { amount: monthlyBudget } = useMonthlyBudget()
 
 const { transactions: monthTx, total } = useFilteredTransactions(
   transactions,
@@ -108,7 +110,7 @@ useSwipe(() => containerEl.value?.$el, {
         </template> -->
       </div>
       <div>
-        <MonthlySpendingBar :transactions="monthTx" :month="date" />
+        <MonthlySpendingBar :transactions="monthTx" :month="date" :budget="monthlyBudget" />
       </div>
 
       <Card>

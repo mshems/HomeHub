@@ -13,12 +13,7 @@ import { useThemeColors } from '@/composables/themeColors'
 import { useFilteredTransactions } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
-import {
-  findSegment,
-  getBudgetVariant,
-  getMonthlySpendingQuarters,
-  monthlyBudget
-} from '@/lib/monthlySpending'
+import { findSegment, getBudgetVariant, getMonthlySpendingQuarters } from '@/lib/monthlySpending'
 import { cn } from '@/lib/utils'
 import { balanceTextVariants } from '@/lib/variants'
 
@@ -27,6 +22,7 @@ ChartJS.register(CategoryScale, LinearScale, BarElement)
 const props = defineProps<{
   transactions: ITransaction[]
   month?: DateTime
+  budget: number
 }>()
 const transactions = toRef(props, 'transactions')
 const { total: totalRecurringExpenses } = useFilteredTransactions(
@@ -42,12 +38,12 @@ const { total: totalExpensesNonRecurring, transactions: nonRecurringExpenses } =
 const recurring = computed(() => Math.abs(totalRecurringExpenses.value))
 const other = computed(() => Math.abs(totalExpensesNonRecurring.value))
 const spent = computed(() => recurring.value + other.value)
-const variant = computed(() => getBudgetVariant(spent.value))
+const variant = computed(() => getBudgetVariant(spent.value, props.budget))
 
-const remaining = computed(() => Math.max(0, monthlyBudget - spent.value))
+const remaining = computed(() => Math.max(0, props.budget - spent.value))
 const quarters = computed(() => getMonthlySpendingQuarters(nonRecurringExpenses.value, props.month))
 // Overspending extends the bar past the budget instead of being clipped.
-const axisMaximum = computed(() => Math.max(monthlyBudget, spent.value))
+const axisMaximum = computed(() => Math.max(props.budget, spent.value))
 
 const money = (amount: number) => formatBalance(amount, true, 0)
 
@@ -74,7 +70,7 @@ const { positiveColor, negativeColor, negativeAlternateColor, mutedColor, backgr
 const quarterLines: Plugin<'bar'> = {
   id: 'quarterLines',
   afterDatasetsDraw({ ctx, chartArea, scales }) {
-    const discretionary = monthlyBudget - recurring.value
+    const discretionary = props.budget - recurring.value
     if (discretionary <= 0) return
     ctx.save()
     ctx.strokeStyle = '#00000055'
@@ -104,7 +100,7 @@ const tooltip = computed(() => {
     active: segment.name,
     footer: isWeek
       ? { name: 'Total', value: money(other.value) }
-      : { name: 'Share of budget', value: `${Math.round((segment.amount / monthlyBudget) * 100)}%` }
+      : { name: 'Share of budget', value: `${Math.round((segment.amount / props.budget) * 100)}%` }
   }
 })
 
@@ -193,7 +189,7 @@ const chartOptions = computed(() => ({
               {{ formatBalance(spent, true, 0) }}
             </span>
             <span class="text-muted-foreground whitespace-nowrap">spent of</span>
-            <span class="whitespace-nowrap">{{ formatBalance(monthlyBudget, true, 0) }}</span>
+            <span class="whitespace-nowrap">{{ formatBalance(budget, true, 0) }}</span>
           </div>
         </div>
       </CardTitle>
