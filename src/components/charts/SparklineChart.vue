@@ -13,6 +13,8 @@ const props = withDefaults(
     data: number[]
     width?: number
     height?: number
+    /** Fill the width given to the component, ignoring `width`. */
+    fluid?: boolean
     strokeWidth?: number
     showLabels?: boolean
     showAverage?: boolean
@@ -23,6 +25,7 @@ const props = withDefaults(
   {
     width: 80,
     height: 24,
+    fluid: false,
     strokeWidth: 1.5,
     showLabels: false,
     showAverage: false,
@@ -127,7 +130,7 @@ const chartData = computed(() => {
 })
 
 const chartOptions = computed(() => ({
-  responsive: false,
+  responsive: props.fluid,
   maintainAspectRatio: false,
   animation: false as const,
   plugins: {
@@ -148,7 +151,10 @@ const chartPlugins = [gradientPlugin]
 
 <template>
   <div ref="wrapper" class="flex items-center gap-1.5">
-    <div :style="{ width: `${width}px`, height: `${height}px` }">
+    <div
+      :class="fluid && 'relative min-w-0 grow'"
+      :style="{ width: fluid ? undefined : `${width}px`, height: `${height}px` }"
+    >
       <Line
         :data="chartData"
         :options="chartOptions"

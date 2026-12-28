@@ -14,7 +14,7 @@ ChartJS.register(CategoryScale, LinearScale, BarElement)
 
 /** Bars take the text color of this component, and the amount in the tooltip `amountClass`. */
 const props = defineProps<{
-  weeks: { start: DateTime; total: number }[]
+  months: { start: DateTime; total: number }[]
   amountClass?: string
 }>()
 
@@ -23,23 +23,22 @@ const { resolvedColor, mutedColor, gridColor } = useThemeColors(wrapper)
 
 const money = (amount: number) => formatBalance(amount, true, 0)
 const average = computed(
-  () => props.weeks.reduce((sum, { total }) => sum + total, 0) / (props.weeks.length || 1)
+  () => props.months.reduce((sum, { total }) => sum + total, 0) / (props.months.length || 1)
 )
 
 const active = ref<{ index: number; position: number }>()
 const hideTooltip = () => (active.value = undefined)
 onClickOutside(wrapper, hideTooltip)
-watch(() => props.weeks, hideTooltip)
+watch(() => props.months, hideTooltip)
 
 const tooltip = computed(() => {
-  const week = props.weeks[active.value?.index ?? -1]
-  if (!week) return
-  const end = week.start.plus({ days: 6 })
+  const month = props.months[active.value?.index ?? -1]
+  if (!month) return
   return {
     position: active.value!.position,
-    title: `${week.start.toFormat('MMM d')} – ${end.toFormat('MMM d')}`,
-    total: money(week.total),
-    amountClass: week.total ? props.amountClass : undefined
+    title: month.start.toFormat('LLLL yyyy'),
+    total: money(month.total),
+    amountClass: month.total ? props.amountClass : undefined
   }
 })
 
@@ -71,10 +70,10 @@ const averageLine: Plugin<'bar'> = {
 }
 
 const chartData = computed(() => ({
-  labels: props.weeks.map(({ start }) => start.toFormat('MMM d')),
+  labels: props.months.map(({ start }) => start.toFormat('LLL')),
   datasets: [
     {
-      data: props.weeks.map(({ total }) => total),
+      data: props.months.map(({ total }) => total),
       backgroundColor: resolvedColor.value,
       hoverBackgroundColor: resolvedColor.value,
       borderRadius: 2

@@ -19,22 +19,22 @@ const {
   getBudgetSummary,
   getBudgetUpdates,
   getCategoryStats,
-  getSpendingHistory,
-  getWeeklySpending
+  getSpendingHistory
 } = await server.ssrLoadModule('/src/lib/budgets.ts')
 const { DateTime } = await server.ssrLoadModule('luxon')
 const { default: BudgetProgress } = await server.ssrLoadModule(
   '/src/components/finance/BudgetProgress.vue'
 )
 
-test('a category is marked as above or below its average, and unmarked when level', async () => {
-  const render = (spent) =>
+test('the amount spent is colored by budget status, and uncolored without a budget', async () => {
+  const render = (spent, budget) =>
     renderToString(
-      createSSRApp({ render: () => h(BudgetProgress, { label: 'Pets', spent, average: 50 }) })
+      createSSRApp({ render: () => h(BudgetProgress, { label: 'Pets', spent, budget }) })
     )
-  assert.match(await render(80), /aria-label="Above average"/)
-  assert.match(await render(20), /aria-label="Below average"/)
-  assert.doesNotMatch(await render(50), /(Above|Below) average/)
+  assert.match(await render(20, 100), /text-positive-typography/)
+  assert.match(await render(80, 100), /text-warning-typography/)
+  assert.match(await render(120, 100), /text-negative-typography/)
+  assert.doesNotMatch(await render(80), /-typography/)
 })
 
 test('totals each category by month, oldest first, without negative months', () => {
@@ -120,32 +120,6 @@ test('describes one category, leaving scheduled transactions out of the recent o
   assert.deepEqual(
     stats.recent.map(({ id }) => id),
     ['new', 'old']
-  )
-})
-
-test('totals a category by week, ending with the current week', () => {
-  // December 2026 starts on a Tuesday; weeks start on Mondays.
-  const on = (day) => DateTime.local(2026, 12, day).toSeconds()
-  const weeks = getWeeklySpending(
-    [
-      { category: 'pets', amount: -10, timestamp: on(6) },
-      { category: 'pets', amount: -20, timestamp: on(7) },
-      { category: 'pets', amount: -5, timestamp: on(13) },
-      { category: 'pets', amount: -99, timestamp: on(21) },
-      { category: 'home', amount: -99, timestamp: on(8) }
-    ],
-    'pets',
-    DateTime.local(2026, 12, 1),
-    3,
-    DateTime.local(2026, 12, 15)
-  )
-  assert.deepEqual(
-    weeks.map(({ start, total }) => [start.day, total]),
-    [
-      [30, 10],
-      [7, 25],
-      [14, 0]
-    ]
   )
 })
 

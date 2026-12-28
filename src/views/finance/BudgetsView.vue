@@ -78,7 +78,6 @@ const categoryRows = computed(() => {
         label: categories.value.find((category) => category.id === id)?.name ?? item?.name ?? id,
         spent: trend[trend.length - 1],
         budget: item?.budget,
-        average: trend.reduce((sum, total) => sum + total, 0) / trend.length,
         trend
       }
     })
@@ -154,21 +153,16 @@ useSwipe(() => containerEl.value?.$el, {
             >
               <Card :hoverable="true">
                 <CardContent class="p-3">
-                  <BudgetProgress
-                    :label="item.label"
-                    :spent="item.spent"
-                    :budget="item.budget"
-                    :average="item.average"
-                  >
+                  <BudgetProgress :label="item.label" :spent="item.spent" :budget="item.budget">
                     <template #icon>
                       <CategoryIcon :category="item.id" class="size-6 shrink-0 sm:size-7" />
                     </template>
                     <template #chart>
                       <SparklineChart
-                        class="shrink-0"
+                        class="w-16 shrink-0 sm:w-28 md:w-40"
                         :class="categoryColors[item.id]"
                         :data="item.trend"
-                        :width="64"
+                        fluid
                         :height="32"
                         :use-gradient="false"
                         :show-average="true"

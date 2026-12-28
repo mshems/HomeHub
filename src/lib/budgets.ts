@@ -80,35 +80,6 @@ export const getSpendingHistory = (
   return history
 }
 
-/**
- * Spending on `category` in each of the `count` weeks up to the end of `month`, or up to this week
- * if that is sooner. Oldest first.
- */
-export const getWeeklySpending = (
-  transactions: ITransaction[],
-  category: string,
-  month: DateTime,
-  count: number,
-  now = DateTime.now()
-) => {
-  const end = DateTime.min(month.endOf('month'), now.endOf('week'))
-  const last = end.startOf('week')
-  const weeks = Array.from({ length: count }, (_, index) => ({
-    start: last.minus({ weeks: count - 1 - index }),
-    total: 0
-  }))
-  for (const transaction of transactions) {
-    if (transaction.category !== category || transaction.timestamp > end.toSeconds()) continue
-    const start = DateTime.fromSeconds(transaction.timestamp).startOf('week')
-    const index = count - 1 - Math.round(last.diff(start, 'weeks').weeks)
-    if (index >= 0 && index < count) {
-      weeks[index].total += getCategoryAmount(transaction)
-    }
-  }
-  // As in the monthly totals, net refunds count as nothing spent.
-  return weeks.map(({ start, total }) => ({ start, total: Math.max(0, total) }))
-}
-
 /** Everything the category page shows about `category` as of `month`. */
 export const getCategoryStats = (
   transactions: ITransaction[],

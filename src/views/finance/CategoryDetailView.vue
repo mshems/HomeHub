@@ -5,7 +5,7 @@ import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
-import WeeklySpendingChart from '@/components/charts/WeeklySpendingChart.vue'
+import MonthlySpendingChart from '@/components/charts/MonthlySpendingChart.vue'
 import BackLink from '@/components/finance/BackLink.vue'
 import BudgetEditor from '@/components/finance/BudgetEditor.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
@@ -22,12 +22,7 @@ import { useDateProps } from '@/composables/dateProps'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsInWindow } from '@/composables/transactions'
 import { formatBalance, getTransactionAmount } from '@/lib/balance'
-import {
-  getAllocatedBudget,
-  getCategoryStats,
-  getWeeklySpending,
-  OTHER_BUDGET_ID
-} from '@/lib/budgets'
+import { getAllocatedBudget, getCategoryStats, OTHER_BUDGET_ID } from '@/lib/budgets'
 import { categoryColors } from '@/lib/icons'
 import { balanceTextVariants } from '@/lib/variants'
 import { useSettingsStore } from '@/stores/settings'
@@ -41,17 +36,8 @@ const settings = useSettingsStore()
 // The same range as the Budget and Trends pages.
 const months = computed(() => settings.metrics.windowSize)
 
-// Half a year of weekly bars.
-const WEEKS = 26
-
 const { data: transactions, pending: transactionsPending } = getTransactionsInWindow(
-  // Far enough back for both the monthly averages and the weekly chart.
-  computed(() =>
-    DateTime.min(
-      date.value.startOf('month').minus({ months: months.value - 1 }),
-      date.value.endOf('month').startOf('week').minus({ weeks: WEEKS })
-    )
-  ),
+  computed(() => date.value.startOf('month').minus({ months: months.value - 1 })),
   computed(() => date.value.endOf('month'))
 )
 const category = getCategory(() => props.id)
@@ -76,7 +62,12 @@ const kinds = { need: 'Need', want: 'Want', save: 'Savings' }
 const stats = computed(() =>
   getCategoryStats(transactions.value, props.id, date.value, months.value)
 )
-const weeks = computed(() => getWeeklySpending(transactions.value, props.id, date.value, WEEKS))
+const monthlyTotals = computed(() =>
+  stats.value.trend.map((total, index) => ({
+    start: date.value.startOf('month').minus({ months: months.value - 1 - index }),
+    total
+  }))
+)
 const found = computed(() => !!(category.value || record.value || stats.value.recent.length))
 const money = (amount: number) => formatBalance(amount, true, 0)
 // Money in is positive and money spent negative; nothing is neither.
@@ -223,17 +214,17 @@ useSwipe(() => containerEl.value?.$el, {
 
         <Card>
           <CardHeader class="pb-4">
-            <CardTitle>Weekly {{ income ? 'income' : 'spending' }}</CardTitle>
-            <p class="text-muted-foreground font-serif text-sm">Last {{ WEEKS }} weeks</p>
+            <CardTitle>Monthly {{ income ? 'income' : 'spending' }}</CardTitle>
+            <p class="text-muted-foreground font-serif text-sm">Last {{ months }} months</p>
           </CardHeader>
           <CardContent>
-            <WeeklySpendingChart
+            <MonthlySpendingChart
               :key="id"
               :class="categoryColors[id]"
-              :weeks="weeks"
+              :months="monthlyTotals"
               :amount-class="moneyClass(1)"
               role="img"
-              :aria-label="`${name} in each of ${WEEKS} weeks`"
+              :aria-label="`${name} in each of ${months} months`"
             />
           </CardContent>
         </Card>

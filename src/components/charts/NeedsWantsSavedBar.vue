@@ -194,13 +194,12 @@ const chartOptions = computed(() => ({
           </div>
         </ChartTooltip>
       </div>
-      <!-- The bar has no axis, so the shares are spelled out under it. -->
-      <!-- <dl class="mt-2 flex flex-wrap justify-between gap-x-4 text-sm">
-        <div v-for="item in segments" :key="item.name" class="flex gap-1">
-          <dt :class="item.text">{{ item.name }}</dt>
-          <dd class="tabular-nums">{{ share(item.amount) }}</dd>
-        </div>
-      </dl> -->
+      <ul class="mt-2 flex flex-wrap gap-x-4 text-xs font-medium tracking-wide">
+        <li v-for="item in segments" :key="item.name" class="flex items-center gap-1.5">
+          <span class="size-2 rounded-full" :style="{ backgroundColor: item.color }" />
+          <span :class="item.text">{{ item.name }}</span>
+        </li>
+      </ul>
     </CardContent>
   </Card>
 </template>
