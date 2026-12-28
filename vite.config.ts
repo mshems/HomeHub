@@ -8,7 +8,7 @@ const offlineStandIns = [
   { find: /^firebase\/auth$/, file: 'auth.ts' },
   { find: /^firebase\/database$/, file: 'database.ts' },
   { find: /^vuefire$/, file: 'vuefire.ts' },
-  { find: /^\.\/credentials$/, file: 'credentials.ts' }
+  { find: /^\.\/credentials$/, file: 'api-key.ts' }
 ].map(({ find, file }) => ({ find, replacement: path.resolve(__dirname, 'preview', file) }))
 
 // The web fonts need a network, so the preview falls back to local ones.
