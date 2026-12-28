@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { after, test } from 'node:test'
 import { createServer, resolveConfig } from 'vite'
 import { nextTick } from 'vue'
@@ -63,6 +65,19 @@ test('sample users can log out and back in', async () => {
   })
   await auth.signInWithEmailAndPassword(null, 'sam@preview.test', 'preview')
   assert.equal((await getCurrentUser()).email, 'sam@preview.test')
+})
+
+test('every stand-in exists and is not ignored by git', async () => {
+  const { resolve } = await resolveConfig({ logLevel: 'error' }, 'serve', 'offline')
+  const files = resolve.alias
+    .map(({ replacement }) => replacement)
+    .filter((file) => typeof file === 'string' && file.includes('/preview/'))
+  assert.ok(files.length > 0)
+  for (const file of files) {
+    assert.ok(existsSync(file), `${file} is missing`)
+    // `git check-ignore` exits with 1 when the file is not ignored
+    assert.throws(() => execFileSync('git', ['check-ignore', '-q', file]), { status: 1 })
+  }
 })
 
 test('stand-ins are never part of a build or the regular dev server', async () => {

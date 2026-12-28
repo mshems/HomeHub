@@ -28,22 +28,51 @@ npm run dev
 
 ### Offline Preview
 
-```sh
-npm run preview:offline
-```
+Run the whole app on sample data, without Firebase, an API key, or `src/credentials.ts`. It never
+reads or writes real data.
 
-Serves the app at <http://localhost:4180> with hot reload and no Firebase: no network, API key, or
-`src/credentials.ts` needed. It never reads or writes real data.
+1. While online, install the dependencies once (Node 20 or later):
 
-- You start signed in as `alex@preview.test`. To test logging in, use that address or
-  `sam@preview.test` with the password `preview`.
-- Sample users, transactions, recurrences, recipes, and meals are dated relative to the day they
-  are first loaded. Edits are saved in the browser's local storage and survive reloads.
-- Add `?reset` to any URL to restore the sample data and sign back in.
-- Web fonts are left out, so text uses local fallback fonts.
+   ```sh
+   npm install
+   ```
 
-The stand-ins for Firebase and VueFire live in `preview/` and cover only what the app uses. Add to
-them when the app starts using something new. They do not enforce database security rules.
+2. Start the preview. From here on, no network is needed:
+
+   ```sh
+   npm run preview:offline
+   ```
+
+3. Open <http://localhost:4180>. You are already signed in as `alex@preview.test`. Changes to the
+   code hot reload as usual, and `Ctrl+C` stops the server.
+
+There is no separate mock server to start: in this mode Vite swaps Firebase and VueFire for the
+stand-ins in `preview/`, which run in the browser.
+
+**Signing in.** To test logging in, log out and use `alex@preview.test` or `sam@preview.test` with
+the password `preview`.
+
+**Sample data.** Users, transactions, recurrences, budgets, recipes, and meals are dated relative
+to the day they are first loaded. Edits are saved in the browser's local storage and survive
+reloads and restarts. Open <http://localhost:4180/?reset> (`?reset` works on any page) to restore
+the sample data, with fresh dates, and sign back in.
+
+**Changing the sample data.** Edit `preview/seed.ts`, then open the app with `?reset`; data already
+saved in the browser takes precedence over the seed.
+
+**Limitations.** Web fonts are left out, so text uses local fallback fonts. Database security rules
+are not enforced. The stand-ins cover only the Firebase features the app uses, so add to them when
+the app starts using something new.
+
+**Troubleshooting**
+
+- _Sample data looks old, or the current month is empty:_ open the app with `?reset`.
+- _Edits have disappeared:_ check the port. If 4180 is taken, Vite picks the next free one and
+  prints its URL, and each port has its own saved data.
+- _`Failed to resolve import "./credentials"`:_ you started `npm run dev`, which uses the real
+  Firebase and needs `src/credentials.ts`. Use `npm run preview:offline`.
+- _`npm run preview` shows something else:_ that command serves the production build from `dist/`,
+  not the offline preview.
 
 ### Type-Check, Compile and Minify for Production
 
