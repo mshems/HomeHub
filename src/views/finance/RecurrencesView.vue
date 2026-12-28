@@ -1,24 +1,27 @@
 <script setup lang="ts">
+import { PiggyBank, Wallet } from 'lucide-vue-next'
 import { computed, unref } from 'vue'
 
-import FinanceTabs from '@/components/finance/FinanceTabs.vue'
+import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
+import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import RecurrenceFilters from '@/components/finance/tx/RecurrenceFilters.vue'
 import RecurrenceListItem from '@/components/finance/tx/RecurrenceListItem.vue'
 import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
-import PageHeader from '@/components/layout/PageHeader.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import { getCategoriesList } from '@/composables/categories'
 import { useFilters } from '@/composables/filters'
 import { useHistoryState } from '@/composables/navigation'
 import { getRecurringTransactionList } from '@/composables/recurrences'
+import { getMonthlyCommitment } from '@/lib/financeSummary'
 import {
   filterRecurringTransactions,
   sortRecurringTransactionsByNextOccurrence
 } from '@/lib/recurrences'
 
 const recurrences = getRecurringTransactionList()
+const committed = computed(() => getMonthlyCommitment(recurrences.value))
 const { error, pending } = recurrences
 const categories = getCategoriesList()
 const filterContext = useFilters({ byRecurrenceStatus: { status: 'active' } })
@@ -37,13 +40,24 @@ const displayedRecurrences = computed(() =>
 
 <template>
   <PageContainer>
-    <FinanceTabs>
+    <FinanceHeader title="Recurring">
       <AddButton
         label="New recurrence"
         :to="{ name: 'transaction-edit', query: { recurring: '1' } }"
       />
-    </FinanceTabs>
-    <PageHeader title="Recurring" />
+    </FinanceHeader>
+    <div v-if="committed.income || committed.spent" class="flex flex-wrap gap-3">
+      <BalanceMiniCard v-if="committed.income" :balance="committed.income" title="In per month">
+        <PiggyBank aria-hidden="true" />
+        <span class="sr-only">In</span>
+        <template #append><span class="text-sm"> /mo</span></template>
+      </BalanceMiniCard>
+      <BalanceMiniCard :balance="-committed.spent" title="Out per month">
+        <Wallet aria-hidden="true" />
+        <span class="sr-only">Out</span>
+        <template #append><span class="text-sm"> /mo</span></template>
+      </BalanceMiniCard>
+    </div>
     <Card>
       <CardContent class="flex flex-col gap-2 p-2">
         <RecurrenceFilters

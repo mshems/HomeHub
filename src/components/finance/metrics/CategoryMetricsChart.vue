@@ -155,7 +155,12 @@ const chartOptions = computed(() => ({
     y: {
       stacked: true,
       grid: { color: gridColor.value },
-      ticks: { display: false }
+      ticks: {
+        color: mutedColor.value,
+        font: { size: 10 },
+        // Each bar is a share of that month's income.
+        callback: (value: string | number) => `${value}%`
+      }
     }
   }
 }))

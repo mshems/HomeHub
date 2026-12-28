@@ -128,24 +128,33 @@ can be edited directly when their schedule is not represented by the standard co
 ## Navigation
 
 Four primary sections (Home, Finance, Recipes, Meals) are in the header, as links on larger screens
-and in a menu on phones. Finance
-opens on the Overview, which has no tabs. The Transactions, Metrics, Recurring, and Budgets views
-reached from it share tabs that replace one another in history and keep the chosen month; their
-Overview tab returns to the Overview.
-
-**Budgets** shows the chosen month's spending against the overall budget and each category budget.
-Budgets are read from `data/finance/budgets/<key>` as `{ name, amount }`: the key `spending` is the
-overall budget (8,540 if not stored), and any other key is a category ID. There is no in-app budget
-editor yet.
+and in a menu on phones.
 
 Finance opens on the Overview at `/finance`, which always reflects today rather than a chosen month:
 
+- **To confirm:** recurring occurrences from the last 30 days, each confirmable in one tap.
 - **This month:** what is left of the budget, and a chart of spending against the expected pace.
   Recurring bills are expected on their due dates and the rest of the budget is spread evenly. The
   three category budgets closest to (or over) their limits are listed below it.
 - **Year to date:** income, spending, and savings, with a bar pair per month that opens that month's
   transactions. It runs to the end of the current month, including anything scheduled.
-- **Recent** transactions, and what is **upcoming** in the next 30 days.
+- **Recurring:** the average monthly commitment and the next bill.
+
+Every page under the Overview has a **‹ Finance** link:
+
+- **Transactions** and **Budget** show one month and link to each other from their chart headers,
+  keeping the month. Budget lists every category except income with its spending trend (over the
+  range chosen on Trends), plus progress for those with a budget.
+  Choosing a category (on the Overview, Budget, or Trends) opens its transactions, as does
+  `?category=<id>`.
+- **Trends** (`/finance/transactions/metrics`) covers a range of months ending with the current one.
+- **Recurring** lists the series behind recurring transactions.
+
+Detail and edit pages have a back link named for the page you came from.
+
+Budgets are read from `data/finance/budgets/<key>` as `{ name, amount }`: the key `spending` is the
+overall budget (8,540 if not stored), and any other key is a category ID. There is no in-app budget
+editor yet.
 
 Saving, cancelling, or deleting returns to the page you came from, or to a sensible parent page if
 you opened the link directly. A saved form or deleted record cannot be reopened with Forward.

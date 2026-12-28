@@ -2,11 +2,11 @@
 import { TagIcon, Wallet, LoaderCircle, Repeat2 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 
+import BackLink from '@/components/finance/BackLink.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
-import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import Button from '@/components/ui/button/Button.vue'
 import { Card, CardHeader, CardContent } from '@/components/ui/card/'
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue'
@@ -47,7 +47,6 @@ import {
 } from '@/lib/recurrences'
 
 const route = useRoute()
-const router = useRouter()
 
 const id = typeof route.query.id === 'string' && route.query.id ? route.query.id : undefined
 const recurrenceId =
@@ -278,35 +277,24 @@ const onSave = async () => {
   }
 }
 
-const breadcrumbs = computed(() => {
+// Where the back link leads if the form was opened directly.
+const parent = computed(() => {
   if (recurrenceId) {
     return {
-      Recurring: '/finance/recurrences',
-      [recurrenceDetails?.value?.name || 'Details']: router.resolve({
-        name: 'recurrence-detail',
-        params: { id: recurrenceId }
-      }).href
+      label: 'Series',
+      to: { name: 'recurrence-detail', params: { id: recurrenceId } }
     }
   }
-  if (!id) {
-    return startsRecurring
-      ? { Recurring: '/finance/recurrences' }
-      : { Transactions: transactionsPath() }
-  }
-  const date = details?.dateTime.value ?? DateTime.fromSeconds(data.value.timestamp)
-  return {
-    Transactions: transactionsPath(date),
-    [details?.data.value?.name || 'Details']: router.resolve({
-      name: 'transaction-detail',
-      params: { id }
-    }).href
-  }
+  if (id) return { label: 'Transaction', to: { name: 'transaction-detail', params: { id } } }
+  return startsRecurring
+    ? { label: 'Recurring', to: { name: 'recurrences' } }
+    : { label: 'Transactions', to: transactionsPath() }
 })
 </script>
 
 <template>
   <PageContainer>
-    <AutoBreadcrumbs :page="updating ? 'Edit' : 'New'" :items="breadcrumbs" replace />
+    <BackLink :to="parent.to" :label="parent.label" returns replace />
     <UnsavedChangesDialog :open="confirmingLeave" @answer="answerLeave" />
     <Card>
       <CardHeader>

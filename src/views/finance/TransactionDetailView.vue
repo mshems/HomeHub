@@ -3,9 +3,9 @@ import { Calendar, Check, ChevronRight, Pencil, Repeat2, StickyNote, Tag, X } fr
 import { computed, ref } from 'vue'
 
 import AmountHero from '@/components/finance/AmountHero.vue'
+import BackLink from '@/components/finance/BackLink.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
-import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import DeleteDialog from '@/components/ui/dialog/DeleteDialog.vue'
@@ -110,10 +110,7 @@ const onDelete = async () => {
 </script>
 <template>
   <PageContainer>
-    <AutoBreadcrumbs
-      :page="tx?.name || 'Details'"
-      :items="{ Transactions: transactionsPath(dateTime) }"
-    />
+    <BackLink :to="transactionsPath(dateTime)" label="Transactions" returns />
 
     <AmountHero v-if="tx" :type="type" :category-id="category?.id">
       {{ formatBalance(tx.amount, true) }}

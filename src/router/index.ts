@@ -127,7 +127,7 @@ const router = createRouter({
     {
       path: '/finance/budgets',
       name: 'budgets',
-      meta: { requiresAuth: true, section: 'finance', title: 'Budgets' },
+      meta: { requiresAuth: true, section: 'finance', title: 'Budget' },
       props: (route) => ({
         m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
         y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
@@ -164,11 +164,7 @@ const router = createRouter({
         {
           path: 'metrics',
           name: 'transaction-metrics',
-          meta: { title: 'Metrics' },
-          props: (route) => ({
-            m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
-            y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
-          }),
+          meta: { title: 'Trends' },
           component: () => import('@/views/finance/TransactionsMetricsView.vue')
         },
         {

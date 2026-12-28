@@ -38,10 +38,7 @@ const height = (amount: number) => `${(amount / maximum.value) * 100}%`
 </script>
 
 <template>
-  <WidgetCard
-    :title="`${today.year} year to date`"
-    :to="{ name: 'transaction-metrics', query: { m: today.month, y: today.year } }"
-  >
+  <WidgetCard :title="`${today.year} year to date`" :to="{ name: 'transaction-metrics' }">
     <dl class="font-title grid grid-cols-3 gap-3">
       <div>
         <dt class="text-muted-foreground flex items-center gap-1.5 font-sans text-sm">

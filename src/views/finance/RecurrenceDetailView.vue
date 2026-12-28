@@ -4,9 +4,9 @@ import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
 import AmountHero from '@/components/finance/AmountHero.vue'
+import BackLink from '@/components/finance/BackLink.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
-import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -71,10 +71,7 @@ const onEnd = async () => {
 
 <template>
   <PageContainer>
-    <AutoBreadcrumbs
-      :page="recurrence?.name || 'Details'"
-      :items="{ Recurring: '/finance/recurrences' }"
-    />
+    <BackLink to="/finance/recurrences" label="Recurring" returns />
 
     <AmountHero v-if="pending || recurrence" :type="type" :category-id="category?.id">
       {{ pending ? 'Loading...' : recurrence ? formatBalance(recurrence.amount, true) : '' }}

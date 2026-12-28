@@ -15,6 +15,7 @@ const { DateTime } = await server.ssrLoadModule('luxon')
 const {
   getCashFlow,
   getPeriodTotals,
+  getMonthlyCommitment,
   getSpendingPace,
   getSpendingByCategory,
   getRecentTransactions,
@@ -61,6 +62,24 @@ test('expects recurring bills on their dates and spreads the rest of the budget'
   assert.equal(spent[31], 790)
   assert.equal(expected[1], 700)
   assert.equal(expected[31], 1000)
+})
+
+test('averages recurring expenses over the coming year', () => {
+  const recurrence = (amount, rrule) => ({
+    id: rrule,
+    amount,
+    rrule,
+    timestamp: now.minus({ months: 2 }).toSeconds()
+  })
+  const total = getMonthlyCommitment(
+    [
+      recurrence(-100, 'FREQ=MONTHLY'),
+      recurrence(-120, 'FREQ=YEARLY'),
+      recurrence(50, 'FREQ=MONTHLY')
+    ],
+    now
+  )
+  assert.deepEqual(total, { income: 50, spent: 110, net: -60 })
 })
 
 test('ranks expense categories by size and leaves out income', () => {

@@ -1,8 +1,8 @@
 import { DateTime } from 'luxon'
 
 import { getTransactionAmount } from '@/lib/balance'
-import type { ITransaction } from '@/lib/models'
-import { isRecurringOccurrence } from '@/lib/recurrences'
+import type { IRecurringTransaction, ITransaction } from '@/lib/models'
+import { expandRecurringTransactions, isRecurringOccurrence } from '@/lib/recurrences'
 
 export const getCashFlow = (transactions: ITransaction[]) => {
   let income = 0
@@ -54,6 +54,17 @@ export const getSpendingPace = (
   const flexible = Math.max(0, budget - bills[days])
   const expected = bills.map((amount, day) => amount + (flexible * day) / days)
   return { spent, expected }
+}
+
+/** Recurring cash flow per month over the next year, so weekly and yearly ones count fairly. */
+export const getMonthlyCommitment = (
+  recurrences: IRecurringTransaction[],
+  now = DateTime.now()
+) => {
+  const { income, spent, net } = getCashFlow(
+    expandRecurringTransactions(recurrences, now, now.plus({ years: 1 }).minus({ seconds: 1 }))
+  )
+  return { income: income / 12, spent: spent / 12, net: net / 12 }
 }
 
 // Expenses only, largest first.

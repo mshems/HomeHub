@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict'
 import { DateTime } from 'luxon'
+import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
 import { createSSRApp, h } from 'vue'
@@ -20,13 +20,14 @@ const { default: MonthHeader } = await server.ssrLoadModule(
 
 const heading = async (date) => {
   const html = await renderToString(createSSRApp({ render: () => h(MonthHeader, { date }) }))
-  return html.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].replace(/<!--.*?-->/g, '')
+  return html.match(/<h2[^>]*>(.*?)<\/h2>/s)[1].replace(/<!--.*?-->|<[^>]*>/g, '')
 }
 
-test('a month in another year gets a short title for phones', async () => {
-  const html = await heading(DateTime.fromObject({ year: 2020, month: 9 }))
-  assert.match(html, /<span class="sm:hidden">Sep 2020<\/span>/)
-  assert.match(html, /<span class="hidden sm:inline">September 2020<\/span>/)
+test('a month in another year is labeled with its year', async () => {
+  assert.equal(
+    (await heading(DateTime.fromObject({ year: 2020, month: 9 }))).trim(),
+    'September 2020'
+  )
 })
 
 test('a month in the current year is named once, without the year', async () => {

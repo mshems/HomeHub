@@ -2,6 +2,7 @@
 import { onClickOutside } from '@vueuse/core'
 import { BarElement, CategoryScale, Chart as ChartJS, LinearScale } from 'chart.js'
 import type { Plugin } from 'chart.js'
+import { ChevronRight } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
 import { Bar } from 'vue-chartjs'
@@ -46,6 +47,11 @@ const quarters = computed(() => getMonthlySpendingQuarters(nonRecurringExpenses.
 const axisMaximum = computed(() => Math.max(props.budget, spent.value))
 
 const money = (amount: number) => formatBalance(amount, true, 0)
+
+const budgetView = computed(() => {
+  const month = props.month ?? DateTime.now()
+  return { name: 'budgets', query: { m: month.month, y: month.year } }
+})
 
 // In bar order, starting from the left.
 const segments = computed(() => {
@@ -182,16 +188,23 @@ const chartOptions = computed(() => ({
   <Card>
     <CardHeader class="px-4 pt-4 pb-2">
       <CardTitle class="font-title text-xl leading-snug font-semibold">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <div>Budget</div>
-          <div class="flex max-w-full flex-wrap items-baseline gap-x-1 text-lg sm:ml-auto">
+        <!-- Replaces history, like the month switch, which leads to the same place. -->
+        <RouterLink
+          :to="budgetView"
+          replace
+          class="focus-visible:ring-ring hover:text-accent-typography flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md focus-visible:ring-2 focus-visible:outline-hidden"
+        >
+          <div class="flex items-center gap-1">Budget <ChevronRight class="size-5" /></div>
+          <div
+            class="text-card-foreground flex max-w-full flex-wrap items-baseline gap-x-1 text-lg sm:ml-auto"
+          >
             <span :class="cn(balanceTextVariants({ variant }), 'whitespace-nowrap')">
               {{ formatBalance(spent, true, 0) }}
             </span>
             <span class="text-muted-foreground whitespace-nowrap">spent of</span>
             <span class="whitespace-nowrap">{{ formatBalance(budget, true, 0) }}</span>
           </div>
-        </div>
+        </RouterLink>
       </CardTitle>
     </CardHeader>
     <CardContent class="px-4 pt-0">

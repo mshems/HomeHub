@@ -35,46 +35,58 @@ const balanceVariant = () => {
 </script>
 
 <template>
-  <Item variant="muted">
-    <ItemMedia variant="icon" class="my-auto border-none">
-      <CategoryIcon :category="category.id" class="my-auto mr-2 size-6" />
-    </ItemMedia>
-    <ItemContent class="flex flex-row">
-      <div>
-        <ItemTitle class="font-title capitalize">{{ category.name }}</ItemTitle>
-        <ItemDescription :class="balanceVariant()">
-          <template v-if="!props.inverted">
-            <ChevronDown
-              v-if="unref(props.activeMonthTotal) > unref(averageMonthlyTotal)"
-              class="mb-1 inline size-4"
-            />
-            <ChevronUp v-else class="mb-1 inline size-4" />
-          </template>
-          <template v-else>
-            <ChevronUp
-              v-if="unref(props.activeMonthTotal) > unref(averageMonthlyTotal)"
-              class="mb-1 inline size-4"
-            />
-            <ChevronDown v-else class="mb-1 inline size-4" />
-          </template>
-          {{ formatBalance(unref(props.activeMonthTotal), true) }}
-        </ItemDescription>
-        <ItemDescription>
-          <TrendingUp class="mb-1 inline size-4" />
-          {{ formatBalance(unref(averageMonthlyTotal), true, 0) }}
-        </ItemDescription>
-      </div>
-      <div class="my-auto ml-auto">
-        <SparklineChart
-          v-if="monthlyTotals.length > 1"
-          :invert-colors="props.inverted"
-          :use-gradient="false"
-          :height="60"
-          :show-average="true"
-          :data="monthlyTotals.map((total) => Math.abs(total))"
-          :class="categoryColors[category.id]"
-        />
-      </div>
-    </ItemContent>
-  </Item>
+  <RouterLink
+    :to="{
+      name: 'transactions-list',
+      query: {
+        m: unref(activeMonth).month,
+        y: unref(activeMonth).year,
+        category: category.id
+      }
+    }"
+    class="focus-visible:ring-ring block rounded-md focus-visible:ring-2 focus-visible:outline-hidden"
+  >
+    <Item variant="muted">
+      <ItemMedia variant="icon" class="my-auto border-none">
+        <CategoryIcon :category="category.id" class="my-auto mr-2 size-6" />
+      </ItemMedia>
+      <ItemContent class="flex flex-row">
+        <div>
+          <ItemTitle class="font-title capitalize">{{ category.name }}</ItemTitle>
+          <ItemDescription :class="balanceVariant()">
+            <template v-if="!props.inverted">
+              <ChevronDown
+                v-if="unref(props.activeMonthTotal) > unref(averageMonthlyTotal)"
+                class="mb-1 inline size-4"
+              />
+              <ChevronUp v-else class="mb-1 inline size-4" />
+            </template>
+            <template v-else>
+              <ChevronUp
+                v-if="unref(props.activeMonthTotal) > unref(averageMonthlyTotal)"
+                class="mb-1 inline size-4"
+              />
+              <ChevronDown v-else class="mb-1 inline size-4" />
+            </template>
+            {{ formatBalance(unref(props.activeMonthTotal), true) }}
+          </ItemDescription>
+          <ItemDescription>
+            <TrendingUp class="mb-1 inline size-4" />
+            {{ formatBalance(unref(averageMonthlyTotal), true, 0) }}
+          </ItemDescription>
+        </div>
+        <div class="my-auto ml-auto">
+          <SparklineChart
+            v-if="monthlyTotals.length > 1"
+            :invert-colors="props.inverted"
+            :use-gradient="false"
+            :height="60"
+            :show-average="true"
+            :data="monthlyTotals.map((total) => Math.abs(total))"
+            :class="categoryColors[category.id]"
+          />
+        </div>
+      </ItemContent>
+    </Item>
+  </RouterLink>
 </template>
