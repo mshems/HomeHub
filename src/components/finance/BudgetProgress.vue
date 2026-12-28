@@ -30,13 +30,13 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 
 <template>
   <div class="flex flex-col gap-2">
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2 sm:gap-3">
       <slot name="icon" />
       <div class="min-w-0 grow">
         <div class="truncate font-sans font-medium capitalize">{{ label }}</div>
         <div
           v-if="average !== undefined"
-          class="text-muted-foreground truncate font-serif text-sm tabular-nums"
+          class="text-muted-foreground truncate font-sans text-sm tabular-nums"
         >
           <TrendingUp class="mb-0.5 inline size-4" role="img" aria-label="Monthly average" />
           {{ money(average) }}
@@ -55,7 +55,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
           />
           {{ money(spent) }}
         </div>
-        <div v-if="budget !== undefined" class="text-muted-foreground font-serif text-sm">
+        <div v-if="budget !== undefined" class="text-muted-foreground font-sans text-sm">
           of {{ money(budget) }}
         </div>
       </div>

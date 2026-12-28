@@ -23,8 +23,7 @@ export const theme = {
   extend: {
     fontFamily: {
       title: ['Montserrat', 'sans-serif'],
-      sans: ['Noto Sans', 'sans-serif'],
-      serif: ['Roboto Slab', 'serif']
+      sans: ['Noto Sans', 'sans-serif']
     },
     colors: {
       border: 'hsl(var(--border))',

@@ -1,10 +1,12 @@
+import { getCategoriesList } from './categories'
 import { ref as dbRef, update } from 'firebase/database'
-import { computed } from 'vue'
+import { DateTime } from 'luxon'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useDatabase, useDatabaseList, useDatabaseObject } from 'vuefire'
 
 import { getTransactionAmount } from '@/lib/balance'
-import { getCategoryBudgets, SPENDING_BUDGET_ID } from '@/lib/budgets'
-import type { IBudget } from '@/lib/models'
+import { getBudgetSummary, getCategoryBudgets, SPENDING_BUDGET_ID } from '@/lib/budgets'
+import type { IBudget, ITransaction } from '@/lib/models'
 import { monthlyBudget } from '@/lib/monthlySpending'
 
 export const getBudgetsList = () => {
@@ -44,4 +46,23 @@ export const useCategoryBudgets = () => {
   const budgets = computed(() => getCategoryBudgets(records.value, total.value))
   const pending = computed(() => records.pending.value || totalPending.value)
   return { records, budgets, total, pending }
+}
+
+/** The overall budget and, for each budgeted category, what was spent in the given month. */
+export const useMonthBudgetSummary = (
+  transactions: MaybeRefOrGetter<ITransaction[]>,
+  month: MaybeRefOrGetter<DateTime>
+) => {
+  const { budgets, total, pending } = useCategoryBudgets()
+  const names = getCategoriesList()
+  const categories = computed(() => {
+    const monthTx = toValue(transactions).filter(({ timestamp }) =>
+      DateTime.fromSeconds(timestamp).hasSame(toValue(month), 'month')
+    )
+    return getBudgetSummary(monthTx, budgets.value).categories.map((item) => ({
+      ...item,
+      label: names.value.find(({ id }) => id === item.id)?.name ?? item.name ?? item.id
+    }))
+  })
+  return { categories, total, pending }
 }

@@ -5,21 +5,19 @@ import { computed } from 'vue'
 
 import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { getCategory } from '@/composables/categories'
 import { getUser } from '@/composables/users'
-import { formatBalance, balanceType } from '@/lib/balance'
+import { balanceType, formatBalance } from '@/lib/balance'
 import type { IRecurringTransaction } from '@/lib/models'
 import { getNextOccurrenceTimestamp } from '@/lib/recurrences'
-import { cn } from '@/lib/utils'
-import { balanceTextVariants } from '@/lib/variants'
 
 const props = defineProps<{
   transaction: IRecurringTransaction
 }>()
 const user = getUser(props.transaction.paid_by)
 const category = getCategory(props.transaction.category)
-const type = computed(() => balanceType(props.transaction.amount))
+const income = computed(() => balanceType(props.transaction.amount) === 'credit')
 const next = computed(() => getNextOccurrenceTimestamp(props.transaction))
 const ended = computed(
   () =>
@@ -33,16 +31,13 @@ const ended = computed(
     <CardContent class="flex flex-row justify-between p-3 font-sans">
       <div class="flex flex-row items-center gap-3">
         <template v-if="category">
-          <CategoryIcon
-            :category="category.id"
-            :class="`mr-1 size-6 sm:mr-3 sm:size-7 text-[${category.color}]`"
-          />
+          <CategoryTile :category="category.id" />
         </template>
         <div>
           <div>
             {{ transaction.name }}
           </div>
-          <div class="text-muted-foreground flex items-center font-serif text-sm">
+          <div class="text-muted-foreground flex items-center font-sans text-sm">
             <span v-if="next !== undefined">
               Next {{ DateTime.fromSeconds(next).toLocaleString() }}
             </span>
@@ -59,10 +54,10 @@ const ended = computed(
         </div>
       </div>
       <div class="text-right">
-        <div :class="cn(balanceTextVariants({ variant: type }), 'font-medium')">
-          {{ formatBalance(transaction.amount, true) }}
+        <div class="font-medium tabular-nums" :class="income && 'text-positive-typography'">
+          {{ income ? '+' : '' }}{{ formatBalance(transaction.amount, true) }}
         </div>
-        <div class="ellipsis text-muted-foreground font-serif text-sm">
+        <div class="ellipsis text-muted-foreground font-sans text-sm">
           {{ user?.name }}
         </div>
       </div>

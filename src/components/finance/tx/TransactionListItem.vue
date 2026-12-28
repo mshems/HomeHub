@@ -5,67 +5,69 @@ import { computed } from 'vue'
 
 import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { getCategory } from '@/composables/categories'
 import { getUser } from '@/composables/users'
-import { formatBalance, balanceType } from '@/lib/balance'
+import { balanceType, formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 import { isRecurringOccurrence, isUnconfirmedRecurringOccurrence } from '@/lib/recurrences'
-import { cn } from '@/lib/utils'
-import { balanceTextVariants } from '@/lib/variants'
 
 const props = defineProps<{
   transaction: ITransaction
 }>()
 const user = getUser(props.transaction.paid_by)
 const category = getCategory(props.transaction.category)
-const type = computed(() => balanceType(props.transaction.amount))
+// Spending is the norm, so only income stands out.
+const income = computed(() => balanceType(props.transaction.amount) === 'credit')
+const date = computed(() => {
+  const date = DateTime.fromSeconds(props.transaction.timestamp)
+  return date.toFormat(date.hasSame(DateTime.now(), 'year') ? 'LLL d' : 'LLL d, yyyy')
+})
 const pending = computed(() => isUnconfirmedRecurringOccurrence(props.transaction))
 </script>
 
 <template>
   <Card :hoverable="true" :variant="pending ? 'pending' : 'default'">
-    <CardContent class="flex flex-row justify-between p-3 font-sans">
-      <div class="flex flex-row items-center gap-3">
+    <CardContent class="flex flex-row items-center justify-between gap-2 p-3 font-sans">
+      <div class="flex min-w-0 flex-row items-center gap-3">
         <template v-if="category">
-          <CategoryIcon
-            :category="category.id"
-            :class="[`mr-1 size-6 sm:mr-3 sm:size-7 text-[${category.color}]`]"
-          />
+          <CategoryTile :category="category.id" />
         </template>
-        <div>
-          <div>
+        <div class="min-w-0">
+          <div class="font-medium">
             {{ transaction.name }}
           </div>
-          <div class="text-muted-foreground flex items-center font-serif text-sm">
-            {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
+          <div class="text-muted-foreground flex items-center font-sans text-sm">
+            <span class="truncate">{{ [date, user?.name].filter(Boolean).join(' · ') }}</span>
             <template v-if="isRecurringOccurrence(transaction)">
-              <Repeat2 class="ml-2" :size="14" aria-label="Recurring transaction" role="img" />
-              <AlertCircle
-                v-if="transaction.confirmed === false"
-                class="text-warning-typography/70 ml-2"
+              <Repeat2
+                class="ml-1.5 shrink-0"
                 :size="14"
-                aria-label="Unconfirmed occurrence"
+                aria-label="Recurring transaction"
                 role="img"
               />
               <Check
                 v-if="transaction.confirmed === true"
-                class="text-positive-typography ml-2"
+                class="text-positive-typography ml-1.5 shrink-0"
                 :size="14"
                 aria-label="Confirmed occurrence"
                 role="img"
               />
             </template>
-            <StickyNote v-if="transaction.notes" class="ml-2" :size="14" />
+            <StickyNote v-if="transaction.notes" class="ml-1.5 shrink-0" :size="14" />
           </div>
         </div>
       </div>
-      <div class="text-right">
-        <div :class="cn(balanceTextVariants({ variant: type }), 'font-medium')">
-          {{ formatBalance(transaction.amount, true) }}
+      <div class="shrink-0 text-right">
+        <div class="font-medium tabular-nums" :class="income && 'text-positive-typography'">
+          {{ income ? '+' : '' }}{{ formatBalance(transaction.amount, true) }}
         </div>
-        <div class="ellipsis text-muted-foreground font-serif text-sm">
-          {{ user?.name }}
+        <div
+          v-if="pending"
+          class="text-warning-typography flex items-center justify-end gap-1 text-xs font-medium"
+        >
+          <AlertCircle :size="14" aria-hidden="true" />
+          Unconfirmed
         </div>
       </div>
     </CardContent>

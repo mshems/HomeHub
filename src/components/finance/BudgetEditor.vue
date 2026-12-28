@@ -74,7 +74,7 @@ const onSave = async () => {
   <form v-if="editing" class="flex flex-col gap-3" @submit.prevent="onSave">
     <Label for="category-budget">Monthly limit (0 for none)</Label>
     <MoneyInput id="category-budget" v-model:amount="draft" />
-    <p class="text-muted-foreground font-serif text-sm">
+    <p class="text-muted-foreground font-sans text-sm">
       Up to {{ formatBalance(available, true) }} available
     </p>
     <StatusMessage v-if="error" kind="error">{{ error }}</StatusMessage>
@@ -96,7 +96,7 @@ const onSave = async () => {
     </div>
     <div v-if="budget !== undefined" class="ml-8 flex flex-col gap-2">
       <BudgetBar :label="name" :spent="spent" :budget="budget" />
-      <p v-if="derived" class="text-muted-foreground font-serif text-sm">
+      <p v-if="derived" class="text-muted-foreground font-sans text-sm">
         What the other categories leave of the {{ formatBalance(total, true, 0) }} spending budget.
       </p>
     </div>

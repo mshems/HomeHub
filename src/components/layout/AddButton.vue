@@ -4,14 +4,18 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { Button } from '@/components/ui/button'
 
-/** The one "create" action of a page or widget. Without `to`, it can trigger a dialog. */
-defineProps<{ label: string; to?: RouteLocationRaw }>()
+/**
+ * The one "create" action of a page or widget. Without `to`, it can trigger a dialog.
+ * `quiet` is for widgets, so that they do not compete with each other or the page's own action.
+ */
+defineProps<{ label: string; to?: RouteLocationRaw; quiet?: boolean }>()
 </script>
 
 <template>
   <Button
-    variant="accent"
+    :variant="quiet ? 'ghostaccent' : 'primary'"
     class="gap-2 px-3"
+    :class="quiet && '-mr-3'"
     :aria-label="label"
     :title="label"
     :as="to ? RouterLink : 'button'"

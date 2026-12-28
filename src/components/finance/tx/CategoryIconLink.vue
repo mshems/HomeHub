@@ -12,6 +12,6 @@ defineProps<{ category: string; query?: LocationQueryRaw }>()
   <RouterLink
     :to="{ name: 'category-detail', params: { id: category }, query }"
     :aria-label="`View ${category} category`"
-    class="hover:bg-foreground/10 focus-visible:ring-ring absolute top-1/2 left-1.5 size-9 -translate-y-1/2 rounded-md focus-visible:ring-2 focus-visible:outline-hidden sm:size-10"
+    class="hover:bg-foreground/10 focus-visible:ring-ring absolute top-1/2 left-3 size-10 -translate-y-1/2 rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
   />
 </template>

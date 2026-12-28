@@ -116,7 +116,7 @@ const saveTags = async () => {
 
       <div v-if="recipe.notes" class="bg-muted mt-4 rounded-md border-2 p-4">
         <div class="font-title pb-1 font-semibold">Notes</div>
-        <p class="text-muted-foreground font-serif text-sm">{{ recipe.notes }}</p>
+        <p class="text-muted-foreground font-sans text-sm">{{ recipe.notes }}</p>
       </div>
 
       <div class="mt-8">

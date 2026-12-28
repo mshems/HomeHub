@@ -12,11 +12,9 @@ import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
-import { useCategoryBudgets } from '@/composables/budgets'
-import { getCategoriesList } from '@/composables/categories'
+import { useMonthBudgetSummary } from '@/composables/budgets'
 import { useDateProps } from '@/composables/dateProps'
 import { getTransactionsInWindow } from '@/composables/transactions'
-import { getBudgetSummary } from '@/lib/budgets'
 
 const router = useRouter()
 const props = defineProps<{ m: number; y: number }>()
@@ -29,21 +27,14 @@ const { data: transactions, pending: transactionsPending } = getTransactionsInWi
   computed(() => DateTime.max(date.value.endOf('month'), now.endOf('month')))
 )
 
-const { budgets, total: monthlyBudget, pending: budgetsPending } = useCategoryBudgets()
-const categories = getCategoriesList()
+const {
+  categories: categoryBudgets,
+  total: monthlyBudget,
+  pending: budgetsPending
+} = useMonthBudgetSummary(transactions, date)
 const pending = computed(() => transactionsPending.value || budgetsPending.value)
 
 const show = (value: DateTime) => router.replace({ query: { m: value.month, y: value.year } })
-
-const categoryBudgets = computed(() => {
-  const monthTx = transactions.value.filter(({ timestamp }) =>
-    DateTime.fromSeconds(timestamp).hasSame(date.value, 'month')
-  )
-  return getBudgetSummary(monthTx, budgets.value).categories.map((item) => ({
-    ...item,
-    label: categories.value.find(({ id }) => id === item.id)?.name ?? item.name ?? item.id
-  }))
-})
 </script>
 
 <template>

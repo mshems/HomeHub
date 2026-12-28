@@ -84,7 +84,7 @@ const onSelect = (isCurrent: boolean) => {
         :class="[
           'gap-2 px-3 py-2 text-sm',
           route.meta.section === section.key
-            ? 'text-primary'
+            ? 'bg-accent text-accent-foreground'
             : 'text-muted-foreground hover:text-foreground'
         ]"
         @click="

@@ -119,7 +119,7 @@ const sortedRecipes = computed(() => {
         <Button variant="secondary" @click="searchTerm = ''">Clear search</Button>
       </template>
     </StatusMessage>
-    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+    <div v-else class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
       <RouterLink
         v-for="recipe in sortedRecipes"
         :key="recipe.id"

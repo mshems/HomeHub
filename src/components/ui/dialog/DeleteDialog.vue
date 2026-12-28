@@ -42,12 +42,12 @@ defineProps({
     <DialogContent class="max-w-[300px] rounded-md border-none sm:max-w-[425px]">
       <DialogHeader>
         <DialogTitle class="flex flex-row items-center pb-3 tracking-wide">
-          <Trash2 :size="24" class="mr-3 text-destructive" />
+          <Trash2 :size="24" class="text-destructive mr-3" />
           <div>
             {{ title }}
           </div>
         </DialogTitle>
-        <DialogDescription class="font-serif">
+        <DialogDescription class="font-sans">
           {{ message }}
         </DialogDescription>
       </DialogHeader>

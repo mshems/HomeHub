@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { useSorted, useSwipe } from '@vueuse/core'
-import { BanknoteArrowDown, BanknoteArrowUp, PiggyBank, Wallet } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import MonthlySpendingBar from '@/components/charts/MonthlySpendingBar.vue'
-import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import FilterStatusRow from '@/components/finance/tx/FilterStatusRow.vue'
@@ -23,6 +21,7 @@ import { useHistoryState } from '@/composables/navigation'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { getUsersList } from '@/composables/users'
+import { formatBalance } from '@/lib/balance'
 import { getPeriodTotals } from '@/lib/financeSummary'
 
 const router = useRouter()
@@ -55,6 +54,18 @@ const { transactions: monthTx } = useFilteredTransactions(
 const totals = computed(() =>
   getPeriodTotals(monthTx.value, date.value.startOf('month'), date.value.endOf('month'))
 )
+const summary = computed(() => {
+  const { income, spent, net } = totals.value
+  return [
+    { label: 'In', amount: income, color: 'text-positive-typography' },
+    { label: 'Out', amount: spent, color: '' },
+    {
+      label: net >= 0 ? 'Net gain' : 'Net loss',
+      amount: net,
+      color: net >= 0 ? 'text-positive-typography' : 'text-negative-typography'
+    }
+  ]
+})
 
 // A category can be preselected by the link that led here.
 const route = useRoute()
@@ -106,23 +117,18 @@ useSwipe(() => containerEl.value?.$el, {
     />
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <div class="flex flex-wrap gap-3">
-        <BalanceMiniCard :balance="totals.income" title="In">
-          <PiggyBank aria-hidden="true" />
-          <span class="sr-only">In</span>
-        </BalanceMiniCard>
-        <BalanceMiniCard :balance="totals.spent" title="Out">
-          <Wallet aria-hidden="true" />
-          <span class="sr-only">Out</span>
-        </BalanceMiniCard>
-        <BalanceMiniCard :balance="totals.net" title="Net">
-          <component
-            :is="totals.net >= 0 ? BanknoteArrowUp : BanknoteArrowDown"
-            aria-hidden="true"
-          />
-          <span class="sr-only">{{ totals.net >= 0 ? 'Net gain' : 'Net loss' }}</span>
-        </BalanceMiniCard>
-      </div>
+      <Card>
+        <CardContent class="p-4">
+          <dl class="flex flex-wrap justify-between gap-x-4 gap-y-2">
+            <div v-for="item in summary" :key="item.label">
+              <dt class="text-muted-foreground text-sm">{{ item.label }}</dt>
+              <dd class="font-title font-semibold tabular-nums sm:text-xl" :class="item.color">
+                {{ formatBalance(item.amount, true) }}
+              </dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
 
       <MonthlySpendingBar :transactions="monthTx" :month="date" :budget="monthlyBudget" />
 

@@ -128,7 +128,7 @@ const onEnd = async () => {
             <StickyNote :size="20" />
             Notes
           </div>
-          <div class="text-muted-foreground ml-8 font-serif text-base">
+          <div class="text-muted-foreground ml-8 font-sans text-base">
             {{ recurrence.notes }}
           </div>
         </div>
@@ -141,7 +141,7 @@ const onEnd = async () => {
           <DialogContent class="max-w-[300px] rounded-md border-none sm:max-w-[425px]">
             <DialogHeader>
               <DialogTitle>End Recurring Transaction</DialogTitle>
-              <DialogDescription class="font-serif">
+              <DialogDescription class="font-sans">
                 This will end the recurrence now. Past occurrences will stay in your transactions;
                 future occurrences will no longer appear.
               </DialogDescription>

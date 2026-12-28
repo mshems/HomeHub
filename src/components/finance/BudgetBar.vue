@@ -15,7 +15,7 @@ const variant = computed(() => getBudgetVariant(props.spent, props.budget))
 
 <template>
   <div
-    class="bg-muted h-2 overflow-hidden rounded-full"
+    class="bg-foreground/10 h-2 overflow-hidden rounded-full"
     role="progressbar"
     :aria-label="`${label} budget used`"
     aria-valuemin="0"

@@ -51,21 +51,21 @@ const segments = computed(() => {
       amount: needs.value,
       color: warningColor.value,
       text: 'text-warning-typography',
-      labelColor: 'hsl(47 80% 22%)'
+      labelColor: '#3a2800'
     },
     {
       name: 'Wants',
       amount: wants.value,
       color: negativeColor.value,
       text: 'text-negative-typography',
-      labelColor: 'hsl(0 65% 30%)'
+      labelColor: '#4a1010'
     },
     {
       name: 'Saved',
       amount: saved.value,
       color: positiveColor.value,
       text: 'text-positive-typography',
-      labelColor: 'hsl(120 100% 15%)'
+      labelColor: '#0a2e1b'
     }
   ].map((segment) => {
     const start = end
@@ -133,7 +133,7 @@ const chartOptions = computed(() => ({
     datalabels: {
       display: props.income ? fitsSegment : false,
       formatter: share,
-      // A dark shade of each segment's hue, as the fills are light in both themes.
+      // A dark shade of each segment's hue, as the fills are mid-tones in both themes.
       color: ({ datasetIndex }: Context) => segments.value[datasetIndex].labelColor,
       font: { size: 12, weight: 600 }
     }

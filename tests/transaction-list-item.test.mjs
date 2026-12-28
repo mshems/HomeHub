@@ -54,12 +54,18 @@ test('only unconfirmed recurring occurrences are shown as pending', async () => 
   ]) {
     const html = await render({ ...transaction, id, confirmed })
     assert.equal(/\boutline-warning-typography\/50/.test(html), pending)
-    const unconfirmedIcon = /aria-label="Unconfirmed occurrence"/
-    if (pending && confirmed === false) assert.match(html, unconfirmedIcon)
-    if (confirmed !== false) assert.doesNotMatch(html, unconfirmedIcon)
-    assert.match(html, /text-negative-typography/)
+    assert.equal(/\bUnconfirmed\b/.test(html), pending)
     if (confirmed === true) assert.match(html, /text-positive-typography[^"]*"[^>]*aria-label="Confirmed occurrence"/)
   }
+})
+
+test('only income is colored and signed', async () => {
+  const expense = await render(transaction)
+  assert.match(expense, /(?<!\+)\$10\.00/)
+  assert.doesNotMatch(expense, /text-(positive|negative)-typography/)
+  const income = await render({ ...transaction, amount: 10 })
+  assert.match(income, /text-positive-typography/)
+  assert.match(income, /\+\$10\.00/)
 })
 
 test('linked standalone occurrences show the recurring icon', async () => {

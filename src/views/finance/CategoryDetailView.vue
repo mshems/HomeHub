@@ -215,7 +215,7 @@ useSwipe(() => containerEl.value?.$el, {
                 {{ money(figure.amount) }}
               </span>
             </component>
-            <p class="text-muted-foreground font-serif text-sm">
+            <p class="text-muted-foreground font-sans text-sm">
               Averages cover the last {{ months }} months.
             </p>
           </CardContent>
@@ -224,7 +224,7 @@ useSwipe(() => containerEl.value?.$el, {
         <Card>
           <CardHeader class="pb-4">
             <CardTitle>Weekly {{ income ? 'income' : 'spending' }}</CardTitle>
-            <p class="text-muted-foreground font-serif text-sm">Last {{ WEEKS }} weeks</p>
+            <p class="text-muted-foreground font-sans text-sm">Last {{ WEEKS }} weeks</p>
           </CardHeader>
           <CardContent>
             <WeeklySpendingChart

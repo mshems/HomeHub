@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { useConfirmRecurringOccurrence } from '@/composables/recurrences'
 import { formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
@@ -64,7 +64,7 @@ const onConfirm = async (id: string) => {
           :to="{ name: 'transaction-detail', params: { id: transaction.id } }"
           class="hover:bg-foreground/5 focus-visible:ring-ring flex min-w-0 grow items-center gap-3 rounded-md py-1.5 focus-visible:ring-2 focus-visible:outline-hidden"
         >
-          <CategoryIcon :category="transaction.category" class="size-5 shrink-0" />
+          <CategoryTile :category="transaction.category" />
           <span class="min-w-0 grow">
             <span class="block truncate text-sm font-medium">{{ transaction.name }}</span>
             <span class="text-muted-foreground block text-xs">

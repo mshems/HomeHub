@@ -196,7 +196,7 @@ const onDelete = async () => {
             <StickyNote :size="20" />
             Notes
           </div>
-          <div class="text-muted-foreground ml-8 font-serif text-base">
+          <div class="text-muted-foreground ml-8 font-sans text-base">
             {{ tx.notes }}
           </div>
         </div>

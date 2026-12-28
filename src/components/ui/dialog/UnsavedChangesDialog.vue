@@ -18,7 +18,7 @@ const emit = defineEmits<{ answer: [leave: boolean] }>()
     <DialogContent class="max-w-[300px] rounded-md border-none sm:max-w-[425px]">
       <DialogHeader>
         <DialogTitle class="pb-3 tracking-wide">Discard changes?</DialogTitle>
-        <DialogDescription class="font-serif">
+        <DialogDescription class="font-sans">
           Your unsaved changes will be lost if you leave this page.
         </DialogDescription>
       </DialogHeader>

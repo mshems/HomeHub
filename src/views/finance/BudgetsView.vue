@@ -14,7 +14,7 @@ import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
@@ -136,7 +136,7 @@ useSwipe(() => containerEl.value?.$el, {
           <CardContent class="flex flex-col gap-2 p-2 pt-0">
             <p
               v-if="overAllocated >= 0.005"
-              class="text-negative-typography px-3 font-serif text-sm"
+              class="text-negative-typography px-3 font-sans text-sm"
             >
               Category budgets are {{ formatBalance(overAllocated, true, 0) }} over the
               {{ formatBalance(monthlyBudget, true, 0) }} spending budget.
@@ -161,7 +161,7 @@ useSwipe(() => containerEl.value?.$el, {
                     :average="item.average"
                   >
                     <template #icon>
-                      <CategoryIcon :category="item.id" class="size-6 shrink-0 sm:size-7" />
+                      <CategoryTile :category="item.id" class="size-8 sm:size-10" />
                     </template>
                     <template #chart>
                       <SparklineChart

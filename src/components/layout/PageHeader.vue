@@ -14,7 +14,7 @@ defineProps<{ title: string; shortTitle?: string; subtitle?: string }>()
         <template v-else>{{ title }}</template>
         <slot name="after-title" />
       </h1>
-      <p v-if="subtitle" class="font-title text-muted-foreground text-lg font-semibold">
+      <p v-if="subtitle" class="text-muted-foreground font-sans">
         {{ subtitle }}
       </p>
     </div>

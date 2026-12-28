@@ -8,6 +8,7 @@ import { useRouter } from 'vue-router'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PeriodNav from '@/components/layout/PeriodNav.vue'
+import { Card, CardContent } from '@/components/ui/card'
 import { useSwipeNavigation } from '@/composables/swipeNavigation'
 
 const router = useRouter()
@@ -62,10 +63,14 @@ useSwipe(() => containerEl.value?.$el, {
         @change="(date) => router.replace({ query: { d: date.toISODate() } })"
       />
     </PageHeader>
-    <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <template v-for="day in dates" :key="day">
-        <MealPrepDay v-if="day" :day="day" />
-      </template>
+    <div ref="contentEl" class="overflow-hidden">
+      <Card>
+        <CardContent class="divide-border divide-y px-3 py-1 sm:px-4">
+          <template v-for="day in dates" :key="day">
+            <MealPrepDay v-if="day" :day="day" />
+          </template>
+        </CardContent>
+      </Card>
     </div>
   </PageContainer>
 </template>

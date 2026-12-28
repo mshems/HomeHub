@@ -167,7 +167,8 @@ When adding pages:
 - Give the route `meta.section` (which navigation item is current) and `meta.title`, plus
   `meta.form` for editors.
 - Build the page from `src/components/layout`: `PageContainer`, `PageHeader`, `PeriodNav`,
-  `StatusMessage` (loading, empty, and error states), and `AddButton` (the create action).
+  `StatusMessage` (loading, empty, and error states), and `AddButton` (the create action; `quiet`
+  inside widgets).
 - Navigate with `RouterLink`, not click handlers. To leave a form or a deleted record use
   `useNavigation().exit`; use `useHistoryState` to keep view state across Back, and
   `useUnsavedChanges` to protect unsaved edits (all in `src/composables/navigation.ts`).

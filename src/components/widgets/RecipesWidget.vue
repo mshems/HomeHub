@@ -34,7 +34,7 @@ const featuredRecipe = computed(() => {
 <template>
   <WidgetCard title="Recipes" :to="{ name: 'recipes-list' }">
     <template #action>
-      <AddButton label="Add recipe" :to="{ name: 'recipe-edit' }" />
+      <AddButton quiet label="Add recipe" :to="{ name: 'recipe-edit' }" />
     </template>
     <template v-if="featuredRecipe">
       <h3 class="font-title font-medium">Recipe of the Day</h3>
