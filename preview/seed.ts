@@ -90,19 +90,26 @@ export const createSeed = (now = DateTime.now()) => {
     timestamp: now.startOf('month').minus({ months: 5 }).set({ day, hour: 9 }).toSeconds()
   })
 
+  const item = (text: string) => `<li><p>${text}</p></li>`
   const recipe = (
     title: string,
     daysAgo: number,
     tags: string[],
     ingredients: [string, string, string][],
     steps: string[],
-    extra: { image?: string; favorite?: boolean; notes?: string; link?: string } = {}
+    extra: { image?: string; favorite?: boolean; notes?: string; link?: string } = {},
+    headings = true
   ) => ({
     title,
     tags,
     favorite: false,
-    ingredients: ingredients.map(([quantity, unit, name]) => ({ quantity, unit, name })),
-    body: `<ol>${steps.map((step) => `<li><p>${step}</p></li>`).join('')}</ol>`,
+    // Ingredients and steps are both written in the body, with or without headings.
+    body: [
+      headings ? '<h2>Ingredients</h2>' : '',
+      `<ul>${ingredients.map((parts) => item(parts.filter(Boolean).join(' '))).join('')}</ul>`,
+      headings ? '<h2>Steps</h2>' : '',
+      `<ol>${steps.map(item).join('')}</ol>`
+    ].join(''),
     created: now.minus({ days: daysAgo + 30 }).toSeconds(),
     lastUpdated: now.minus({ days: daysAgo }).toSeconds(),
     ...extra
@@ -120,7 +127,11 @@ export const createSeed = (now = DateTime.now()) => {
         ['1/2', 'cup', 'salsa']
       ],
       ['Warm the beans with cumin.', 'Toast the tortillas.', 'Assemble and serve.'],
-      { image: illustration('🌮', '#fde68a'), favorite: true, notes: 'Double the salsa.' }
+      {
+        image: illustration('🌮', '#fde68a'),
+        favorite: true,
+        notes: 'Double the salsa.\nLeftover beans keep three days.'
+      }
     ),
     soup: recipe(
       'Tomato Soup',
@@ -145,7 +156,8 @@ export const createSeed = (now = DateTime.now()) => {
         ['1', 'tbsp', 'chia seed']
       ],
       ['Stir everything together.', 'Refrigerate overnight.'],
-      { link: 'https://example.com/overnight-oats' }
+      { link: 'https://example.com/overnight-oats' },
+      false
     )
   }
 

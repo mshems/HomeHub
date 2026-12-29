@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { DateTime } from 'luxon'
+import { ref } from 'vue'
+
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import RecipeDetails from '@/components/recipes/RecipeDetails.vue'
@@ -7,19 +10,44 @@ import { Button } from '@/components/ui/button'
 import { useAddMeal } from '@/composables/mealprep'
 import { useNavigation } from '@/composables/navigation'
 import { getRecipe, useRecipes } from '@/composables/recipes'
-import type { IRecipe } from '@/lib/models'
+import { useRtdb } from '@/composables/rtdb'
+import type { IMeal, IRecipe } from '@/lib/models'
 
 const props = defineProps<{ id: string }>()
 const recipe = getRecipe(props.id)
 const { pending } = recipe
 
 const { remove } = useRecipes()
+const { remove: removeMeal } = useRtdb()
 const { exit } = useNavigation()
 const onDelete = () => {
   remove(props.id).then(() => exit('/recipes', { consume: true }))
 }
 
-const onCook = useAddMeal()
+const addMeal = useAddMeal()
+const planned = ref<{ message: string; undo: () => void }>()
+const planError = ref('')
+const onPlan = async (meal: IMeal, timestamp: number) => {
+  planned.value = undefined
+  planError.value = ''
+  try {
+    const added = await addMeal(meal, timestamp)
+    const day = DateTime.fromSeconds(timestamp).toFormat('cccc, MMM d')
+    planned.value = {
+      message: `Added to ${day}`,
+      undo: async () => {
+        try {
+          await removeMeal(added)
+          planned.value = undefined
+        } catch {
+          planError.value = 'Unable to undo. Remove it from the meal plan instead.'
+        }
+      }
+    }
+  } catch (reason) {
+    planError.value = reason instanceof Error ? reason.message : 'Unable to add to the meal plan'
+  }
+}
 </script>
 
 <template>
@@ -34,6 +62,14 @@ const onCook = useAddMeal()
         </Button>
       </template>
     </StatusMessage>
-    <RecipeDetails v-else @delete="onDelete" @cook="onCook" :recipe="recipe as IRecipe" />
+    <RecipeDetails
+      v-else
+      :recipe="recipe as IRecipe"
+      :planned="planned?.message"
+      :plan-error="planError"
+      @delete="onDelete"
+      @plan="onPlan"
+      @undo-plan="planned?.undo()"
+    />
   </PageContainer>
 </template>

@@ -42,6 +42,12 @@ export const theme = {
         typography: 'hsl(var(--secondary-typography))',
         focus: 'hsl(var(--secondary-focus))'
       },
+      highlight: {
+        DEFAULT: 'hsl(var(--highlight))',
+        foreground: 'hsl(var(--highlight-foreground))',
+        typography: 'hsl(var(--highlight-typography))',
+        focus: 'hsl(var(--highlight-focus))'
+      },
       destructive: {
         DEFAULT: 'hsl(var(--destructive))',
         foreground: 'hsl(var(--destructive-foreground))',

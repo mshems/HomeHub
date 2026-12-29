@@ -3,10 +3,10 @@ import { Soup } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import Badge from '@/components/ui/badge/Badge.vue'
-import { Card, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
+import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { type IRecipe } from '@/lib/models'
 
-const props = defineProps<{ recipe: IRecipe; maxTags?: number }>()
+const props = defineProps<{ recipe: IRecipe; maxTags?: number; match?: string }>()
 
 const maxVisible = computed(() => props.maxTags ?? 3)
 const visibleTags = computed(() => props.recipe.tags?.slice(0, maxVisible.value) ?? [])
@@ -18,15 +18,16 @@ const remainingCount = computed(() =>
 <template>
   <Card class="group flex h-full flex-col">
     <template v-if="recipe.image">
-      <img :src="recipe.image" class="h-48 w-full rounded-t-md object-cover" />
+      <img :src="recipe.image" alt="" class="h-48 w-full rounded-t-md object-cover" />
     </template>
     <template v-else>
-      <div class="bg-secondary h-48 rounded-t-md">
-        <Soup class="text-muted-foreground h-full w-full p-8" />
+      <div class="bg-accent/40 flex h-48 items-center justify-center rounded-t-md">
+        <Soup class="text-accent-foreground/60 size-12" />
       </div>
     </template>
     <CardHeader>
       <CardTitle>{{ recipe.title }}</CardTitle>
+      <CardDescription v-if="match" class="line-clamp-2">“{{ match }}”</CardDescription>
     </CardHeader>
     <CardFooter class="mt-auto w-full">
       <div class="flex w-full flex-wrap gap-2">

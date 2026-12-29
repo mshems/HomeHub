@@ -40,6 +40,10 @@ watch(
 .content {
   font-family: 'Inter', sans-serif;
 
+  > :first-child {
+    margin-top: 0;
+  }
+
   p {
     line-height: 1.75rem;
   }
@@ -53,6 +57,7 @@ watch(
   }
   h2 {
     font-size: 1.25rem;
+    font-weight: 600;
     margin-top: 1rem;
     margin-bottom: 0.5rem;
   }

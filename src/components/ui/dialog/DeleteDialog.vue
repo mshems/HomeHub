@@ -14,25 +14,22 @@ import {
 } from '@/components/ui/dialog'
 
 const emit = defineEmits(['delete'])
-defineProps({
-  title: {
-    type: String,
-    required: true
-  },
-  message: {
-    type: String,
-    required: true
-  },
-  action: {
-    type: String,
-    default: 'Delete'
-  }
-})
+const open = defineModel<boolean>('open')
+withDefaults(
+  defineProps<{
+    title: string
+    message: string
+    action?: string
+    /** Set when something other than a button here opens it, through `v-model:open`. */
+    hideTrigger?: boolean
+  }>(),
+  { action: 'Delete' }
+)
 </script>
 
 <template>
-  <Dialog>
-    <DialogTrigger as-child>
+  <Dialog v-model:open="open">
+    <DialogTrigger v-if="!hideTrigger" as-child>
       <slot>
         <Button size="icon" variant="ghostdestructive">
           <Trash2 :size="24" />
@@ -42,7 +39,7 @@ defineProps({
     <DialogContent class="max-w-[300px] rounded-md border-none sm:max-w-[425px]">
       <DialogHeader>
         <DialogTitle class="flex flex-row items-center pb-3 tracking-wide">
-          <Trash2 :size="24" class="mr-3 text-destructive" />
+          <Trash2 :size="24" class="text-destructive mr-3" />
           <div>
             {{ title }}
           </div>

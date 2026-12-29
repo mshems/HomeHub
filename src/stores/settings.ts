@@ -21,7 +21,7 @@ const STORAGE_KEY = 'homehub-settings'
 const defaultSettings: SettingsState = {
   recipeSort: {
     sortType: 'lastUpdated',
-    sortDirection: 'desc'
+    sortDirection: 'asc'
   },
   metrics: {
     windowSize: 18

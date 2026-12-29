@@ -1,4 +1,5 @@
 import { useCollection } from './collections'
+import { useRtdb } from './rtdb'
 import { ref as dbRef } from 'firebase/database'
 import { useDatabase, useDatabaseList, useDatabaseObject } from 'vuefire'
 
@@ -16,4 +17,10 @@ export const getRecipe = (id: string) => {
   return recipe
 }
 
-export const useRecipes = () => useCollection<IRecipe>('data/recipes')
+export const useRecipes = () => {
+  const { write } = useRtdb()
+  return {
+    ...useCollection<IRecipe>('data/recipes'),
+    setFavorite: (id: string, favorite: boolean) => write(`data/recipes/${id}/favorite`, favorite)
+  }
+}
