@@ -5,11 +5,9 @@ import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
-import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
-import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
-import MonthPageTabs from '@/components/finance/MonthPageTabs.vue'
+import MonthPageHeader from '@/components/finance/MonthPageHeader.vue'
 import MonthlySpendingBar from '@/components/finance/charts/MonthlySpendingBar.vue'
 import FilterStatusRow from '@/components/finance/filters/FilterStatusRow.vue'
 import TransactionFilters from '@/components/finance/filters/TransactionFilters.vue'
@@ -76,12 +74,8 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
 
 <template>
   <PageContainer ref="containerEl">
-    <FinanceHeader title="Transactions">
-      <AddTransactionButton />
-    </FinanceHeader>
-
+    <MonthPageHeader :date="date" />
     <MonthHeader :date="date" @onChange="show" />
-    <MonthPageTabs :date="date" />
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <div class="flex flex-wrap gap-3">

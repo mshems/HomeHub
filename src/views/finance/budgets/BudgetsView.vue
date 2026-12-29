@@ -3,10 +3,8 @@ import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
-import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
-import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
-import MonthPageTabs from '@/components/finance/MonthPageTabs.vue'
+import MonthPageHeader from '@/components/finance/MonthPageHeader.vue'
 import BudgetProgress from '@/components/finance/budgets/BudgetProgress.vue'
 import MonthBars from '@/components/finance/charts/MonthBars.vue'
 import MonthlySpendingBar from '@/components/finance/charts/MonthlySpendingBar.vue'
@@ -127,11 +125,8 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
 
 <template>
   <PageContainer ref="containerEl">
-    <FinanceHeader title="Budget">
-      <AddTransactionButton />
-    </FinanceHeader>
+    <MonthPageHeader :date="date" />
     <MonthHeader :date="date" @onChange="show" />
-    <MonthPageTabs :date="date" />
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <MonthlySpendingBar
         :transactions="monthTx"

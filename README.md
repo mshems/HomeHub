@@ -193,7 +193,7 @@ Finance opens on the Overview at `/finance`, which always reflects today rather 
 
 Every page under the Overview has a **‹ Finance** link:
 
-- **Transactions** and **Budget** show one month and link to each other from their chart headers,
+- **Transactions** and **Budget** show one month and switch to each other from their page titles,
   keeping the month. Budget has the same chart as the Overview. It lists every category with a
   budget, with its last 6 to 18 months depending on the screen width, then Other. As on the
   Overview, Other includes the categories without a budget of their own, which are listed after it.
