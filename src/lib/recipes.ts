@@ -8,8 +8,10 @@ import type { IRecipe } from './models'
 export interface RecipeLine {
   kind: 'heading' | 'item' | 'text'
   text: string
-  /** Whether this belongs to the instructions rather than the ingredients. */
+  /** Whether this is an item of a numbered list. */
   step: boolean
+  /** A step's place in its own list. */
+  number?: number
 }
 
 const INGREDIENTS = /^ingredients?\b.{0,20}$/i
@@ -33,6 +35,7 @@ interface Block {
   kind: RecipeLine['kind']
   text: string
   ordered: boolean
+  number?: number
   /** Whether the block sits directly in the body, rather than in a list or quote. */
   topLevel: boolean
   start: number
@@ -40,7 +43,8 @@ interface Block {
 
 const parseBlocks = (body: string): Block[] => {
   const blocks: Block[] = []
-  const open: { tag: string; start: number }[] = []
+  // `next` is the number the next item of a list takes.
+  const open: { tag: string; start: number; next: number }[] = []
   let buffer = ''
   let start = 0
   let newItem = false
@@ -58,10 +62,13 @@ const parseBlocks = (body: string): Block[] => {
       return
     }
     newItem = false
+    const list = lists[lists.length - 1]
+    const ordered = list?.tag === 'ol'
     blocks.push({
       kind: heading ? 'heading' : lists.length ? 'item' : 'text',
       text,
-      ordered: lists[lists.length - 1]?.tag === 'ol',
+      ordered,
+      number: ordered && !heading ? list.next++ : undefined,
       topLevel: open.length <= 1,
       start: open[0]?.start ?? start
     })
@@ -87,7 +94,7 @@ const parseBlocks = (body: string): Block[] => {
       if (index >= 0) open.length = index
       if (tag === 'li') newItem = false
     } else {
-      open.push({ tag, start: match.index! })
+      open.push({ tag, start: match.index!, next: Number(/\sstart="(\d+)"/.exec(token)?.[1] ?? 1) })
       if (tag === 'li') newItem = true
     }
   }
@@ -98,25 +105,14 @@ const parseBlocks = (body: string): Block[] => {
 const isTitle = (block: Block, pattern: RegExp) =>
   block.kind !== 'item' && block.topLevel && pattern.test(block.text)
 
-/** The body as plain lines to check off, with headings kept as labels. */
-export const getRecipeLines = (body = ''): RecipeLine[] => {
-  const blocks = parseBlocks(body)
-  const titled = blocks.some((block) => isTitle(block, STEPS))
-  let inSteps = false
-  return blocks.map((block) => {
-    const stepsTitle = isTitle(block, STEPS)
-    const ingredientsTitle = isTitle(block, INGREDIENTS)
-    if (stepsTitle) inSteps = true
-    if (ingredientsTitle) inSteps = false
-    const kind = stepsTitle || ingredientsTitle ? 'heading' : block.kind
-    return {
-      kind,
-      text: block.text,
-      // Without a title to go by, numbered lists are taken to be the steps.
-      step: kind !== 'heading' && (titled ? inSteps : block.ordered)
-    }
+/** The body as plain lines, where numbered list items are the steps. */
+export const getRecipeLines = (body = ''): RecipeLine[] =>
+  parseBlocks(body).map((block) => {
+    const title = isTitle(block, STEPS) || isTitle(block, INGREDIENTS)
+    const kind = title ? 'heading' : block.kind
+    const step = kind === 'item' && block.ordered
+    return { kind, text: block.text, step, number: step ? block.number : undefined }
   })
-}
 
 /**
  * Splits the body around its ingredients so they can sit beside the steps. Returns undefined

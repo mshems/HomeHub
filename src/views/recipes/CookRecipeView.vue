@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useWakeLock } from '@vueuse/core'
-import { Check, Sun, X } from 'lucide-vue-next'
+import { Check, RotateCcw, Sun, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import StatusMessage from '@/components/layout/StatusMessage.vue'
@@ -32,14 +32,6 @@ const lines = computed(() => {
     current: index === current
   }))
 })
-const steps = computed(() => lines.value.filter(({ step }) => step))
-const current = computed(() => steps.value.findIndex((line) => line.current))
-
-const onNext = () => {
-  if (current.value < 0) checked.value = []
-  else toggle(steps.value[current.value].index)
-}
-
 // Not every browser allows this, and it can be refused, such as on low battery.
 const { isActive: awake, request, release } = useWakeLock()
 onMounted(() => request('screen').catch(() => {}))
@@ -74,10 +66,13 @@ onBeforeUnmount(() => release().catch(() => {}))
         <template v-for="line in lines" :key="line.index">
           <h2
             v-if="line.kind === 'heading'"
-            class="font-title text-muted-foreground px-2 pt-5 pb-1 font-semibold"
+            class="font-title px-2 pt-8 pb-2 text-2xl font-bold break-words first:pt-3"
           >
             {{ line.text }}
           </h2>
+          <p v-else-if="line.kind === 'text'" class="px-2 py-2.5 text-lg break-words">
+            {{ line.text }}
+          </p>
           <button
             v-else
             type="button"
@@ -91,7 +86,7 @@ onBeforeUnmount(() => release().catch(() => {}))
             @click="toggle(line.index)"
           >
             <span
-              class="mt-0.5 flex size-6 shrink-0 items-center justify-center border-2"
+              class="mt-0.5 flex size-6 shrink-0 items-center justify-center border-2 text-sm font-semibold"
               :class="[
                 line.step ? 'rounded-full' : 'rounded-md',
                 line.done
@@ -100,15 +95,18 @@ onBeforeUnmount(() => release().catch(() => {}))
               ]"
             >
               <Check v-if="line.done" :size="16" :stroke-width="3" />
+              <template v-else-if="line.step">{{ line.number }}</template>
             </span>
             <span class="min-w-0 break-words">{{ line.text }}</span>
           </button>
         </template>
-      </div>
-
-      <div v-if="steps.length" class="bg-card sticky bottom-0 px-4 pt-3 pb-5 sm:px-8">
-        <Button variant="accent" class="h-14 w-full text-lg" @click="onNext">
-          {{ current < 0 ? 'All done. Start over' : `Done with step ${current + 1}` }}
+        <Button
+          variant="secondary"
+          class="mt-8 h-12 w-full text-base"
+          :disabled="!checked.length"
+          @click="checked = []"
+        >
+          <RotateCcw :size="18" class="mr-2" /> Reset
         </Button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search, Star } from 'lucide-vue-next'
+import { Search, Star, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 
 import AddButton from '@/components/layout/AddButton.vue'
@@ -116,7 +116,10 @@ const sortedRecipes = computed(() => {
       <AddButton v-if="authorized" label="Add recipe" :to="{ name: 'recipe-edit' }" />
     </PageHeader>
     <div class="flex gap-2">
-      <div class="flex-1">
+      <!-- Has a clear button of its own, so the one some browsers add is hidden. -->
+      <div
+        class="relative flex-1 [&_input]:pr-12 [&_input::-webkit-search-cancel-button]:appearance-none"
+      >
         <InputWithIcon
           v-model="searchTerm"
           type="search"
@@ -126,6 +129,16 @@ const sortedRecipes = computed(() => {
         >
           <Search class="text-muted-foreground" :size="16" />
         </InputWithIcon>
+        <Button
+          v-if="searchTerm"
+          variant="ghost"
+          size="iconsm"
+          class="text-muted-foreground absolute top-1/2 right-1 -translate-y-1/2"
+          aria-label="Clear search"
+          @click="searchTerm = ''"
+        >
+          <X :size="16" />
+        </Button>
       </div>
 
       <SortButton

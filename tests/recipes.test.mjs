@@ -38,17 +38,31 @@ test('a body becomes lines, with its steps marked', () => {
   assert.deepEqual(outline('<p></p>'), [])
 })
 
-test('without titles, numbered lists are the steps', () => {
+test('only numbered lists are steps, whatever the titles say', () => {
   assert.deepEqual(outline('<ul><li><p>Oats</p></li></ul><ol><li><p>Stir</p></li></ol>'), [
     'item: Oats',
     'item*: Stir'
   ])
+  assert.deepEqual(outline('<p>Directions</p><ul><li><p>Chill</p></li></ul>'), [
+    'heading: Directions',
+    'item: Chill'
+  ])
 })
 
-test('titles may be plain or bold paragraphs, and steps may be paragraphs', () => {
+test('each numbered list counts from its own start', () => {
+  const body =
+    '<ol><li><p>A</p><ol><li><p>B</p></li></ol></li><li><p>C</p></li></ol>' +
+    '<ol><li><p>D</p></li></ol><ol start="4"><li><p>E</p></li></ol>'
+  assert.deepEqual(
+    getRecipeLines(body).map(({ number }) => number),
+    [1, 1, 2, 1, 4]
+  )
+})
+
+test('titles may be plain or bold paragraphs, and other paragraphs stay text', () => {
   assert.deepEqual(
     outline('<p><strong>Ingredients:</strong></p><p>Oats<br>Milk</p><p>Method</p><p>Stir.</p>'),
-    ['heading: Ingredients:', 'text: Oats', 'text: Milk', 'heading: Method', 'text*: Stir.']
+    ['heading: Ingredients:', 'text: Oats', 'text: Milk', 'heading: Method', 'text: Stir.']
   )
 })
 

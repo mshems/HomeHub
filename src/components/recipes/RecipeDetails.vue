@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import MealPrepDialog from '../mealprep/MealPrepDialog.vue'
 import FavoriteButton from './FavoriteButton.vue'
+import RecipeNotes from './RecipeNotes.vue'
 import RecipeTextEditor from './editor/RecipeTextEditor.vue'
+import { useTimeAgo } from '@vueuse/core'
 import {
   Calendar,
   CalendarPlus,
@@ -41,6 +43,7 @@ const emit = defineEmits(['plan', 'undoPlan', 'delete'])
 const sections = computed(() => splitRecipeBody(props.recipe.body))
 const hasBody = computed(() => getRecipeLines(props.recipe.body).length > 0)
 const now = DateTime.now().toSeconds()
+const updatedAgo = useTimeAgo(() => props.recipe.lastUpdated * 1000)
 
 // Tags editing state
 const isEditingTags = ref(false)
@@ -232,14 +235,19 @@ const saveTags = async () => {
         <RecipeTextEditor :model-value="sections.steps" readonly />
       </Card>
     </div>
+    <Card class="p-2 sm:p-3">
+      <RecipeNotes :recipe="recipe" />
+      <p class="text-muted-foreground pt-2 text-center text-sm sm:pt-3">
+        Last updated {{ updatedAgo }}
+      </p>
+    </Card>
   </template>
-  <Card v-else-if="hasBody" class="p-2 sm:p-3">
-    <RecipeTextEditor :model-value="recipe.body" readonly />
-  </Card>
-
-  <Card v-if="recipe.notes" class="p-6">
-    <h2 class="font-title pb-1 font-semibold">Notes</h2>
-    <p class="text-muted-foreground font-serif text-sm whitespace-pre-line">{{ recipe.notes }}</p>
+  <Card v-else class="p-2 sm:p-3">
+    <RecipeTextEditor v-if="hasBody" :model-value="recipe.body" readonly />
+    <RecipeNotes :recipe="recipe" />
+    <p class="text-muted-foreground pt-2 text-center text-sm sm:pt-3">
+      Last updated {{ updatedAgo }}
+    </p>
   </Card>
 
   <DeleteDialog
