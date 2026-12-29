@@ -12,16 +12,11 @@ import PageContainer from '@/components/layout/PageContainer.vue'
 import { useCategoriesList } from '@/composables/categories'
 import { useHistoryState } from '@/composables/navigation'
 import { useTransactionsInWindow } from '@/composables/transactions'
-import { useSettingsStore } from '@/stores/settings'
+import { monthRanges, useSettingsStore } from '@/stores/settings'
 
 const settings = useSettingsStore()
-// The Budget and category pages use this range too.
+// The Budget page uses this range too.
 const months = computed(() => settings.metrics.windowSize)
-const ranges = [6, 12, 18, 24, 36].map((value) => ({
-  value,
-  label: `${value}`,
-  ariaLabel: `${value} months`
-}))
 
 // Trends always run up to the current month.
 const now = DateTime.now()
@@ -49,7 +44,7 @@ const focused = computed(() =>
 
     <SegmentedControl
       :model-value="months"
-      :options="ranges"
+      :options="monthRanges"
       label="Months to show"
       class="self-start"
       @update:model-value="settings.setMetricsWindow"

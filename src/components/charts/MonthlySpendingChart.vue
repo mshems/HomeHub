@@ -16,7 +16,10 @@ ChartJS.register(CategoryScale, LinearScale, BarElement)
 const props = defineProps<{
   months: { start: DateTime; total: number }[]
   amountClass?: string
+  /** Whether clicking a month, or its name, emits `select`. */
+  selectable?: boolean
 }>()
+const emit = defineEmits<{ select: [month: DateTime] }>()
 
 const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
 const { resolvedColor, mutedColor, gridColor } = useThemeColors(wrapper)
@@ -46,6 +49,14 @@ const activeColumn: Plugin<'bar'> = {
   id: 'activeColumn',
   afterEvent(chart, { event, inChartArea }) {
     if (event.type === 'mouseout') return hideTooltip()
+    if (props.selectable) {
+      const { left, right, top } = chart.chartArea
+      const x = event.x ?? -1
+      const inMonth = x >= left && x <= right && (event.y ?? -1) >= top
+      chart.canvas.style.cursor = inMonth ? 'pointer' : ''
+      const month = inMonth && props.months[chart.scales.x.getValueForPixel(x) ?? -1]
+      if (month && event.type === 'click') return emit('select', month.start)
+    }
     const [element] = chart.getActiveElements()
     if (!inChartArea || !element) return
     const x = chart.scales.x.getPixelForValue(element.index)

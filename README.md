@@ -165,9 +165,11 @@ Finance opens on the Overview at `/finance`, which always reflects today rather 
 - **To confirm:** recurring occurrences from the last 30 days, each confirmable in one tap.
 - **This month:** what is left of the budget, and a chart of spending against the expected pace.
   Recurring bills are expected on their due dates and the rest of the budget is spread evenly. The
-  three category budgets closest to (or over) their limits are listed below it.
-- **Year to date:** income, spending, and savings, with a bar pair per month that opens that month's
-  transactions. It runs to the end of the current month, including anything scheduled.
+  three category budgets closest to (or over) their limits are listed below it, then Other.
+  **Show more** lists the rest.
+- **Trends:** total spending in each of the last 12 months, including the current one so far, each
+  opening its transactions, and this year's income, spending and savings up to the end of the
+  current month, including anything scheduled.
 - **Recurring:** the average monthly commitment and the next bill.
 
 Every page under the Overview has a **‹ Finance** link:

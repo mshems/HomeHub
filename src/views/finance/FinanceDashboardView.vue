@@ -7,7 +7,7 @@ import BudgetsCard from '@/components/finance/BudgetsCard.vue'
 import LatestCard from '@/components/finance/LatestCard.vue'
 import MonthSpendingCard from '@/components/finance/MonthSpendingCard.vue'
 import RecurringCard from '@/components/finance/RecurringCard.vue'
-import YearCashFlowCard from '@/components/finance/YearCashFlowCard.vue'
+import TrendsCard from '@/components/finance/TrendsCard.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
@@ -18,14 +18,16 @@ import { getBudgetSummary } from '@/lib/budgets'
 // The Overview is always about today. Other months belong to the pages under it.
 const now = DateTime.now()
 
-// One window covers this year and, early in January, what is still to be confirmed.
+// Months in the trends chart, ending with this one. A year of them also covers this year so far.
+const TREND_MONTHS = 12
 const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
-  DateTime.min(now.startOf('year'), now.minus({ months: 1 })),
+  now.startOf('month').minus({ months: TREND_MONTHS - 1 }),
   now.endOf('month')
 )
 
 const { budgets, total: monthlyBudget, pending: budgetsPending } = useCategoryBudgets()
 const categories = useCategoriesList()
+const { pending: categoriesPending } = categories
 const pending = computed(() => transactionsPending.value || budgetsPending.value)
 
 const summary = computed(() => {
@@ -56,9 +58,13 @@ const summary = computed(() => {
     />
     <BudgetsCard v-bind="summary" :month="now" :loading="pending" />
     <LatestCard :transactions="transactions" :loading="pending" />
-    <div class="grid gap-4 sm:grid-cols-2">
-      <YearCashFlowCard :transactions="transactions" :today="now" :loading="pending" />
-      <RecurringCard />
-    </div>
+    <TrendsCard
+      :transactions="transactions"
+      :categories="categories"
+      :months="TREND_MONTHS"
+      :today="now"
+      :loading="pending || categoriesPending"
+    />
+    <RecurringCard />
   </PageContainer>
 </template>

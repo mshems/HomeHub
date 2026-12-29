@@ -12,6 +12,7 @@ import DetailAmount from '@/components/finance/DetailAmount.vue'
 import DetailRow from '@/components/finance/DetailRow.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import TransactionList from '@/components/finance/tx/TransactionList.vue'
+import SegmentedControl from '@/components/form/SegmentedControl.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
@@ -29,15 +30,15 @@ import { formatBalance, getTransactionAmount } from '@/lib/balance'
 import { getAllocatedBudget, getCategoryStats, OTHER_BUDGET_ID } from '@/lib/budgets'
 import { categoryColors } from '@/lib/icons'
 import { balanceTextVariants } from '@/lib/variants'
-import { useSettingsStore } from '@/stores/settings'
+import { monthRanges, useSettingsStore } from '@/stores/settings'
 
 const props = defineProps<{ id: string; m: number; y: number }>()
 
 const { date } = useDateProps(props)
 
 const settings = useSettingsStore()
-// The same range as the Budget and Trends pages.
-const months = computed(() => settings.metrics.windowSize)
+// Shared by every category, and separate from the range of the Budget and Trends pages.
+const months = computed(() => settings.category.windowSize)
 
 const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
   // From the very start, so that "Show more" reaches every recurring transaction too.
@@ -185,6 +186,32 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
               {{ stats.count }} {{ stats.count === 1 ? 'transaction' : 'transactions' }} in
               {{ date.monthLong }}
             </DetailRow>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader class="flex-row flex-wrap items-center justify-between gap-3 pb-4">
+            <CardTitle>Monthly {{ income ? 'income' : 'spending' }}</CardTitle>
+            <SegmentedControl
+              :model-value="months"
+              :options="monthRanges"
+              label="Months to show"
+              size="sm"
+              class="bg-muted"
+              @update:model-value="settings.setCategoryWindow"
+            >
+              <span class="text-muted-foreground px-2" aria-hidden="true">months</span>
+            </SegmentedControl>
+          </CardHeader>
+          <CardContent class="space-y-5 text-base">
+            <MonthlySpendingChart
+              :key="id"
+              :class="categoryColors[id]"
+              :months="monthlyTotals"
+              :amount-class="moneyClass(1)"
+              role="img"
+              :aria-label="`${name} in each of ${months} months`"
+            />
             <DetailRow
               v-for="figure in figures"
               :key="figure.label"
@@ -198,26 +225,6 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
                 </span>
               </template>
             </DetailRow>
-            <p class="text-muted-foreground font-serif text-sm">
-              Averages cover the last {{ months }} months.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader class="pb-4">
-            <CardTitle>Monthly {{ income ? 'income' : 'spending' }}</CardTitle>
-            <p class="text-muted-foreground font-serif text-sm">Last {{ months }} months</p>
-          </CardHeader>
-          <CardContent>
-            <MonthlySpendingChart
-              :key="id"
-              :class="categoryColors[id]"
-              :months="monthlyTotals"
-              :amount-class="moneyClass(1)"
-              role="img"
-              :aria-label="`${name} in each of ${months} months`"
-            />
           </CardContent>
         </Card>
 

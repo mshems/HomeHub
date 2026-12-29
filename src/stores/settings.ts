@@ -14,7 +14,15 @@ interface MetricsSettings {
 interface SettingsState {
   recipeSort: RecipeSortSettings
   metrics: MetricsSettings
+  category: MetricsSettings
 }
+
+/** The numbers of months a trend can cover. */
+export const monthRanges = [6, 12, 18, 24, 36].map((value) => ({
+  value,
+  label: `${value}`,
+  ariaLabel: `${value} months`
+}))
 
 const STORAGE_KEY = 'homehub-settings'
 
@@ -25,6 +33,9 @@ const defaultSettings: SettingsState = {
   },
   metrics: {
     windowSize: 18
+  },
+  category: {
+    windowSize: 12
   }
 }
 
@@ -74,6 +85,11 @@ export const useSettingsStore = defineStore('settings', {
 
     setMetricsWindow(size: number) {
       this.metrics.windowSize = size
+      saveToStorage(this.$state)
+    },
+
+    setCategoryWindow(size: number) {
+      this.category.windowSize = size
       saveToStorage(this.$state)
     }
   }

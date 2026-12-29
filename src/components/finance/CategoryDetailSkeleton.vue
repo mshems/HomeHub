@@ -26,20 +26,25 @@ import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
           </div>
           <Skeleton class="mt-2 ml-8 h-2 rounded-full" />
         </div>
-        <div v-for="row in 5" :key="row" class="flex items-center gap-3">
+        <div v-for="row in 2" :key="row" class="flex items-center gap-3">
           <Skeleton class="size-5 shrink-0" />
           <span class="grow"><SkeletonText class="w-40" /></span>
-          <SkeletonText v-if="row > 2" class="w-14" />
         </div>
-        <div class="font-serif text-sm"><SkeletonText class="w-56" /></div>
       </CardContent>
     </Card>
     <Card>
-      <CardHeader class="pb-4">
+      <CardHeader class="flex-row flex-wrap items-center justify-between gap-3 pb-4">
         <CardTitle><SkeletonText class="w-44" /></CardTitle>
-        <div class="font-serif text-sm"><SkeletonText class="w-28" /></div>
+        <Skeleton class="h-9 w-64" />
       </CardHeader>
-      <CardContent><Skeleton class="h-[200px]" /></CardContent>
+      <CardContent class="space-y-5 text-base">
+        <Skeleton class="h-[200px]" />
+        <div v-for="row in 3" :key="row" class="flex items-center gap-3">
+          <Skeleton class="size-5 shrink-0" />
+          <span class="grow"><SkeletonText class="w-40" /></span>
+          <SkeletonText class="w-14" />
+        </div>
+      </CardContent>
     </Card>
     <Card>
       <CardHeader class="pb-4">

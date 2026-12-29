@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { DateTime } from 'luxon'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import BudgetBar from '@/components/finance/BudgetBar.vue'
 import LoadingRegion from '@/components/layout/LoadingRegion.vue'
+import { Button } from '@/components/ui/button'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
+import { useHistoryState } from '@/composables/navigation'
 import { formatBalance } from '@/lib/balance'
 import { OTHER_BUDGET_ID } from '@/lib/budgets'
 import { getBudgetVariant } from '@/lib/monthlySpending'
@@ -40,14 +42,23 @@ const rows = computed(() => {
     ...own,
     {
       id: OTHER_BUDGET_ID,
-      label: 'Everything else',
+      label: 'Other',
       spent,
       budget,
-      to: { name: 'budgets', query: query.value }
+      to: { name: 'category-detail', params: { id: OTHER_BUDGET_ID }, query: query.value }
     }
   ]
 })
 const over = computed(() => rows.value.filter(({ spent, budget }) => spent > budget).length)
+
+const TOP = 3
+const expanded = ref(false)
+useHistoryState('budgetsExpanded', expanded)
+// "Other" is always listed, below the top categories.
+const collapsed = computed(() =>
+  rows.value.filter(({ id }, index) => index < TOP || id === OTHER_BUDGET_ID)
+)
+const shown = computed(() => (expanded.value ? rows.value : collapsed.value))
 
 const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
@@ -62,7 +73,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
       label="Loading budgets..."
       class="grid gap-x-8 gap-y-4 sm:grid-cols-2"
     >
-      <div v-for="row in 5" :key="row" class="py-1">
+      <div v-for="row in expanded ? 6 : TOP + 1" :key="row" class="py-1">
         <div class="mb-2 flex items-center gap-3">
           <Skeleton class="size-9 shrink-0 rounded-lg" />
           <span class="min-w-0 grow"><SkeletonText class="w-24" /></span>
@@ -75,7 +86,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
       </div>
     </LoadingRegion>
     <ul v-else class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-      <li v-for="row in rows" :key="row.id" class="min-w-0">
+      <li v-for="row in shown" :key="row.id" class="min-w-0">
         <RouterLink
           :to="row.to"
           class="hover:text-accent-typography focus-visible:ring-ring block rounded-md py-1 focus-visible:ring-2 focus-visible:outline-hidden"
@@ -101,5 +112,14 @@ const money = (amount: number) => formatBalance(amount, true, 0)
         </RouterLink>
       </li>
     </ul>
+    <Button
+      v-if="!loading && rows.length > collapsed.length"
+      variant="ghost"
+      class="w-full"
+      :aria-expanded="expanded"
+      @click="expanded = !expanded"
+    >
+      {{ expanded ? 'Show less' : 'Show more' }}
+    </Button>
   </WidgetCard>
 </template>

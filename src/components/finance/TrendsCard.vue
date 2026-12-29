@@ -1,19 +1,42 @@
 <script setup lang="ts">
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 
-import { SkeletonText } from '@/components/ui/skeleton'
+import MonthlySpendingChart from '@/components/charts/MonthlySpendingChart.vue'
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { formatBalance } from '@/lib/balance'
 import { getPeriodTotals } from '@/lib/financeSummary'
-import type { ITransaction } from '@/lib/models'
+import type { ICategory, ITransaction } from '@/lib/models'
+import { getSpendingTrend } from '@/lib/trends'
 import { balanceTextVariants } from '@/lib/variants'
 
 const props = withDefaults(
-  defineProps<{ transactions: ITransaction[]; today?: DateTime; loading?: boolean }>(),
+  defineProps<{
+    transactions: ITransaction[]
+    categories: ICategory[]
+    /** Months to show, ending with the current one. */
+    months: number
+    today?: DateTime
+    loading?: boolean
+  }>(),
   { today: () => DateTime.now() }
 )
 
+const router = useRouter()
+const openMonth = ({ month, year }: DateTime) =>
+  router.push({ name: 'transactions-list', query: { m: month, y: year } })
+
+const monthlyTotals = computed(() => {
+  const { months, totals } = getSpendingTrend(
+    props.transactions,
+    props.categories,
+    props.months - 1,
+    props.today
+  )
+  return months.map((start, index) => ({ start, total: totals[index] }))
+})
 const totals = computed(() =>
   getPeriodTotals(props.transactions, props.today.startOf('year'), props.today.endOf('month'))
 )
@@ -25,7 +48,18 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
 
 <template>
-  <WidgetCard :title="`${today.year} so far`" :to="{ name: 'transaction-metrics' }">
+  <WidgetCard title="Trends" :to="{ name: 'transaction-metrics' }">
+    <Skeleton v-if="loading" class="h-[200px]" />
+    <MonthlySpendingChart
+      v-else
+      class="text-chart-accent"
+      :months="monthlyTotals"
+      selectable
+      role="img"
+      :aria-label="`Spending in each of the last ${months} months`"
+      @select="openMonth"
+    />
+    <p class="text-sm font-semibold">Year to date</p>
     <dl :aria-busy="loading" class="flex flex-wrap justify-between gap-3">
       <div>
         <dt class="text-muted-foreground text-sm">Income</dt>
