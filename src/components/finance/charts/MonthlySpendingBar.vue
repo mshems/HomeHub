@@ -9,7 +9,7 @@ import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import { useFilters } from '@/composables/filters'
 import { useThemeColors } from '@/composables/themeColors'
 import { useFilteredTransactions } from '@/composables/transactions'
-import { formatBalance } from '@/lib/balance'
+import { formatBalance, formatShare } from '@/lib/balance'
 import { TRANSFER_CATEGORY_ID } from '@/lib/budgets'
 import type { ITransaction } from '@/lib/models'
 import { getBudgetVariant, getMonthlySpendingQuarters } from '@/lib/monthlySpending'
@@ -71,15 +71,31 @@ const quarterLines: Plugin<'bar'> = {
   }
 }
 
+const share = (amount: number) => formatShare(amount, props.budget)
+
 // In bar order, starting from the left.
 const segments = computed(() => [
-  { name: 'Recurring', amount: recurring.value, color: mutedColor.value },
+  {
+    name: 'Recurring',
+    amount: recurring.value,
+    color: mutedColor.value,
+    label: share(recurring.value),
+    labelColor: 'hsl(235 25% 12%)'
+  },
   ...quarters.value.map(({ label, amount }, index) => ({
     name: label,
     amount,
-    color: index % 2 === 0 ? negativeColor.value : negativeAlternateColor.value
+    color: index % 2 === 0 ? negativeColor.value : negativeAlternateColor.value,
+    label: share(amount),
+    labelColor: 'hsl(0 80% 10%)'
   })),
-  { name: 'Remaining', amount: remaining.value, color: positiveColor.value }
+  {
+    name: 'Remaining',
+    amount: remaining.value,
+    color: positiveColor.value,
+    label: share(remaining.value),
+    labelColor: 'hsl(120 100% 15%)'
+  }
 ])
 
 const getTooltip = (index: number) => {
@@ -92,7 +108,7 @@ const getTooltip = (index: number) => {
     active: segment.name,
     footer: isWeek
       ? { name: 'Total', value: money(other.value) }
-      : { name: 'Share of budget', value: `${Math.round((segment.amount / props.budget) * 100)}%` }
+      : { name: 'Share of budget', value: share(segment.amount) }
   }
 }
 

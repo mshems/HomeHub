@@ -37,3 +37,10 @@ export const formatBalance = (
     maximumFractionDigits: precision
   }).format(amt)
 }
+
+/** `amount` as a percentage of `total`, or nothing if there is no total. */
+export const formatShare = (amount: number, total: number) => {
+  if (!total) return ''
+  const percentage = (amount / total) * 100
+  return percentage > 0 && percentage < 1 ? '<1%' : `${Math.round(percentage)}%`
+}

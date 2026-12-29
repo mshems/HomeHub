@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Plugin } from 'chart.js'
 import { computed, toRef, useTemplateRef } from 'vue'
 
 import SegmentBar from '@/components/finance/charts/SegmentBar.vue'
@@ -7,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import { useThemeColors } from '@/composables/themeColors'
 import { useWNS } from '@/composables/wns'
-import { formatBalance } from '@/lib/balance'
+import { formatBalance, formatShare } from '@/lib/balance'
 import type { ICategory, ITransaction } from '@/lib/models'
 
 const props = defineProps<{
@@ -33,60 +32,37 @@ const saved = computed(() => Math.max(0, props.income - needs.value - wants.valu
 const axisMaximum = computed(() => Math.max(props.income, needs.value + wants.value))
 
 const money = (amount: number) => formatBalance(amount, true, 0)
-const share = (amount: number) => {
-  if (!props.income) return '—'
-  const percentage = (amount / props.income) * 100
-  return percentage > 0 && percentage < 1 ? '<1%' : `${Math.round(percentage)}%`
-}
+const share = (amount: number) => formatShare(amount, props.income) || '—'
 const incomeName = computed(() => (props.averaged ? 'Average income' : 'Income'))
 
 const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
 const { positiveColor, highlightColor, accentColor } = useThemeColors(wrapper)
 
-// In bar order, starting from the left.
+// In bar order, starting from the left. Labels are a dark shade of the segment's hue, as the fills
+// are light in both themes.
 const segments = computed(() => [
   {
     name: 'Needs',
     amount: needs.value,
+    label: formatShare(needs.value, props.income),
     color: highlightColor.value,
     labelColor: 'hsl(265 70% 20%)'
   },
   {
     name: 'Wants',
     amount: wants.value,
+    label: formatShare(wants.value, props.income),
     color: accentColor.value,
     labelColor: 'hsl(199 80% 20%)'
   },
   {
     name: props.finished ? 'Saved' : 'Not spent',
     amount: saved.value,
+    label: formatShare(saved.value, props.income),
     color: positiveColor.value,
     labelColor: 'hsl(120 100% 15%)'
   }
 ])
-
-// Writes each segment's share on it, if there is room with a little to spare on each side.
-const shareLabels: Plugin<'bar'> = {
-  id: 'shareLabels',
-  afterDatasetsDraw({ ctx, chartArea, scales }) {
-    if (!props.income) return
-    ctx.save()
-    ctx.font = `600 12px ${getComputedStyle(ctx.canvas).fontFamily}`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    let start = 0
-    for (const { amount, labelColor } of segments.value) {
-      const left = scales.x.getPixelForValue(start)
-      const right = scales.x.getPixelForValue((start += amount))
-      const label = share(amount)
-      if (right - left < ctx.measureText(label).width + 8) continue
-      // A dark shade of the segment's hue, as the fills are light in both themes.
-      ctx.fillStyle = labelColor
-      ctx.fillText(label, (left + right) / 2, (chartArea.top + chartArea.bottom) / 2)
-    }
-    ctx.restore()
-  }
-}
 </script>
 
 <template>
@@ -106,7 +82,6 @@ const shareLabels: Plugin<'bar'> = {
           v-slot="{ index }"
           :segments="segments"
           :maximum="axisMaximum"
-          :plugins="[shareLabels]"
           :subject="transactions"
         >
           <div class="grid grid-cols-[auto_auto_auto] gap-x-4">

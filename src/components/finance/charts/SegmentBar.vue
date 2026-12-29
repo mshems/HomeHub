@@ -13,7 +13,14 @@ ChartJS.register(CategoryScale, LinearScale, BarElement)
 
 /** One bar split into amounts, from the left. The slot is the tooltip of the segment hovered. */
 const props = defineProps<{
-  segments: { name: string; amount: number; color: string }[]
+  segments: {
+    name: string
+    amount: number
+    color: string
+    /** Written on the segment if there is room, in `labelColor`. */
+    label?: string
+    labelColor?: string
+  }[]
   /** The amount at the right end of the bar. */
   maximum: number
   plugins?: Plugin<'bar'>[]
@@ -48,6 +55,33 @@ watch(() => props.subject, hideTooltip)
 const description = computed(() =>
   props.segments.map(({ name, amount }) => `${name}: ${formatBalance(amount, true, 0)}`).join('; ')
 )
+
+// Leaves out labels without room for a little space on each side.
+const segmentLabels: Plugin<'bar'> = {
+  id: 'segmentLabels',
+  afterDatasetsDraw({ ctx, chartArea, scales }) {
+    ctx.save()
+    ctx.font = `600 12px ${getComputedStyle(ctx.canvas).fontFamily}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const middle = (chartArea.top + chartArea.bottom) / 2
+    let start = 0
+    for (const { amount, color, label, labelColor } of props.segments) {
+      const left = scales.x.getPixelForValue(start)
+      const right = scales.x.getPixelForValue((start += amount))
+      if (!label || !labelColor) continue
+      const { width } = ctx.measureText(label)
+      if (right - left < width + 8) continue
+      const center = (left + right) / 2
+      // Covers what other plugins have drawn there.
+      ctx.fillStyle = color
+      ctx.fillRect(center - width / 2 - 2, middle - 8, width + 4, 16)
+      ctx.fillStyle = labelColor
+      ctx.fillText(label, center, middle)
+    }
+    ctx.restore()
+  }
+}
 
 // Datasets stack in order, starting from the left.
 const chartData = computed(() => ({
@@ -88,7 +122,12 @@ const chartOptions = computed(() => ({
       @pointerleave="$event.pointerType === 'mouse' && hideTooltip()"
       @click="showTooltip"
     >
-      <Bar :data="chartData" :options="chartOptions" :plugins="plugins" class="rounded" />
+      <Bar
+        :data="chartData"
+        :options="chartOptions"
+        :plugins="[...(plugins ?? []), segmentLabels]"
+        class="rounded"
+      />
     </div>
     <ChartTooltip v-if="tooltip" :position="tooltip.position">
       <slot :index="tooltip.index" />
