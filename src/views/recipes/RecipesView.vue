@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Heart, Search } from 'lucide-vue-next'
+import { Search, Star } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 
 import AddButton from '@/components/layout/AddButton.vue'
@@ -60,6 +60,12 @@ useHistoryState('favorites', onlyFavorites)
 
 // A selected tag stays listed even if no recipe has it any more, so it can be turned off.
 const tags = computed(() => [...new Set([...getTagsByUse(recipes.value), ...selectedTags.value])])
+// Wide screens wrap the filters, so only the most used show until asked for. Narrow ones scroll.
+const MAX_WIDE_TAGS = 6
+const showAllTags = ref(false)
+const overflowTags = computed(
+  () => new Set(tags.value.slice(MAX_WIDE_TAGS).filter((tag) => !selectedTags.value.includes(tag)))
+)
 const toggleTag = (tag: string) => {
   selectedTags.value = selectedTags.value.includes(tag)
     ? selectedTags.value.filter((other) => other !== tag)
@@ -142,7 +148,12 @@ const sortedRecipes = computed(() => {
         :aria-pressed="onlyFavorites"
         @click="onlyFavorites = !onlyFavorites"
       >
-        <Heart :size="16" class="mr-2" :class="onlyFavorites && 'fill-current'" /> Favorites
+        <Star
+          :size="16"
+          class="mr-2"
+          :class="onlyFavorites && 'fill-warning-typography text-warning-typography'"
+        />
+        Favorites
       </Button>
       <Button
         v-for="tag in tags"
@@ -150,12 +161,22 @@ const sortedRecipes = computed(() => {
         :variant="selectedTags.includes(tag) ? 'accent' : 'default'"
         :class="[
           'shrink-0',
-          !selectedTags.includes(tag) && 'bg-card text-card-foreground hover:bg-card-focus'
+          !selectedTags.includes(tag) && 'bg-card text-card-foreground hover:bg-card-focus',
+          !showAllTags && overflowTags.has(tag) && 'sm:hidden'
         ]"
         :aria-pressed="selectedTags.includes(tag)"
         @click="toggleTag(tag)"
       >
         {{ tag }}
+      </Button>
+      <Button
+        v-if="overflowTags.size"
+        variant="ghost"
+        class="text-muted-foreground hidden shrink-0 sm:inline-flex"
+        :aria-expanded="showAllTags"
+        @click="showAllTags = !showAllTags"
+      >
+        {{ showAllTags ? 'Show less' : `+${overflowTags.size} more` }}
       </Button>
     </div>
     <StatusMessage v-if="pending" kind="loading">Loading recipes...</StatusMessage>
@@ -181,7 +202,7 @@ const sortedRecipes = computed(() => {
         <FavoriteButton
           v-if="authorized"
           :recipe="recipe"
-          class="bg-card text-card-foreground absolute top-3 right-3"
+          class="bg-card/70 text-card-foreground hover:bg-card/90 absolute top-3 right-3"
         />
       </div>
     </div>

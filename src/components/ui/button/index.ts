@@ -10,6 +10,7 @@ export const buttonVariants = cva(
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
         primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
         accent: 'bg-accent text-accent-foreground hover:bg-accent-focus',
+        highlight: 'bg-highlight text-highlight-foreground hover:bg-highlight-focus',
         positive: 'bg-positive text-positive-foreground hover:bg-positive-focus',
         warning: 'bg-warning text-warning-foreground hover:bg-warning-focus',
         positiveoutline:

@@ -112,14 +112,6 @@ const saveTags = async () => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-44">
-              <DropdownMenuItem as-child>
-                <RouterLink :to="{ name: 'recipe-edit', query: { id: recipe.id } }">
-                  <Pencil :size="16" class="mr-2" /> Edit recipe
-                </RouterLink>
-              </DropdownMenuItem>
-              <DropdownMenuItem @select="startEditingTags">
-                <Tag :size="16" class="mr-2" /> Edit tags
-              </DropdownMenuItem>
               <DropdownMenuItem
                 class="text-destructive-typography"
                 @select="confirmingDelete = true"
@@ -140,29 +132,46 @@ const saveTags = async () => {
           </Button>
         </div>
       </div>
+      <button
+        v-else-if="authorized && recipe.tags?.length"
+        type="button"
+        title="Edit tags"
+        class="focus-visible:ring-ring flex flex-wrap gap-2 self-start rounded-sm focus-visible:ring-2 focus-visible:outline-hidden"
+        @click="startEditingTags"
+      >
+        <Badge
+          v-for="tag in recipe.tags"
+          :key="tag"
+          variant="secondary"
+          class="hover:bg-secondary-focus cursor-pointer"
+        >
+          {{ tag }}
+        </Badge>
+        <span class="sr-only">Edit tags</span>
+      </button>
+      <Button
+        v-else-if="authorized"
+        variant="outline"
+        size="sm"
+        class="text-muted-foreground self-start"
+        @click="startEditingTags"
+      >
+        <Tag :size="16" class="mr-1" /> Add tags
+      </Button>
       <div v-else-if="recipe.tags?.length" class="flex flex-wrap gap-2">
-        <Badge v-for="tag in recipe.tags" :key="tag" variant="accent">{{ tag }}</Badge>
+        <Badge v-for="tag in recipe.tags" :key="tag" variant="secondary">{{ tag }}</Badge>
       </div>
 
-      <div
-        v-if="plannedLabel || recipe.link"
-        class="text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 text-sm"
-      >
-        <span v-if="plannedLabel" class="flex items-center gap-1.5">
-          <Calendar :size="16" /> {{ plannedLabel }}
-        </span>
-        <a
-          v-if="recipe.link"
-          :href="recipe.link"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-accent-typography flex items-center gap-1.5 underline underline-offset-4"
-        >
-          <ExternalLink :size="16" /> View source
-        </a>
+      <div v-if="plannedLabel" class="text-muted-foreground flex items-center gap-1.5 text-sm">
+        <Calendar :size="16" /> {{ plannedLabel }}
       </div>
 
       <div class="flex flex-wrap gap-2">
+        <Button v-if="hasBody" variant="highlight" as-child>
+          <RouterLink :to="{ name: 'recipe-cook', params: { id: recipe.id } }">
+            <ChefHat :size="20" class="mr-2" /> Cook
+          </RouterLink>
+        </Button>
         <MealPrepDialog
           v-if="authorized"
           :meal="
@@ -179,10 +188,15 @@ const saveTags = async () => {
             ><CalendarPlus :size="20" class="mr-2" /> Add to meal plan</Button
           >
         </MealPrepDialog>
-        <Button v-if="hasBody" variant="secondary" as-child>
-          <RouterLink :to="{ name: 'recipe-cook', params: { id: recipe.id } }">
-            <ChefHat :size="20" class="mr-2" /> Cook
+        <Button v-if="authorized" variant="warning" as-child>
+          <RouterLink :to="{ name: 'recipe-edit', query: { id: recipe.id } }">
+            <Pencil :size="20" class="mr-2" /> Edit
           </RouterLink>
+        </Button>
+        <Button v-if="recipe.link" variant="secondary" as-child>
+          <a :href="recipe.link" target="_blank" rel="noopener noreferrer">
+            <ExternalLink :size="20" class="mr-2" /> View source
+          </a>
         </Button>
       </div>
 

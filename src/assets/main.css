@@ -31,6 +31,11 @@
   --accent-focus: hsl(199 100 92);
   --accent-typography: hsl(199 45 53);
 
+  --highlight: hsl(265 100 88);
+  --highlight-foreground: hsl(265 40 35);
+  --highlight-focus: hsl(265 100 92);
+  --highlight-typography: hsl(265 55 55);
+
   --destructive: hsl(0 84.2 60.2);
   --destructive-foreground: hsl(0 0 100);
   --destructive-focus: hsl(0 90 65);
@@ -109,6 +114,11 @@
   --accent-focus: hsl(199 32 42);
   --accent-typography: hsl(199 100 73);
 
+  --highlight: hsl(265 32 42);
+  --highlight-foreground: hsl(265 100 93);
+  --highlight-focus: hsl(265 32 46);
+  --highlight-typography: hsl(265 100 80);
+
   --destructive: hsl(0, 71%, 37%);
   --destructive-foreground: hsl(60 9 98);
   --destructive-focus: hsl(0 72 42);
@@ -182,6 +192,11 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-focus: var(--accent-focus);
   --color-accent-typography: var(--accent-typography);
+
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-highlight-focus: var(--highlight-focus);
+  --color-highlight-typography: var(--highlight-typography);
 
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Heart } from 'lucide-vue-next'
+import { Star } from 'lucide-vue-next'
 
 import { Button } from '@/components/ui/button'
 import { useRecipes } from '@/composables/recipes'
@@ -22,9 +22,9 @@ const toggle = () =>
     :aria-pressed="!!recipe.favorite"
     @click="toggle"
   >
-    <Heart
+    <Star
       :size="20"
-      :class="recipe.favorite && 'fill-destructive-typography text-destructive-typography'"
+      :class="recipe.favorite && 'fill-warning-typography text-warning-typography'"
     />
   </Button>
 </template>
