@@ -205,7 +205,7 @@ router.afterEach((to, _from, failure) => {
   if (failure) return
   const { title } = to.meta
   const page = typeof title === 'function' ? title(to) : title
-  document.title = page ? `${page} · HomeHub` : 'HomeHub'
+  document.title = page ? `${page} · Monolith` : 'Monolith'
 })
 
 // Refuse to go Forward into a saved form or deleted record; the router restores the position.

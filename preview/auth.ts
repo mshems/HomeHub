@@ -41,5 +41,5 @@ export const signInWithEmailAndPassword = async (
 export const signOut = async (_auth: unknown) => setUser(null)
 
 console.info(
-  `HomeHub offline preview: sample data only. Log in as ${previewUsers.alex.email} / ${PREVIEW_PASSWORD}; add ?reset to the URL to start over.`
+  `Monolith offline preview: sample data only. Log in as ${previewUsers.alex.email} / ${PREVIEW_PASSWORD}; add ?reset to the URL to start over.`
 )
