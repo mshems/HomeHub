@@ -112,16 +112,12 @@ test('filters recurring occurrences separately from ordinary and edited standalo
   assert.deepEqual(ids(filtered), transactions.value.map((item) => item.id))
 })
 
-test('recurrence controls select either group and are included in clearing filters', async () => {
+test('the clear button covers every filter and moves while the filters are open', async () => {
   const source = await readFile(
     new URL('../src/components/finance/filters/TransactionFilters.vue', import.meta.url),
     'utf8'
   )
-  assert.match(source, /@toggle="toggleRecurring\(true\)"/)
-  assert.match(source, /@toggle="toggleRecurring\(false\)"/)
-  assert.match(source, /setFilter\('byRecurring', \{ recurring \}\)/)
   assert.match(source, /:showClear="hasFilters\(\) && !open"/)
-  assert.match(source, /aria-label="Recurrence"/)
 
   // While the filters are open, the clear button moves to the status row before the total
   const view = await readFile(
@@ -135,6 +131,54 @@ test('recurrence controls select either group and are included in clearing filte
     'utf8'
   )
   assert.match(row, /v-if="showClear"[^>]*aria-label="Clear filters"[\s\S]*:balance="total"/)
+})
+
+test('unconfirmed transactions are the generated occurrences not confirmed yet', () => {
+  const id = recurringTransactionId('rent', 1705320000)
+  const transactions = ref([
+    transaction('ordinary', 'housing', -100),
+    { ...transaction(id, 'housing', -1250), confirmed: false },
+    { ...transaction('saved', 'housing', -1250), recurrenceId: 'rent', confirmed: true }
+  ])
+  const ids = (filters) => filterTransactions(transactions, filters).value.map((item) => item.id)
+  assert.deepEqual(ids({ byUnconfirmed: true }), [id])
+  assert.deepEqual(ids({ byUnconfirmed: false }), ['ordinary', 'saved'])
+})
+
+test('the filter panel shows one recurrence option and the picked categories as selected', async () => {
+  const { default: TransactionFilters } = await server.ssrLoadModule(
+    '/src/components/finance/filters/TransactionFilters.vue'
+  )
+  const categories = [
+    { id: 'home', name: 'Home' },
+    { id: 'travel', name: 'Travel' }
+  ]
+  const pressed = async (filters) => {
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(TransactionFilters, {
+            open: true,
+            tx: [],
+            users: [],
+            categories,
+            filterContext: useFilters(filters)
+          })
+      })
+    )
+    // Categories without transactions are offered too.
+    assert.match(html, /Travel/)
+    return [...html.matchAll(/<button[^>]*aria-pressed="true"[^>]*>(.*?)<\/button>/gs)].map(
+      ([, content]) => content.replace(/<[^>]*>/g, '').trim()
+    )
+  }
+  assert.deepEqual(await pressed({}), ['All'])
+  assert.deepEqual(await pressed({ byRecurring: { recurring: true } }), ['Recurring'])
+  assert.deepEqual(await pressed({ byRecurring: { recurring: false } }), ['Non-recurring'])
+  assert.deepEqual(
+    await pressed({ byUnconfirmed: true, byCategory: { categories: ['home'] } }),
+    ['Unconfirmed', 'Home']
+  )
 })
 
 test('category toggles share multi-select behavior and preserve other filters', () => {

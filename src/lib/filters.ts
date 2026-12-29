@@ -4,7 +4,11 @@ import { type Ref, type MaybeRef, isRef, unref } from 'vue'
 
 import { getTransactionAmount } from '@/lib/balance'
 import type { ICategory, ITransaction } from '@/lib/models'
-import { isRecurringOccurrence, type RecurrenceStatus } from '@/lib/recurrences'
+import {
+  isRecurringOccurrence,
+  isUnconfirmedRecurringOccurrence,
+  type RecurrenceStatus
+} from '@/lib/recurrences'
 
 interface ByDateRangeProps {
   start: MaybeRef<DateTime>
@@ -87,7 +91,9 @@ const filterFns: Record<string, Function> = {
     const amount = getTransactionAmount(tx.amount)
     return amount !== undefined && amount > 0 === unref(credit)
   },
-  byRecurring
+  byRecurring,
+  byUnconfirmed: (tx: ITransaction, unconfirmed: MaybeRef<boolean>) =>
+    isUnconfirmedRecurringOccurrence(tx) === unref(unconfirmed)
 }
 
 export interface Filters {
@@ -101,6 +107,7 @@ export interface Filters {
   byType?: ByTypeProps
   byCredit?: ByCreditProps
   byRecurring?: RecurringFilter
+  byUnconfirmed?: MaybeRef<boolean>
   byRecurrenceStatus?: ByRecurrenceStatusProps
 }
 

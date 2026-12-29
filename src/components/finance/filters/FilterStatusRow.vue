@@ -15,23 +15,23 @@ const emit = defineEmits<{ clear: [] }>()
 </script>
 
 <template>
-  <div class="flex flex-row items-center gap-2">
-    <Card class="bg-accent text-accent-foreground grow">
-      <CardContent class="flex flex-row items-center justify-between gap-2 p-3">
+  <div class="flex flex-row items-stretch gap-2">
+    <Card class="bg-accent text-accent-foreground min-w-0 grow text-sm sm:text-base">
+      <CardContent class="flex h-full flex-row items-center justify-between gap-2 p-3">
         <div>{{ label }}</div>
       </CardContent>
     </Card>
     <Button
       v-if="showClear"
       variant="accent"
-      class="h-auto self-stretch rounded-lg px-3"
+      class="h-auto shrink-0 rounded-lg px-2.5 sm:px-3"
       type="button"
       aria-label="Clear filters"
       @click="emit('clear')"
     >
       <FilterX class="size-6" />
     </Button>
-    <BalanceMiniCard :balance="total">
+    <BalanceMiniCard :balance="total" compact>
       <component :is="total >= 0 ? BanknoteArrowUp : BanknoteArrowDown" />
       <template #append><slot name="append" /></template>
     </BalanceMiniCard>

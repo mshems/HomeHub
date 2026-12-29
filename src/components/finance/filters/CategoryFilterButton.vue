@@ -1,28 +1,34 @@
 <script setup lang="ts">
-import FilterButton from './FilterButton.vue'
-import { computed, type Ref } from 'vue'
-
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
-import { useFilters } from '@/composables/filters'
-import { useFilteredTransactions } from '@/composables/transactions'
-import type { ICategory, ITransaction } from '@/lib/models'
+import { categoryFills, defaultCategoryFill } from '@/lib/icons'
+import type { ICategory } from '@/lib/models'
 
-const props = defineProps<{
+defineProps<{
   category: ICategory
-  transactions: Ref<ITransaction[]>
-  active: boolean
+  selected: boolean
 }>()
-
-const { transactions: categoryTx } = useFilteredTransactions(
-  props.transactions,
-  useFilters({
-    byCategory: { categories: [props.category.id] }
-  }).filters
-)
+const emit = defineEmits<{ toggle: [] }>()
 </script>
 
+<!-- Filled with the category's color once selected. Until then only the icon has it. -->
 <template>
-  <FilterButton :value="category.id" :transactions="computed(() => categoryTx)" :active="active">
-    <CategoryIcon :category="category.id" noColor class="mr-2 size-5" />
-  </FilterButton>
+  <button
+    type="button"
+    class="focus-visible:ring-ring flex h-10 min-w-0 items-center gap-2 rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
+    :class="
+      selected
+        ? ['dark:text-background text-white', categoryFills[category.id] ?? defaultCategoryFill]
+        : 'bg-card text-card-foreground hover:bg-card-focus'
+    "
+    :aria-pressed="selected"
+    @click="emit('toggle')"
+  >
+    <CategoryIcon
+      :category="category.id"
+      :noColor="selected"
+      class="size-4.5 shrink-0"
+      aria-hidden="true"
+    />
+    <span class="truncate capitalize">{{ category.name }}</span>
+  </button>
 </template>

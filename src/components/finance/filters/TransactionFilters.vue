@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { Repeat2, CalendarDays } from 'lucide-vue-next'
 import { unref, computed, isRef } from 'vue'
 
-import FilterButton from '@/components/finance/filters/FilterButton.vue'
 import FilterDrawer from '@/components/finance/filters/FilterDrawer.vue'
+import FilterSwitch from '@/components/finance/filters/FilterSwitch.vue'
 import { type FilterContext } from '@/composables/filters'
-import { filterTransactions } from '@/lib/filters'
 import type { ICategory, ITransaction, IUser } from '@/lib/models'
 
 const props = defineProps<{
@@ -19,65 +17,41 @@ const open = defineModel<boolean>('open', { default: false })
 const { filters, hasFilter, hasFilters, setFilter, deleteFilter } = props.filterContext
 
 const recurringFilter = computed(() => {
-  const filter = filters.value.byRecurring ?? filters.value.byRecurring
+  const filter = filters.value.byRecurring
   if (typeof filter === 'boolean' || isRef(filter)) return unref(filter)
   return unref(filter?.recurring ?? filter?.is_recurring)
 })
-const hasRecurringFilter = () => hasFilter('byRecurring') || hasFilter('is_recurring')
-const toggleRecurring = (recurring: boolean) => {
-  if (recurringFilter.value === recurring) {
+type RecurrenceFilter = 'all' | 'recurring' | 'unconfirmed' | 'standalone'
+const recurrenceOptions: { value: RecurrenceFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'recurring', label: 'Recurring' },
+  { value: 'unconfirmed', label: 'Unconfirmed' },
+  { value: 'standalone', label: 'Non-recurring' }
+]
+// Unconfirmed transactions are all recurring, so these exclude each other.
+const recurrence = computed<RecurrenceFilter>({
+  get: () => {
+    if (hasFilter('byUnconfirmed')) return 'unconfirmed'
+    if (recurringFilter.value === undefined) return 'all'
+    return recurringFilter.value ? 'recurring' : 'standalone'
+  },
+  set: (value) => {
     deleteFilter('byRecurring')
-    deleteFilter('is_recurring')
-  } else {
-    deleteFilter('is_recurring')
-    setFilter('byRecurring', { recurring })
+    deleteFilter('byUnconfirmed')
+    if (value === 'unconfirmed') setFilter('byUnconfirmed', true)
+    else if (value !== 'all') setFilter('byRecurring', { recurring: value === 'recurring' })
   }
-}
-const recurringTx = filterTransactions(
-  computed(() => props.tx),
-  {
-    byRecurring: { recurring: true }
-  }
-)
-const standaloneTx = filterTransactions(
-  computed(() => props.tx),
-  {
-    byRecurring: { recurring: false }
-  }
-)
+})
 </script>
 
 <template>
   <FilterDrawer
     v-model:open="open"
     :filterContext="filterContext"
-    :transactions="tx"
     :categories="categories"
     :showClear="hasFilters() && !open"
   >
-    <div class="flex flex-wrap gap-2" role="group" aria-label="Recurrence">
-      <FilterButton
-        value="recurring"
-        :transactions="computed(() => recurringTx)"
-        :active="!hasRecurringFilter() || recurringFilter === true"
-        :aria-pressed="recurringFilter === true"
-        @toggle="toggleRecurring(true)"
-      >
-        <Repeat2 class="mr-2 size-5" />
-        <span class="mr-2">Recurring</span>
-      </FilterButton>
-      <FilterButton
-        value="standalone"
-        :transactions="computed(() => standaloneTx)"
-        :active="!hasRecurringFilter() || recurringFilter === false"
-        :aria-pressed="recurringFilter === false"
-        title="Standalone transactions, including edited occurrences"
-        @toggle="toggleRecurring(false)"
-      >
-        <CalendarDays class="mr-2 size-5" />
-        <span class="mr-2">Non-recurring</span>
-      </FilterButton>
-    </div>
+    <FilterSwitch v-model="recurrence" label="Recurrence" :options="recurrenceOptions" />
     <!-- <div class="flex flex-wrap gap-2">
       <template v-for="u in users" :key="u.id">
         <UserFilterButton

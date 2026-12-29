@@ -11,11 +11,10 @@ import {
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import type { FilterContext } from '@/composables/filters'
-import type { ICategory, ITransaction } from '@/lib/models'
+import type { ICategory } from '@/lib/models'
 
 const props = defineProps<{
   filterContext: FilterContext
-  transactions: ITransaction[]
   categories: ICategory[]
   /** Whether the header offers to clear the filters. */
   showClear: boolean
@@ -54,16 +53,16 @@ const selectedCategories = computed(() => unref(filters.value.byCategory?.catego
       <AccordionContent class="bg-muted mt-2 space-y-2 rounded-lg p-2 pb-2">
         <!-- Filters specific to the list being filtered -->
         <slot />
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Categories">
+        <div
+          class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4"
+          role="group"
+          aria-label="Categories"
+        >
           <CategoryFilterButton
             v-for="category in categories"
             :key="category.id"
             :category="category"
-            :transactions="computed(() => props.transactions)"
-            :active="!selectedCategories.length || selectedCategories.includes(category.id)"
-            :aria-pressed="selectedCategories.includes(category.id)"
-            :aria-label="category.name"
-            :title="category.name"
+            :selected="selectedCategories.includes(category.id)"
             @toggle="toggleCategory(category.id)"
           />
         </div>

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { CalendarCheck, CalendarX, List } from 'lucide-vue-next'
 import { computed, unref } from 'vue'
 
-import FilterButton from '@/components/finance/filters/FilterButton.vue'
 import FilterDrawer from '@/components/finance/filters/FilterDrawer.vue'
+import FilterSwitch from '@/components/finance/filters/FilterSwitch.vue'
 import { hasRecurrenceFilters, type FilterContext } from '@/composables/filters'
 import type { ICategory, IRecurringTransaction } from '@/lib/models'
 import { filterRecurringTransactions, type RecurrenceStatus } from '@/lib/recurrences'
@@ -14,55 +13,32 @@ const props = defineProps<{
   categories: ICategory[]
 }>()
 const open = defineModel<boolean>('open', { default: false })
-const { filters, setFilter, deleteFilter } = props.filterContext
-const status = computed(() => unref(filters.value.byRecurrenceStatus?.status) ?? 'active')
+const { filters, setFilter } = props.filterContext
+const status = computed<RecurrenceStatus | 'all'>({
+  get: () => unref(filters.value.byRecurrenceStatus?.status) ?? 'active',
+  set: (value) => setFilter('byRecurrenceStatus', { status: value })
+})
 const activeCount = computed(() => filterRecurringTransactions(props.recurrences, 'active').length)
-
-const toggleStatus = (value: RecurrenceStatus) => {
-  if (status.value === value) deleteFilter('byRecurrenceStatus')
-  else setFilter('byRecurrenceStatus', { status: value })
-}
+const statusOptions = computed<{ value: RecurrenceStatus | 'all'; label: string; count: number }[]>(
+  () => [
+    { value: 'all', label: 'All', count: props.recurrences.length },
+    { value: 'active', label: 'Active', count: activeCount.value },
+    {
+      value: 'inactive',
+      label: 'Inactive',
+      count: props.recurrences.length - activeCount.value
+    }
+  ]
+)
 </script>
 
 <template>
   <FilterDrawer
     v-model:open="open"
     :filterContext="filterContext"
-    :transactions="recurrences"
     :categories="categories"
     :showClear="hasRecurrenceFilters(filterContext) && !open"
   >
-    <div class="flex flex-wrap gap-2" role="group" aria-label="Recurrence status">
-      <FilterButton
-        value="all"
-        :count="recurrences.length"
-        :active="status === 'all'"
-        :aria-pressed="status === 'all'"
-        @toggle="setFilter('byRecurrenceStatus', { status: 'all' })"
-      >
-        <List class="mr-2 size-5" />
-        <span class="mr-2">All</span>
-      </FilterButton>
-      <FilterButton
-        value="active"
-        :count="activeCount"
-        :active="status === 'all' || status === 'active'"
-        :aria-pressed="status === 'active'"
-        @toggle="toggleStatus('active')"
-      >
-        <CalendarCheck class="mr-2 size-5" />
-        <span class="mr-2">Active</span>
-      </FilterButton>
-      <FilterButton
-        value="inactive"
-        :count="recurrences.length - activeCount"
-        :active="status === 'all' || status === 'inactive'"
-        :aria-pressed="status === 'inactive'"
-        @toggle="toggleStatus('inactive')"
-      >
-        <CalendarX class="mr-2 size-5" />
-        <span class="mr-2">Inactive</span>
-      </FilterButton>
-    </div>
+    <FilterSwitch v-model="status" label="Recurrence status" :options="statusOptions" />
   </FilterDrawer>
 </template>
