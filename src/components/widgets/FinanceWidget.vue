@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import WidgetCard from './WidgetCard.vue'
 import { DateTime } from 'luxon'
 
 import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
-import BudgetPace from '@/components/finance/BudgetPace.vue'
+import BudgetPace from '@/components/finance/budgets/BudgetPace.vue'
+import WidgetCard from '@/components/layout/WidgetCard.vue'
 import { useMonthlyBudget } from '@/composables/budgets'
 import { useTransactionsInWindow } from '@/composables/transactions'
 

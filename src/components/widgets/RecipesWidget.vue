@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import RecipeMiniCard from '../recipes/RecipeMiniCard.vue'
-import WidgetCard from './WidgetCard.vue'
 import { computed } from 'vue'
 
 import AddButton from '@/components/layout/AddButton.vue'
 import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
+import WidgetCard from '@/components/layout/WidgetCard.vue'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import { useRecipesList } from '@/composables/recipes'
 

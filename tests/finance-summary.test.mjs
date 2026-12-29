@@ -25,7 +25,7 @@ const {
   getRecentTransactions,
   getUpcomingTransactions
 } = await server.ssrLoadModule('/src/lib/financeSummary.ts')
-const { default: BudgetPace } = await server.ssrLoadModule('/src/components/finance/BudgetPace.vue')
+const { default: BudgetPace } = await server.ssrLoadModule('/src/components/finance/budgets/BudgetPace.vue')
 
 const now = DateTime.local(2026, 12, 27, 12)
 const tx = (id, amount, category = 'other', offset = {}) => ({

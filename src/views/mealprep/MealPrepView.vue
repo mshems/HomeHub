@@ -5,8 +5,8 @@ import { useRouter } from 'vue-router'
 
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
-import PeriodNav from '@/components/layout/PeriodNav.vue'
 import MealPrepDay from '@/components/mealprep/MealPrepDay.vue'
+import PeriodNav from '@/components/mealprep/PeriodNav.vue'
 import { usePeriodSwipe } from '@/composables/swipeNavigation'
 
 const router = useRouter()

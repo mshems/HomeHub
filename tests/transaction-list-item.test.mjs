@@ -17,7 +17,7 @@ const server = await createServer({
 after(() => server.close())
 
 const { default: TransactionListItem } = await server.ssrLoadModule(
-  '/src/components/finance/tx/TransactionListItem.vue'
+  '/src/components/finance/lists/TransactionListItem.vue'
 )
 const { recurringTransactionId, legacyStandaloneRecurringTransactionId } =
   await server.ssrLoadModule('/src/lib/recurrences.ts')

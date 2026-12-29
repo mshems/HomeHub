@@ -23,7 +23,7 @@ const {
 } = await server.ssrLoadModule('/src/lib/budgets.ts')
 const { DateTime } = await server.ssrLoadModule('luxon')
 const { default: BudgetProgress } = await server.ssrLoadModule(
-  '/src/components/finance/BudgetProgress.vue'
+  '/src/components/finance/budgets/BudgetProgress.vue'
 )
 
 test('the amount spent is colored by budget status, and uncolored without a budget', async () => {

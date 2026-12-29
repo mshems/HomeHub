@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import MealPrepMeal from '../mealprep/MealPrepMeal.vue'
-import WidgetCard from './WidgetCard.vue'
 import { ChefHat } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 
 import AddButton from '@/components/layout/AddButton.vue'
 import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
+import WidgetCard from '@/components/layout/WidgetCard.vue'
 import MealPrepDialog from '@/components/mealprep/MealPrepDialog.vue'
 import MealPrepMealSkeleton from '@/components/mealprep/MealPrepMealSkeleton.vue'
 import { SkeletonText } from '@/components/ui/skeleton'

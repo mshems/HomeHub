@@ -26,13 +26,13 @@ test('describes recurrence schedules for the detail page', () => {
 })
 
 test('recurrence details distinguish a missing amount from a real zero', async () => {
-  const source = await readFile(new URL('../src/views/finance/RecurrenceDetailView.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/views/finance/recurrences/RecurrenceDetailView.vue', import.meta.url), 'utf8')
   assert.match(source, /<DetailAmount[^>]*>\s*\{\{ formatBalance\(recurrence\.amount, true\) \}\}/)
   assert.doesNotMatch(source, /recurrence\?\.amount \|\| 0/)
 })
 
 test('recurrence details offer ending instead of deleting and explain that past occurrences stay', async () => {
-  const source = await readFile(new URL('../src/views/finance/RecurrenceDetailView.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/views/finance/recurrences/RecurrenceDetailView.vue', import.meta.url), 'utf8')
   assert.match(source, /End Recurring Transaction/)
   assert.match(source, /Past occurrences will stay in your transactions/)
   assert.match(source, /await endRecurrence\(props\.id\)/)
@@ -43,7 +43,7 @@ test('recurrence details offer ending instead of deleting and explain that past 
 })
 
 test('recurrence list items link to the detail route and preserve IDs', async () => {
-  const source = await readFile(new URL('../src/views/finance/RecurrencesView.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/views/finance/recurrences/RecurrencesView.vue', import.meta.url), 'utf8')
   const { descriptor } = parse(source)
   const links = [...descriptor.template.content.matchAll(/<ListItemLink[\s\S]*?<\/ListItemLink>/g)]
   assert.ok(
@@ -85,7 +85,7 @@ test('recurrence list items link to the detail route and preserve IDs', async ()
 })
 
 test('recurrence status filters use the same accordion and clearing pattern as transaction filters', async () => {
-  const source = await readFile(new URL('../src/components/finance/tx/RecurrenceFilters.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/components/finance/filters/RecurrenceFilters.vue', import.meta.url), 'utf8')
   const { descriptor } = parse(source)
   assert.match(source, /aria-label="Recurrence status"/)
   assert.match(source, /:showClear="hasRecurrenceFilters\(filterContext\) && !open"/)
@@ -102,11 +102,11 @@ test('recurrence status filters use the same accordion and clearing pattern as t
   for (const value of ['all', 'active', 'inactive']) {
     assert.ok(descriptor.template.content.includes(`:aria-pressed="status === '${value}'"`))
   }
-  const transactionFilters = await readFile(new URL('../src/components/finance/tx/TransactionFilters.vue', import.meta.url), 'utf8')
+  const transactionFilters = await readFile(new URL('../src/components/finance/filters/TransactionFilters.vue', import.meta.url), 'utf8')
   // Both lists share the drawer, its clear button, and the category filters
   assert.match(source, /<FilterDrawer/)
   assert.match(transactionFilters, /<FilterDrawer/)
-  const drawer = await readFile(new URL('../src/components/finance/tx/FilterDrawer.vue', import.meta.url), 'utf8')
+  const drawer = await readFile(new URL('../src/components/finance/filters/FilterDrawer.vue', import.meta.url), 'utf8')
   assert.match(drawer, /<Accordion\s+type="single"\s+collapsible/)
   assert.match(drawer, /v-if="showClear"/)
   assert.match(drawer, /aria-label="Clear filters"/)
@@ -126,11 +126,11 @@ test('recurrence status filters use the same accordion and clearing pattern as t
 })
 
 test('the transaction editor offers optional recurrence fields without changing generated occurrence edits', async () => {
-  const source = await readFile(new URL('../src/views/finance/EditTransactionView.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/views/finance/transactions/EditTransactionView.vue', import.meta.url), 'utf8')
   assert.match(source, /v-model="recurrenceEnabled"/)
   assert.match(source, /v-if="!occurrence"/)
   assert.match(source, /<RecurrenceFields/)
-  const fields = await readFile(new URL('../src/components/finance/RecurrenceFields.vue', import.meta.url), 'utf8')
+  const fields = await readFile(new URL('../src/components/finance/form/RecurrenceFields.vue', import.meta.url), 'utf8')
   assert.match(fields, /id="recurrence-frequency"/)
   assert.match(fields, /id="recurrence-until"/)
   assert.match(fields, /<DatePicker\s+id="recurrence-until"\s+v-model:timestamp="recurrenceUntil"\s+:min="startDate"/)
@@ -141,17 +141,17 @@ test('the transaction editor offers optional recurrence fields without changing 
 })
 
 test('recurrence details link to a dedicated editor that updates the recurrence itself', async () => {
-  const detail = await readFile(new URL('../src/views/finance/RecurrenceDetailView.vue', import.meta.url), 'utf8')
+  const detail = await readFile(new URL('../src/views/finance/recurrences/RecurrenceDetailView.vue', import.meta.url), 'utf8')
   assert.match(detail, /name: 'recurrence-edit', params: \{ id: props\.id \}/)
   assert.match(detail, /<Pencil[^>]*\/> Edit\s*<\/RouterLink>/)
-  const editor = await readFile(new URL('../src/views/finance/EditTransactionView.vue', import.meta.url), 'utf8')
+  const editor = await readFile(new URL('../src/views/finance/transactions/EditTransactionView.vue', import.meta.url), 'utf8')
   assert.match(editor, /useRecurringTransaction\(recurrenceId\)/)
   assert.match(editor, /await updateRecurringTransaction\(recurrenceId, transaction\)/)
   assert.match(editor, /Changes apply to all generated occurrences/)
 })
 
 test('transaction details delete generated occurrences separately from standalone transactions', async () => {
-  const source = await readFile(new URL('../src/views/finance/TransactionDetailView.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/views/finance/transactions/TransactionDetailView.vue', import.meta.url), 'utf8')
   assert.match(source, /if \(generated\.value\) await deleteRecurringOccurrence\(tx\.value\.id\)/)
   assert.match(source, /else if \(standaloneOccurrence\.value\) await deleteStandaloneOccurrence\(tx\.value\)/)
   assert.match(source, /else await remove\(tx\.value\.id\)/)
@@ -170,7 +170,7 @@ test('transaction details delete generated occurrences separately from standalon
 })
 
 test('transaction details can confirm generated occurrences without editing', async () => {
-  const source = await readFile(new URL('../src/views/finance/TransactionDetailView.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/views/finance/transactions/TransactionDetailView.vue', import.meta.url), 'utf8')
   assert.match(source, /useConfirmRecurringOccurrence/)
   assert.match(source, /const transactionId = await confirmRecurringOccurrence\(tx\.value\.id\)/)
   assert.match(source, /name: 'transaction-detail', params: \{ id: transactionId \}/)
@@ -179,14 +179,14 @@ test('transaction details can confirm generated occurrences without editing', as
   assert.match(source, /v-if="tx\.confirmed === true"/)
   assert.match(source, /:disabled="confirming \|\| unconfirming \|\| deleting"/)
 
-  const listItem = await readFile(new URL('../src/components/finance/tx/TransactionListItem.vue', import.meta.url), 'utf8')
+  const listItem = await readFile(new URL('../src/components/finance/lists/TransactionListItem.vue', import.meta.url), 'utf8')
   assert.match(listItem, /v-if="transaction\.confirmed === true"/)
   assert.match(listItem, /aria-label="Confirmed occurrence"/)
   assert.match(listItem, /:variant="pending \? 'pending' : 'default'"/)
 })
 
 test('standalone occurrences can be unconfirmed and remount when navigating back to the generated occurrence', async () => {
-  const source = await readFile(new URL('../src/views/finance/TransactionDetailView.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/views/finance/transactions/TransactionDetailView.vue', import.meta.url), 'utf8')
   assert.match(source, /standaloneOccurrence = computed\(\(\) => recurring\.value && !generated\.value\)/)
   assert.match(source, /v-if="standaloneOccurrence"/)
   assert.match(source, /title="Unconfirm Occurrence"/)

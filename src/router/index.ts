@@ -116,20 +116,20 @@ const router = createRouter({
       path: '/finance/recurrences',
       name: 'recurrences',
       meta: { requiresAuth: true, section: 'finance', title: 'Recurring' },
-      component: () => import('@/views/finance/RecurrencesView.vue')
+      component: () => import('@/views/finance/recurrences/RecurrencesView.vue')
     },
     {
       path: '/finance/recurrences/:id/edit',
       name: 'recurrence-edit',
       meta: { requiresAuth: true, section: 'finance', form: true, title: 'Edit Recurrence' },
-      component: () => import('@/views/finance/EditTransactionView.vue')
+      component: () => import('@/views/finance/transactions/EditTransactionView.vue')
     },
     {
       path: '/finance/recurrences/:id',
       name: 'recurrence-detail',
       meta: { requiresAuth: true, section: 'finance', title: 'Recurrence' },
       props: true,
-      component: () => import('@/views/finance/RecurrenceDetailView.vue')
+      component: () => import('@/views/finance/recurrences/RecurrenceDetailView.vue')
     },
     {
       path: '/finance/budgets',
@@ -139,7 +139,7 @@ const router = createRouter({
         m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
         y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
       }),
-      component: () => import('@/views/finance/BudgetsView.vue')
+      component: () => import('@/views/finance/budgets/BudgetsView.vue')
     },
     {
       path: '/finance/categories/:id',
@@ -150,7 +150,7 @@ const router = createRouter({
         m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
         y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
       }),
-      component: () => import('@/views/finance/CategoryDetailView.vue')
+      component: () => import('@/views/finance/budgets/CategoryDetailView.vue')
     },
     {
       path: '/finance/transactions',
@@ -165,7 +165,7 @@ const router = createRouter({
             m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
             y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
           }),
-          component: () => import('@/views/finance/TransactionsView.vue')
+          component: () => import('@/views/finance/transactions/TransactionsView.vue')
         },
         {
           path: 'edit',
@@ -177,7 +177,7 @@ const router = createRouter({
           props: (route) => ({
             id: route.query.id
           }),
-          component: () => import('@/views/finance/EditTransactionView.vue')
+          component: () => import('@/views/finance/transactions/EditTransactionView.vue')
         },
         {
           path: 'metrics',
@@ -190,7 +190,7 @@ const router = createRouter({
           name: 'transaction-detail',
           meta: { title: 'Transaction' },
           props: true,
-          component: () => import('@/views/finance/TransactionDetailView.vue')
+          component: () => import('@/views/finance/transactions/TransactionDetailView.vue')
         }
       ]
     },

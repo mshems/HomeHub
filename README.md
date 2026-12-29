@@ -231,8 +231,11 @@ When adding pages:
 
 - Give the route `meta.section` (which navigation item is current) and `meta.title`, plus
   `meta.form` for editors.
-- Build the page from `src/components/layout`: `PageContainer`, `PageHeader`, `PeriodNav`,
+- Build the page from `src/components/layout`: `PageContainer`, `PageHeader`, `WidgetCard`,
   `StatusMessage` (loading, empty, and error states), and `AddButton` (the create action).
+- Put components used by one section in its own folder (`finance/`, `recipes/`, `mealprep/`), those
+  used by several in `layout/` or `form/`, and generic controls in `ui/`.
+- Views follow the same sections, with those of `finance/` grouped by subject.
 - Navigate with `RouterLink`, not click handlers. To leave a form or a deleted record use
   `useNavigation().exit`; use `useHistoryState` to keep view state across Back, and
   `useUnsavedChanges` to protect unsaved edits (all in `src/composables/navigation.ts`).

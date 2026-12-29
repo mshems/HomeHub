@@ -114,7 +114,7 @@ test('filters recurring occurrences separately from ordinary and edited standalo
 
 test('recurrence controls select either group and are included in clearing filters', async () => {
   const source = await readFile(
-    new URL('../src/components/finance/tx/TransactionFilters.vue', import.meta.url),
+    new URL('../src/components/finance/filters/TransactionFilters.vue', import.meta.url),
     'utf8'
   )
   assert.match(source, /@toggle="toggleRecurring\(true\)"/)
@@ -125,13 +125,13 @@ test('recurrence controls select either group and are included in clearing filte
 
   // While the filters are open, the clear button moves to the status row before the total
   const view = await readFile(
-    new URL('../src/views/finance/TransactionsView.vue', import.meta.url),
+    new URL('../src/views/finance/transactions/TransactionsView.vue', import.meta.url),
     'utf8'
   )
   assert.match(view, /v-model:open="filtersOpen"/)
   assert.match(view, /<FilterStatusRow[\s\S]*?:showClear="filtersOpen"/)
   const row = await readFile(
-    new URL('../src/components/finance/tx/FilterStatusRow.vue', import.meta.url),
+    new URL('../src/components/finance/filters/FilterStatusRow.vue', import.meta.url),
     'utf8'
   )
   assert.match(row, /v-if="showClear"[^>]*aria-label="Clear filters"[\s\S]*:balance="total"/)
@@ -152,7 +152,7 @@ test('category toggles share multi-select behavior and preserve other filters', 
 })
 
 test('filter buttons share their styling and show counts without replacing transaction totals', async () => {
-  const { default: FilterButton } = await server.ssrLoadModule('/src/components/finance/FilterButton.vue')
+  const { default: FilterButton } = await server.ssrLoadModule('/src/components/finance/filters/FilterButton.vue')
   const render = async (props) =>
     renderToString(createSSRApp({ render: () => h(FilterButton, props, () => h('span', 'Status')) }))
 
