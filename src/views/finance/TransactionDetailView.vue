@@ -1,25 +1,39 @@
 <script setup lang="ts">
-import { Calendar, Check, ChevronRight, Pencil, Repeat2, StickyNote, Tag, X } from 'lucide-vue-next'
+import { AlertCircle, Check, ChevronRight, Pencil, Repeat2, StickyNote } from 'lucide-vue-next'
+import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
-import AmountHero from '@/components/finance/AmountHero.vue'
 import BackLink from '@/components/finance/BackLink.vue'
+import BudgetBar from '@/components/finance/BudgetBar.vue'
+import DetailAmount from '@/components/finance/DetailAmount.vue'
+import DetailHeader from '@/components/finance/DetailHeader.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import DeleteDialog from '@/components/ui/dialog/DeleteDialog.vue'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import { useCategoryBudgets } from '@/composables/budgets'
 import { transactionsPath, useNavigation } from '@/composables/navigation'
 import {
+  getRecurringTransaction,
   useConfirmRecurringOccurrence,
   useDeleteRecurringOccurrence,
   useDeleteStandaloneOccurrence,
   useUnconfirmRecurringOccurrence
 } from '@/composables/recurrences'
-import { useTransactionDetails, useTransactions } from '@/composables/transactions'
-import { formatBalance } from '@/lib/balance'
-import { getOccurrenceReferences, parseRecurringTransactionId } from '@/lib/recurrences'
+import {
+  getTransactionsInWindow,
+  useTransactionDetails,
+  useTransactions
+} from '@/composables/transactions'
+import { formatBalance, getTransactionAmount } from '@/lib/balance'
+import { getCategoryStats } from '@/lib/budgets'
+import {
+  getOccurrenceReferences,
+  getRecurringTransactionRuleText,
+  parseRecurringTransactionId
+} from '@/lib/recurrences'
 
 const { exit, swap } = useNavigation()
 const props = defineProps({
@@ -51,6 +65,27 @@ const seriesId = computed(() => {
   const references = getOccurrenceReferences(tx.value)
   return references.length === 1 ? references[0].recurrenceId : undefined
 })
+const series = getRecurringTransaction(seriesId)
+const schedule = computed(() =>
+  series.value ? getRecurringTransactionRuleText(series.value) : undefined
+)
+
+// The category's budget in the transaction's month. Income has no limit to budget.
+const month = computed(() => dateTime.value ?? DateTime.now())
+const { data: transactions, pending: transactionsPending } = getTransactionsInWindow(
+  computed(() => month.value.startOf('month')),
+  computed(() => month.value.endOf('month'))
+)
+const { budgets, pending: budgetsPending } = useCategoryBudgets()
+const budget = computed(() => {
+  const id = category.value?.id
+  if (!id || id === 'income' || transactionsPending.value || budgetsPending.value) return undefined
+  const amount = getTransactionAmount(budgets.value.find((budget) => budget.id === id)?.amount)
+  if (!amount) return undefined
+  return { amount, spent: getCategoryStats(transactions.value, id, month.value, 1).spent }
+})
+const money = (amount: number) => formatBalance(amount, true, 0)
+
 const { remove } = useTransactions()
 const confirmRecurringOccurrence = useConfirmRecurringOccurrence()
 const deleteRecurringOccurrence = useDeleteRecurringOccurrence()
@@ -110,17 +145,16 @@ const onDelete = async () => {
 </script>
 <template>
   <PageContainer>
-    <BackLink :to="transactionsPath(dateTime)" label="Transactions" returns />
-
-    <AmountHero v-if="tx" :type="type" :category-id="category?.id">
-      {{ formatBalance(tx.amount, true) }}
-    </AmountHero>
+    <div>
+      <BackLink :to="transactionsPath(dateTime)" label="Transactions" returns class="pb-4" />
+      <DetailHeader v-if="tx" :title="tx.name" :category-id="category?.id" />
+    </div>
 
     <Card v-if="tx">
-      <CardHeader>
-        <CardTitle>{{ tx.name }}</CardTitle>
-      </CardHeader>
-      <CardContent class="space-y-5 text-base">
+      <CardContent class="space-y-5 pt-6 text-base">
+        <DetailAmount :type="type" :caption="date">
+          {{ formatBalance(tx.amount, true) }}
+        </DetailAmount>
         <p v-if="error" role="alert" class="text-negative-typography">{{ error }}</p>
         <div class="flex flex-wrap gap-2">
           <Button
@@ -129,7 +163,7 @@ const onDelete = async () => {
             :class="(confirming || unconfirming || deleting) && 'pointer-events-none opacity-30'"
           >
             <RouterLink :to="{ name: 'transaction-edit', query: { id: tx.id } }">
-              <Pencil :size="20" class="mr-2" /> Edit
+              <Pencil :size="20" class="mr-2" aria-hidden="true" /> Edit
             </RouterLink>
           </Button>
           <Button
@@ -138,7 +172,7 @@ const onDelete = async () => {
             :disabled="confirming || unconfirming || deleting"
             @click="onConfirm"
           >
-            <Check :size="20" class="mr-2" />
+            <Check :size="20" class="mr-2" aria-hidden="true" />
             {{ confirming ? 'Confirming...' : 'Confirm' }}
           </Button>
           <DeleteDialog
@@ -149,27 +183,29 @@ const onDelete = async () => {
             @delete="onUnconfirm"
           >
             <Button variant="outline" :disabled="confirming || unconfirming || deleting">
-              <X :size="20" class="mr-2" />
               {{ unconfirming ? 'Unconfirming...' : 'Unconfirm' }}
             </Button>
           </DeleteDialog>
+        </div>
+        <div v-if="generated && tx.confirmed === false" class="flex items-center gap-3">
+          <AlertCircle :size="20" class="text-warning-typography" aria-hidden="true" />Unconfirmed
+        </div>
+        <div v-if="tx.confirmed === true" class="flex items-center gap-3">
+          <Check :size="20" class="text-positive-typography" aria-hidden="true" />Confirmed
         </div>
         <RouterLink
           v-if="recurring && seriesId"
           :to="{ name: 'recurrence-detail', params: { id: seriesId } }"
           class="hover:text-accent-typography flex items-center gap-3"
         >
-          <Repeat2 :size="20" />Recurring Transaction
-          <ChevronRight :size="16" class="text-muted-foreground ml-auto" />
+          <Repeat2 :size="20" class="shrink-0" />
+          <span class="inline-block first-letter:uppercase">
+            {{ schedule ?? 'Recurring Transaction' }}
+          </span>
+          <ChevronRight :size="16" class="text-muted-foreground ml-auto shrink-0" />
         </RouterLink>
         <div v-else-if="recurring" class="flex items-center gap-3">
           <Repeat2 :size="20" />Recurring Transaction
-        </div>
-        <div v-if="tx.confirmed === true" class="flex items-center gap-3">
-          <Check :size="20" class="text-positive-typography" />Confirmed
-        </div>
-        <div v-if="tx.confirmed === false" class="flex items-center gap-3">
-          <X :size="20" class="text-negative-typography" />Unconfirmed
         </div>
         <RouterLink
           v-if="category"
@@ -178,15 +214,28 @@ const onDelete = async () => {
             params: { id: category.id },
             query: { m: dateTime?.month, y: dateTime?.year }
           }"
-          class="hover:text-accent-typography flex items-center gap-3 capitalize"
+          class="hover:text-accent-typography block"
         >
-          <CategoryIcon :category="category.id" size="20" />{{ category.name }}
-          <ChevronRight :size="16" class="text-muted-foreground ml-auto" />
+          <span class="flex items-center gap-3">
+            <CategoryIcon :category="category.id" size="20" />
+            <span class="capitalize">{{ category.name }}</span>
+            <span v-if="budget" class="text-muted-foreground ml-auto text-sm tabular-nums">
+              {{ money(budget.spent) }} of {{ money(budget.amount) }}
+            </span>
+            <ChevronRight
+              :size="16"
+              class="text-muted-foreground shrink-0"
+              :class="!budget && 'ml-auto'"
+            />
+          </span>
+          <BudgetBar
+            v-if="budget"
+            :label="category.name"
+            :spent="budget.spent"
+            :budget="budget.amount"
+            class="mt-2 ml-8"
+          />
         </RouterLink>
-        <div v-else class="flex items-center gap-3">
-          <Tag :size="20" />
-        </div>
-        <div class="flex items-center gap-3"><Calendar :size="20" /> {{ date }}</div>
         <div v-if="tx.notes" class="flex flex-col">
           <div class="flex items-center gap-3">
             <StickyNote :size="20" />

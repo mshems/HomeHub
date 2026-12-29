@@ -2,7 +2,11 @@ import { DateTime } from 'luxon'
 
 import { getTransactionAmount } from '@/lib/balance'
 import type { IRecurringTransaction, ITransaction } from '@/lib/models'
-import { expandRecurringTransactions, isRecurringOccurrence } from '@/lib/recurrences'
+import {
+  expandRecurringTransactions,
+  getOccurrenceReferences,
+  isRecurringOccurrence
+} from '@/lib/recurrences'
 
 export const getCashFlow = (transactions: ITransaction[]) => {
   let income = 0
@@ -65,6 +69,48 @@ export const getMonthlyCommitment = (
     expandRecurringTransactions(recurrences, now, now.plus({ years: 1 }).minus({ seconds: 1 }))
   )
   return { income: income / 12, spent: spent / 12, net: net / 12 }
+}
+
+/**
+ * What a recurrence comes to over the next year, or undefined when that says nothing new: it
+ * already repeats yearly, or it stops at some point.
+ */
+export const getYearlyAmount = (recurrence: IRecurringTransaction, now = DateTime.now()) => {
+  if (recurrence.endDate != null || /(?:FREQ=YEARLY|UNTIL=|COUNT=)/i.test(recurrence.rrule)) {
+    return undefined
+  }
+  const start = now.startOf('day')
+  // Confirmed and deleted occurrences are excluded from the recurrence, but not from its price.
+  const occurrences = expandRecurringTransactions(
+    [{ ...recurrence, id: recurrence.id, excludedOccurrences: undefined }],
+    start,
+    start.plus({ years: 1 }).minus({ seconds: 1 })
+  )
+  const amount = getTransactionAmount(recurrence.amount)
+  return amount === undefined || !occurrences.length ? undefined : amount * occurrences.length
+}
+
+/** A recurrence's occurrences through today, confirmed or not, newest first. */
+export const getRecurrencePayments = (
+  recurrence: IRecurringTransaction,
+  transactions: ITransaction[],
+  now = DateTime.now()
+): ITransaction[] => {
+  const end = now.endOf('day')
+  // VueFire's `id` is non-enumerable, so spreading alone would drop it.
+  const confirmed = transactions
+    .filter(
+      (transaction) =>
+        transaction.timestamp <= end.toSeconds() &&
+        getOccurrenceReferences(transaction).some(
+          ({ recurrenceId }) => recurrenceId === recurrence.id
+        )
+    )
+    .map((transaction) => ({ ...transaction, id: transaction.id, confirmed: true }))
+  return [
+    ...confirmed,
+    ...expandRecurringTransactions([recurrence], DateTime.fromSeconds(0), end)
+  ].sort((a, b) => b.timestamp - a.timestamp)
 }
 
 // Expenses only, largest first.

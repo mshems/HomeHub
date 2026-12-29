@@ -27,7 +27,7 @@ test('describes recurrence schedules for the detail page', () => {
 
 test('recurrence details distinguish a missing amount from a real zero', async () => {
   const source = await readFile(new URL('../src/views/finance/RecurrenceDetailView.vue', import.meta.url), 'utf8')
-  assert.match(source, /recurrence \? formatBalance\(recurrence\.amount, true\) : ''/)
+  assert.match(source, /<DetailAmount[^>]*>\s*\{\{ formatBalance\(recurrence\.amount, true\) \}\}/)
   assert.doesNotMatch(source, /recurrence\?\.amount \|\| 0/)
 })
 
