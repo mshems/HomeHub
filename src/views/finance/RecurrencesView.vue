@@ -14,7 +14,6 @@ import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import { getCategoriesList } from '@/composables/categories'
 import { hasRecurrenceFilters, useFilters } from '@/composables/filters'
-import { useMonthQuery } from '@/composables/monthQuery'
 import { useHistoryState } from '@/composables/navigation'
 import { getRecurringTransactionList } from '@/composables/recurrences'
 import { getMonthlyCommitment } from '@/lib/financeSummary'
@@ -23,7 +22,6 @@ import {
   sortRecurringTransactionsByNextOccurrence
 } from '@/lib/recurrences'
 
-const monthQuery = useMonthQuery()
 const recurrences = getRecurringTransactionList()
 const committed = computed(() => getMonthlyCommitment(recurrences.value))
 const { error, pending } = recurrences
@@ -92,12 +90,12 @@ const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurre
         </StatusMessage>
         <div v-for="recurrence in displayedRecurrences" :key="recurrence.id" class="relative">
           <RouterLink
-            :to="{ name: 'recurrence-detail', params: { id: recurrence.id }, query: monthQuery }"
+            :to="{ name: 'recurrence-detail', params: { id: recurrence.id } }"
             class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
           >
             <RecurrenceListItem :transaction="recurrence" />
           </RouterLink>
-          <CategoryIconLink :category="recurrence.category" :query="monthQuery" />
+          <CategoryIconLink :category="recurrence.category" />
         </div>
       </CardContent>
     </Card>

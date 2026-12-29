@@ -53,7 +53,7 @@ test('recurrence list items link to the detail route and preserve IDs', async ()
   )
   const link = links.find(([link]) => link.includes('<RecurrenceListItem'))?.[0]
   assert.ok(link)
-  assert.match(link, /:to="\{ name: 'recurrence-detail', params: \{ id: recurrence\.id \}, query: monthQuery \}"/)
+  assert.match(link, /:to="\{ name: 'recurrence-detail', params: \{ id: recurrence\.id \} \}"/)
   assert.match(link, /<RecurrenceListItem :transaction="recurrence" \/>/)
   assert.match(source, /<RecurrenceFilters\s+:filterContext="filterContext"\s+:recurrences="recurrences"\s+:categories="categories"/)
   assert.match(source, /const categories = getCategoriesList\(\)/)

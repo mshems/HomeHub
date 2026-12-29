@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
-import { CalendarDays, ChevronDown, ChevronRight, X } from 'lucide-vue-next'
+import { CalendarDays, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import { Card, CardContent } from '@/components/ui/card'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
-import { formatBalance } from '@/lib/balance'
+import { balanceType, formatBalance } from '@/lib/balance'
 import { categoryColors } from '@/lib/icons'
 import type { ICategory, ITransaction } from '@/lib/models'
 import { getFinishedAverage, getSpendingTrend, type ITrendLayer } from '@/lib/trends'
+import { balanceTextVariants } from '@/lib/variants'
 
 const props = defineProps<{
   transactions: ITransaction[]
@@ -99,8 +100,23 @@ onClickOutside(useTemplateRef<HTMLElement>('content'), reset)
 const choose = (index: number) => (chosen.value = chosen.value === index ? undefined : index)
 
 const money = (amount: number) => formatBalance(amount, true, 0)
-const shown = (totals: number[]) =>
-  money(chosen.value === undefined ? getFinishedAverage(totals) : totals[chosen.value])
+const amount = (totals: number[]) =>
+  chosen.value === undefined ? getFinishedAverage(totals) : totals[chosen.value]
+const shown = (totals: number[]) => money(amount(totals))
+// Income less spending in an average finished month.
+const net = computed(
+  () => getFinishedAverage(trend.value.income) - getFinishedAverage(trend.value.totals)
+)
+const netMoney = computed(() => formatBalance(Math.round(net.value) || 0, false, 0))
+const netColor = computed(() =>
+  balanceTextVariants({ variant: balanceType(Math.round(net.value)) })
+)
+// Listed largest first by the amounts on show. The bars keep their own order, so that a
+// category stays in the same place from month to month.
+const sorted = (list: ITrendLayer[]) =>
+  [...list].sort((a, b) => amount(b.totals) - amount(a.totals))
+const largest = computed(() => sorted(trend.value.largest))
+const smaller = computed(() => sorted(trend.value.smaller))
 const period = computed(() => {
   if (chosen.value === undefined) return 'Monthly average'
   const month = trend.value.months[chosen.value].toFormat('LLLL yyyy')
@@ -140,10 +156,8 @@ const categoryLink = computed(() => {
       <div ref="content">
         <div class="flex flex-wrap-reverse items-end justify-between gap-x-3 gap-y-4">
           <div class="font-title min-w-0">
-            <p class="text-muted-foreground font-sans text-sm">Monthly average</p>
-            <p class="text-3xl font-semibold tabular-nums">
-              {{ money(getFinishedAverage(trend.totals)) }}
-            </p>
+            <p class="text-muted-foreground font-sans text-sm">Monthly average net</p>
+            <p class="text-3xl font-semibold tabular-nums" :class="netColor">{{ netMoney }}</p>
           </div>
           <div
             class="bg-muted font-title flex rounded-lg p-1 text-sm font-medium"
@@ -259,14 +273,6 @@ const categoryLink = computed(() => {
               <span class="truncate capitalize">{{ focused.name }}</span>
               <ChevronRight class="size-4 shrink-0" />
             </RouterLink>
-            <button
-              type="button"
-              class="text-muted-foreground hover:text-foreground hover:bg-foreground/5 focus-visible:ring-ring shrink-0 rounded-md p-1 focus-visible:ring-2 focus-visible:outline-hidden"
-              :aria-label="`Deselect ${focused.name}`"
-              @click="focus = undefined"
-            >
-              <X class="size-4" />
-            </button>
           </template>
           <CalendarDays v-else class="text-muted-foreground size-4 shrink-0" />
           <RouterLink
@@ -280,12 +286,17 @@ const categoryLink = computed(() => {
               <template v-if="focused">Total </template>{{ shown(trend.totals) }}
             </span>
           </RouterLink>
-          <span v-else class="text-muted-foreground truncate">{{ period }}</span>
+          <template v-else>
+            <span class="text-muted-foreground truncate">{{ period }}</span>
+            <span class="font-title ml-auto shrink-0 pl-2 font-semibold tabular-nums">
+              Net <span :class="netColor">{{ netMoney }}</span>
+            </span>
+          </template>
         </div>
 
         <ul class="mt-2 grid grid-cols-2 gap-x-5 gap-y-1 text-sm sm:grid-cols-3 sm:gap-x-8">
           <template v-if="split === 'category'">
-            <li v-for="category in trend.largest" :key="category.id">
+            <li v-for="category in largest" :key="category.id">
               <button
                 type="button"
                 class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden"
@@ -341,7 +352,7 @@ const categoryLink = computed(() => {
           v-if="split === 'category' && expanded && trend.smaller.length"
           class="bg-muted mt-2 grid grid-cols-2 gap-x-5 rounded-lg px-3 py-2 text-sm sm:grid-cols-3 sm:gap-x-8"
         >
-          <li v-for="category in trend.smaller" :key="category.id">
+          <li v-for="category in smaller" :key="category.id">
             <button
               type="button"
               class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden"
@@ -355,10 +366,6 @@ const categoryLink = computed(() => {
             </button>
           </li>
         </ul>
-
-        <p class="text-muted-foreground mt-3 font-serif text-sm">
-          The lighter bar is {{ trend.months[current].monthLong }} so far, which averages leave out.
-        </p>
       </div>
     </CardContent>
   </Card>

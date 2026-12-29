@@ -182,9 +182,9 @@ Every page under the Overview has a **‹ Finance** link:
   out. Bars are split by category or into needs and wants. The latter adds what was saved (savings
   plus unspent income), with a dashed line marking income where spending went over it. Choosing a
   month shows its amounts, and its total opens its transactions; choosing a category picks it out
-  of the bars, and its name under the chart opens its page. **Where it was spent** lists the transaction names with the most
-  spending in the finished months, for the picked category if there is one. It ignores case and
-  extra spaces, and leaves out recurring transactions.
+  of the bars, and its name under the chart opens its page. **Top Spending** lists the transaction
+  names with the most spending in the finished months, for the picked category if there is one. It
+  ignores case and extra spaces.
 - **Recurring** lists the series behind recurring transactions.
 
 Detail and edit pages have a back link named for the page you came from.

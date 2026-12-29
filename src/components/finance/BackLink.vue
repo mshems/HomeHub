@@ -31,7 +31,7 @@ const router = useRouter()
 const { up } = useNavigation()
 
 // The month may have been changed since leaving the page being returned to.
-const monthPages = ['finance', 'budgets', 'transactions-list', 'category-detail']
+const monthPages = ['budgets', 'transactions-list', 'category-detail']
 const keepMonth = (previous: string) => {
   const { m, y } = route.query
   const { name, path, query } = router.resolve(previous)

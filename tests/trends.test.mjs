@@ -107,7 +107,7 @@ test('places are grouped by name, largest first', () => {
   ])
 })
 
-test('places leave out other months, income, transfers, and recurring transactions', () => {
+test('places leave out other months, income, and transfers', () => {
   const transactions = [
     tx('groceries', -1, 3, 31, 'Too early'),
     tx('groceries', -1, 6, 1, 'Not finished'),
@@ -118,7 +118,7 @@ test('places leave out other months, income, transfers, and recurring transactio
     tx('pets', -2, 5, 31, 'Pet shop')
   ]
   const names = (...args) => getTopPlaces(transactions, 2, ...args).map(({ name }) => name)
-  assert.deepEqual(names(undefined, now), ['Pet shop', 'Market'])
+  assert.deepEqual(names(undefined, now), ['Pet shop', 'Market', 'Rent'])
   assert.deepEqual(names('groceries', now), ['Market'])
   assert.deepEqual(names(undefined, now, 1), ['Pet shop'])
 })

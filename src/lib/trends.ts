@@ -3,7 +3,6 @@ import { DateTime } from 'luxon'
 import { getTransactionAmount } from '@/lib/balance'
 import { getSpendingHistory } from '@/lib/budgets'
 import type { ICategory, ITransaction } from '@/lib/models'
-import { isRecurringOccurrence } from '@/lib/recurrences'
 
 /** One part of every bar. `totals` has an entry per month, oldest first. */
 export interface ITrendLayer {
@@ -105,7 +104,6 @@ export interface ISpendingPlace {
 
 /**
  * The names with the most spending in the `count` finished months before `now`, largest first.
- * Recurring transactions are left out, as they would outweigh everything else.
  */
 export const getTopPlaces = (
   transactions: ITransaction[],
@@ -121,7 +119,6 @@ export const getTopPlaces = (
     const { timestamp, category: own } = transaction
     if (timestamp < start.toSeconds() || timestamp >= end.toSeconds()) continue
     if (own === 'income' || own === 'transfer' || (category && own !== category)) continue
-    if (isRecurringOccurrence(transaction)) continue
 
     const spent = -(getTransactionAmount(transaction.amount) ?? 0)
     const name = (transaction.name ?? '').trim().replace(/\s+/g, ' ') || 'No name'

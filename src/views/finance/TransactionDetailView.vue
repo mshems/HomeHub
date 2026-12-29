@@ -156,11 +156,7 @@ const onDelete = async () => {
         </div>
         <RouterLink
           v-if="recurring && seriesId"
-          :to="{
-            name: 'recurrence-detail',
-            params: { id: seriesId },
-            query: { m: dateTime?.month, y: dateTime?.year }
-          }"
+          :to="{ name: 'recurrence-detail', params: { id: seriesId } }"
           class="hover:text-accent-typography flex items-center gap-3"
         >
           <Repeat2 :size="20" />Recurring Transaction

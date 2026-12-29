@@ -33,13 +33,11 @@ const money = (amount: number) => formatBalance(amount, true, 0)
         <template v-if="category"
           ><span class="capitalize">{{ category.name }}</span
           >, </template
-        >{{ range }}, without recurring transactions
+        >{{ range }}
       </p>
     </CardHeader>
     <CardContent class="p-4 pt-0 sm:p-6 sm:pt-0">
-      <p v-if="!places.length" class="text-muted-foreground text-sm">
-        Nothing besides recurring transactions.
-      </p>
+      <p v-if="!places.length" class="text-muted-foreground text-sm">Nothing was spent.</p>
       <ol v-else class="flex flex-col gap-3">
         <li v-for="place in places" :key="place.name" class="flex items-center gap-3">
           <CategoryTile :category="place.category" class="size-8" />
