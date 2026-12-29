@@ -9,6 +9,7 @@ import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
+import MonthPageTabs from '@/components/finance/MonthPageTabs.vue'
 import MonthlySpendingBar from '@/components/finance/charts/MonthlySpendingBar.vue'
 import FilterStatusRow from '@/components/finance/filters/FilterStatusRow.vue'
 import TransactionFilters from '@/components/finance/filters/TransactionFilters.vue'
@@ -80,6 +81,7 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
     </FinanceHeader>
 
     <MonthHeader :date="date" @onChange="show" />
+    <MonthPageTabs :date="date" />
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <div class="flex flex-wrap gap-3">

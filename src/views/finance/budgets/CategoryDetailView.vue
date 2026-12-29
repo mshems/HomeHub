@@ -7,6 +7,8 @@ import { RouterLink } from 'vue-router'
 import BackLink from '@/components/finance/BackLink.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import BudgetEditor from '@/components/finance/budgets/BudgetEditor.vue'
+import CategoryBudgetSummary from '@/components/finance/budgets/CategoryBudgetSummary.vue'
+import CategorySwitcher from '@/components/finance/budgets/CategorySwitcher.vue'
 import MonthlySpendingChart from '@/components/finance/charts/MonthlySpendingChart.vue'
 import CategoryDetailSkeleton from '@/components/finance/details/CategoryDetailSkeleton.vue'
 import DetailAmount from '@/components/finance/details/DetailAmount.vue'
@@ -21,7 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { SkeletonText } from '@/components/ui/skeleton'
 import { useCategoryBudgets } from '@/composables/budgets'
-import { useCategory } from '@/composables/categories'
+import { useCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useMonthPaging } from '@/composables/monthPaging'
 import { useHistoryState } from '@/composables/navigation'
@@ -50,13 +52,14 @@ const { data: transactions, pending: transactionsPending } = useTransactionsInWi
   ),
   computed(() => date.value.endOf('month'))
 )
-const category = useCategory(() => props.id)
+const categories = useCategoriesList()
+const category = computed(() => categories.value.find(({ id }) => id === props.id))
 const { records, budgets, total, pending: budgetsPending } = useCategoryBudgets()
 const pending = computed(
   () =>
     // While everything loads, what is already here stays.
     (transactionsPending.value && !everything.value) ||
-    category.pending.value ||
+    categories.pending.value ||
     budgetsPending.value
 )
 
@@ -144,9 +147,10 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
         returns
         class="pb-4"
       />
-      <PageHeader :title="pending ? '' : name">
+      <PageHeader title="">
         <template #before-title>
-          <CategoryTile :category="id" />
+          <CategoryTile v-if="pending" :category="id" />
+          <CategorySwitcher v-else :id="id" :name="name" :categories="categories" />
         </template>
         <template v-if="pending" #after-title>
           <span><SkeletonText class="w-40" /><span class="sr-only">Category</span></span>
@@ -161,7 +165,16 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
       <template v-else>
         <Card>
           <CardContent class="space-y-5 pt-6 text-base">
+            <CategoryBudgetSummary
+              v-if="!income && budget !== undefined"
+              :category="id"
+              :label="name"
+              :spent="stats.spent"
+              :budget="budget"
+              :month="date"
+            />
             <DetailAmount
+              v-else
               :type="income ? 'credit' : 'debit'"
               :caption="`${income ? 'Received' : 'Spent'} in ${date.monthLong}`"
             >
@@ -173,7 +186,6 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
               :key="id"
               :id="id"
               :name="name"
-              :spent="stats.spent"
               :budget="budget"
               :available="available"
               :total="total"

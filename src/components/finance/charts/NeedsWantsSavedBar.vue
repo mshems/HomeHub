@@ -96,12 +96,6 @@ const shareLabels: Plugin<'bar'> = {
         class="font-title flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xl leading-snug font-semibold"
       >
         <div>Spending Types</div>
-        <span
-          v-if="income && !loading"
-          class="text-muted-foreground font-sans text-sm font-normal tracking-normal tabular-nums"
-        >
-          of {{ money(income) }} {{ averaged ? 'average income' : 'income' }}
-        </span>
       </CardTitle>
     </CardHeader>
     <CardContent class="px-4 pt-0">

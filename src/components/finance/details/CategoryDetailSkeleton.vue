@@ -12,19 +12,19 @@ import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
       <CardContent class="space-y-5 pt-6 text-base">
         <div>
           <div class="pb-2 font-serif text-sm"><SkeletonText class="w-32" /></div>
-          <div class="text-3xl"><SkeletonText class="w-28" /></div>
+          <div class="flex items-end justify-between gap-4">
+            <div class="text-3xl"><SkeletonText class="w-40" /></div>
+            <div class="text-xl"><SkeletonText class="w-20" /></div>
+          </div>
+          <Skeleton class="mt-3 h-4 rounded-full" />
+          <div class="mt-2 flex justify-between gap-4 text-sm">
+            <SkeletonText class="w-16" />
+            <SkeletonText class="w-20" />
+          </div>
         </div>
         <div class="flex flex-wrap gap-2">
           <Skeleton class="h-10 w-32" />
           <Skeleton class="h-10 w-40" />
-        </div>
-        <div>
-          <div class="flex items-center gap-3">
-            <Skeleton class="size-5 shrink-0" />
-            <span class="grow"><SkeletonText class="w-32" /></span>
-            <SkeletonText class="w-14" />
-          </div>
-          <Skeleton class="mt-2 ml-8 h-2 rounded-full" />
         </div>
         <div v-for="row in 2" :key="row" class="flex items-center gap-3">
           <Skeleton class="size-5 shrink-0" />

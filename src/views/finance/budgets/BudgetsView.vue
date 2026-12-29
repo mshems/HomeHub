@@ -6,14 +6,14 @@ import { computed } from 'vue'
 import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
-import BudgetPace from '@/components/finance/budgets/BudgetPace.vue'
+import MonthPageTabs from '@/components/finance/MonthPageTabs.vue'
 import BudgetProgress from '@/components/finance/budgets/BudgetProgress.vue'
 import MonthBars from '@/components/finance/charts/MonthBars.vue'
+import MonthlySpendingBar from '@/components/finance/charts/MonthlySpendingBar.vue'
 import NeedsWantsSavedBar from '@/components/finance/charts/NeedsWantsSavedBar.vue'
 import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
-import WidgetCard from '@/components/layout/WidgetCard.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
@@ -131,18 +131,15 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
       <AddTransactionButton />
     </FinanceHeader>
     <MonthHeader :date="date" @onChange="show" />
+    <MonthPageTabs :date="date" />
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <WidgetCard
+      <MonthlySpendingBar
         title="Spending"
-        :to="{ name: 'transactions-list', query: { m: date.month, y: date.year } }"
-      >
-        <BudgetPace
-          :transactions="transactions"
-          :budget="monthlyBudget"
-          :month="date"
-          :loading="pending"
-        />
-      </WidgetCard>
+        :transactions="monthTx"
+        :month="date"
+        :budget="monthlyBudget"
+        :loading="pending"
+      />
 
       <NeedsWantsSavedBar
         :transactions="monthTx"

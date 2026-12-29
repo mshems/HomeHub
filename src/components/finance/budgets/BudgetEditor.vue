@@ -2,7 +2,6 @@
 import { Pencil, PiggyBank } from 'lucide-vue-next'
 import { ref } from 'vue'
 
-import BudgetBar from '@/components/finance/budgets/BudgetBar.vue'
 import DetailRow from '@/components/finance/details/DetailRow.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
@@ -15,7 +14,6 @@ import { getBudgetUpdates } from '@/lib/budgets'
 const props = defineProps<{
   id: string
   name: string
-  spent: number
   budget?: number
   /** The most this budget can be without the categories exceeding `total`. */
   available: number
@@ -87,16 +85,8 @@ const onSave = async () => {
     </div>
   </form>
   <DetailRow v-else-if="budget === undefined" :icon="PiggyBank">No budget set</DetailRow>
-  <DetailRow v-else :icon="PiggyBank">
-    Monthly budget
-    <template #value>
-      <span class="font-medium tabular-nums">{{ formatBalance(budget, true, 0) }}</span>
-    </template>
-    <template #below>
-      <BudgetBar :category="id" :label="name" :spent="spent" :budget="budget" class="mt-2" />
-      <p v-if="derived" class="text-muted-foreground mt-2 font-serif text-sm">
-        What the other categories leave of the {{ formatBalance(total, true, 0) }} spending budget.
-      </p>
-    </template>
-  </DetailRow>
+  <p v-else-if="derived" class="text-muted-foreground font-serif text-sm">
+    The budget is what the other categories leave of the
+    {{ formatBalance(total, true, 0) }} spending budget.
+  </p>
 </template>
