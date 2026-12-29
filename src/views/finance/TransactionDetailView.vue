@@ -92,6 +92,8 @@ const budget = computed(() => {
   if (!amount) return undefined
   return { amount, spent: getCategoryStats(transactions.value, id, month.value, 1).spent }
 })
+// What this transaction adds to that spending; money spent is negative.
+const share = computed(() => -(getTransactionAmount(tx.value?.amount) ?? 0))
 const money = (amount: number) => formatBalance(amount, true, 0)
 
 const { remove } = useTransactions()
@@ -241,6 +243,7 @@ const onDelete = async () => {
             :label="category.name"
             :spent="budget.spent"
             :budget="budget.amount"
+            :highlight="share"
             class="mt-2 ml-8"
           />
         </RouterLink>
