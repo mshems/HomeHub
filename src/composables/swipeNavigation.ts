@@ -4,6 +4,10 @@ import { nextTick, ref, readonly, type ComponentPublicInstance, type Ref } from 
 // How far the content travels while fading, as a percentage of its width
 const TRAVEL = 30
 
+// Swipes starting this close to a side of the screen, in pixels, belong to the browser's back and
+// forward gestures
+const EDGE = 30
+
 export function useSwipeNavigation(contentEl: Ref<HTMLElement | undefined>) {
   const isAnimating = ref(false)
 
@@ -54,8 +58,11 @@ export function usePeriodSwipe(step: (amount: -1 | 1) => unknown) {
   const containerEl = ref<ComponentPublicInstance>()
   const contentEl = ref<HTMLElement>()
   const { animateAndNavigate } = useSwipeNavigation(contentEl)
-  useSwipe(() => containerEl.value?.$el, {
-    onSwipeEnd(_, direction) {
+  const { coordsStart } = useSwipe(() => containerEl.value?.$el, {
+    onSwipeEnd(event, direction) {
+      // The browser cancels the touch when it takes it over for a gesture of its own
+      if (event.type === 'touchcancel') return
+      if (coordsStart.x < EDGE || coordsStart.x > window.innerWidth - EDGE) return
       if (direction === 'right') animateAndNavigate('right', () => step(-1))
       else if (direction === 'left') animateAndNavigate('left', () => step(1))
     }

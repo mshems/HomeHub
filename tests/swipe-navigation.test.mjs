@@ -12,7 +12,9 @@ const server = await createServer({
 })
 after(() => server.close())
 
-const { useSwipeNavigation } = await server.ssrLoadModule('/src/composables/swipeNavigation.ts')
+const { useSwipeNavigation, usePeriodSwipe } = await server.ssrLoadModule(
+  '/src/composables/swipeNavigation.ts'
+)
 
 const setup = ({ reducedMotion = false } = {}) => {
   globalThis.window = { matchMedia: () => ({ matches: reducedMotion }) }
@@ -56,4 +58,39 @@ test('reduced motion navigates without animating', async () => {
   await animateAndNavigate('left', () => log.push('navigated'))
 
   assert.deepEqual(log, ['navigated'])
+})
+
+const swipe = async (from, to, endType = 'touchend') => {
+  globalThis.window = { innerWidth: 390, matchMedia: () => ({ matches: true }) }
+  const steps = []
+  const page = new EventTarget()
+  const { containerEl, contentEl } = usePeriodSwipe((amount) => steps.push(amount))
+  containerEl.value = { $el: page }
+  contentEl.value = {}
+  await new Promise((resolve) => setTimeout(resolve))
+
+  const touch = (type, x) =>
+    page.dispatchEvent(
+      Object.assign(new Event(type), {
+        touches: x === undefined ? [] : [{ clientX: x, clientY: 0 }]
+      })
+    )
+  touch('touchstart', from)
+  touch('touchmove', to)
+  touch(endType)
+  return steps
+}
+
+test('swiping across the page steps a period', async () => {
+  assert.deepEqual(await swipe(100, 250), [-1])
+  assert.deepEqual(await swipe(250, 100), [1])
+})
+
+test('swipes from the screen edges are left to the browser', async () => {
+  assert.deepEqual(await swipe(10, 250), [])
+  assert.deepEqual(await swipe(380, 100), [])
+})
+
+test('swipes the browser takes over do not step a period', async () => {
+  assert.deepEqual(await swipe(100, 250, 'touchcancel'), [])
 })
