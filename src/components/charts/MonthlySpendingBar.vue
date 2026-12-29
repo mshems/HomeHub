@@ -1,24 +1,19 @@
 <script setup lang="ts">
-import { onClickOutside } from '@vueuse/core'
-import { BarElement, CategoryScale, Chart as ChartJS, LinearScale } from 'chart.js'
 import type { Plugin } from 'chart.js'
 import { ChevronRight } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
-import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
-import { Bar } from 'vue-chartjs'
+import { computed, toRef, useTemplateRef } from 'vue'
 
-import ChartTooltip from '@/components/charts/ChartTooltip.vue'
+import SegmentBar from '@/components/charts/SegmentBar.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useFilters } from '@/composables/filters'
 import { useThemeColors } from '@/composables/themeColors'
 import { useFilteredTransactions } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
-import { findSegment, getBudgetVariant, getMonthlySpendingQuarters } from '@/lib/monthlySpending'
+import { getBudgetVariant, getMonthlySpendingQuarters } from '@/lib/monthlySpending'
 import { cn } from '@/lib/utils'
 import { balanceTextVariants } from '@/lib/variants'
-
-ChartJS.register(CategoryScale, LinearScale, BarElement)
 
 const props = defineProps<{
   transactions: ITransaction[]
@@ -53,24 +48,8 @@ const budgetView = computed(() => {
   return { name: 'budgets', query: { m: month.month, y: month.year } }
 })
 
-// In bar order, starting from the left.
-const segments = computed(() => {
-  let end = 0
-  return [
-    { name: 'Recurring', amount: recurring.value },
-    ...quarters.value.map((quarter) => ({ name: quarter.label, amount: quarter.amount })),
-    { name: 'Remaining', amount: remaining.value }
-  ].map((segment) => {
-    const start = end
-    end += segment.amount
-    return { ...segment, start }
-  })
-})
-const weeks = computed(() => segments.value.slice(1, -1))
-
 const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
-const { positiveColor, negativeColor, negativeAlternateColor, mutedColor, backgroundColor } =
-  useThemeColors(wrapper)
+const { positiveColor, negativeColor, negativeAlternateColor, mutedColor } = useThemeColors(wrapper)
 
 // Splits the budget left after recurring expenses into quarters.
 const quarterLines: Plugin<'bar'> = {
@@ -93,35 +72,30 @@ const quarterLines: Plugin<'bar'> = {
   }
 }
 
-const activeIndex = ref<number>()
-const tooltip = computed(() => {
-  const segment = segments.value[activeIndex.value ?? -1]
-  if (!segment?.amount) return
-  const isWeek = weeks.value.includes(segment)
+// In bar order, starting from the left.
+const segments = computed(() => [
+  { name: 'Recurring', amount: recurring.value, color: mutedColor.value },
+  ...quarters.value.map(({ label, amount }, index) => ({
+    name: label,
+    amount,
+    color: index % 2 === 0 ? negativeColor.value : negativeAlternateColor.value
+  })),
+  { name: 'Remaining', amount: remaining.value, color: positiveColor.value }
+])
+
+const getTooltip = (index: number) => {
+  const segment = segments.value[index]
+  const weeks = segments.value.slice(1, -1)
+  const isWeek = weeks.includes(segment)
   return {
-    // Percentage along the bar of the hovered segment's center.
-    position: ((segment.start + segment.amount / 2) / axisMaximum.value) * 100,
     // Narrow weeks are hard to target, so any of them lists all four.
-    rows: isWeek ? weeks.value : [segment],
+    rows: isWeek ? weeks : [segment],
     active: segment.name,
     footer: isWeek
       ? { name: 'Total', value: money(other.value) }
       : { name: 'Share of budget', value: `${Math.round((segment.amount / props.budget) * 100)}%` }
   }
-})
-
-function showTooltip(event: MouseEvent) {
-  const { left, width } = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  activeIndex.value = findSegment(
-    segments.value.map((segment) => segment.amount),
-    ((event.clientX - left) / width) * axisMaximum.value
-  )
 }
-function hideTooltip() {
-  activeIndex.value = undefined
-}
-onClickOutside(wrapper, hideTooltip)
-watch(() => props.month?.toMillis(), hideTooltip)
 
 // const spendingLines: Plugin<'bar'> = {
 //   id: 'spendingLines',
@@ -142,46 +116,6 @@ watch(() => props.month?.toMillis(), hideTooltip)
 //     ctx.restore()
 //   }
 // }
-
-// Datasets stack in order, starting from the left.
-const chartData = computed(() => ({
-  labels: ['Spending'],
-  datasets: [
-    {
-      label: 'Recurring',
-      data: [recurring.value],
-      backgroundColor: mutedColor.value,
-      hoverBackgroundColor: mutedColor.value,
-      borderColor: backgroundColor.value
-    },
-    ...quarters.value.map((quarter, index) => ({
-      label: quarter.label,
-      data: [quarter.amount],
-      backgroundColor: index % 2 === 0 ? negativeColor.value : negativeAlternateColor.value,
-      hoverBackgroundColor: index % 2 === 0 ? negativeColor.value : negativeAlternateColor.value
-    })),
-    {
-      label: 'Remaining',
-      data: [remaining.value],
-      backgroundColor: positiveColor.value,
-      hoverBackgroundColor: positiveColor.value
-    }
-  ]
-}))
-
-const chartOptions = computed(() => ({
-  indexAxis: 'y' as const,
-  responsive: true,
-  maintainAspectRatio: false,
-  animation: false as const,
-  datasets: { bar: { barPercentage: 1, categoryPercentage: 1 } },
-  // The canvas is too short for Chart.js tooltips, so the template renders its own.
-  plugins: { legend: { display: false }, tooltip: { enabled: false } },
-  scales: {
-    x: { stacked: true, display: false, max: axisMaximum.value },
-    y: { stacked: true, display: false }
-  }
-}))
 </script>
 
 <template>
@@ -206,37 +140,30 @@ const chartOptions = computed(() => ({
       </CardTitle>
     </CardHeader>
     <CardContent class="px-4 pt-0">
-      <div ref="wrapper" class="relative">
-        <div
-          class="h-8"
-          role="img"
-          :aria-label="segments.map(({ name, amount }) => `${name}: ${money(amount)}`).join('; ')"
-          @pointermove="$event.pointerType === 'mouse' && showTooltip($event)"
-          @pointerleave="$event.pointerType === 'mouse' && hideTooltip()"
-          @click="showTooltip"
+      <div ref="wrapper">
+        <SegmentBar
+          v-slot="{ index }"
+          :segments="segments"
+          :maximum="axisMaximum"
+          :plugins="[quarterLines]"
+          :subject="month?.toMillis()"
         >
-          <Bar
-            :data="chartData"
-            :options="chartOptions"
-            :plugins="[quarterLines]"
-            class="rounded"
-          />
-        </div>
-        <ChartTooltip v-if="tooltip" :position="tooltip.position">
-          <div
-            v-for="row in tooltip.rows"
-            :key="row.name"
-            class="flex justify-between gap-4"
-            :class="row.name === tooltip.active ? 'font-semibold' : 'text-muted-foreground'"
-          >
-            <span>{{ row.name }}</span>
-            <span class="tabular-nums">{{ money(row.amount) }}</span>
-          </div>
-          <div class="border-muted-foreground/50 mt-1 flex justify-between gap-4 border-t pt-1">
-            <span>{{ tooltip.footer.name }}</span>
-            <span class="tabular-nums">{{ tooltip.footer.value }}</span>
-          </div>
-        </ChartTooltip>
+          <template v-for="tooltip in [getTooltip(index)]" :key="tooltip.active">
+            <div
+              v-for="row in tooltip.rows"
+              :key="row.name"
+              class="flex justify-between gap-4"
+              :class="row.name === tooltip.active ? 'font-semibold' : 'text-muted-foreground'"
+            >
+              <span>{{ row.name }}</span>
+              <span class="tabular-nums">{{ money(row.amount) }}</span>
+            </div>
+            <div class="border-muted-foreground/50 mt-1 flex justify-between gap-4 border-t pt-1">
+              <span>{{ tooltip.footer.name }}</span>
+              <span class="tabular-nums">{{ tooltip.footer.value }}</span>
+            </div>
+          </template>
+        </SegmentBar>
       </div>
     </CardContent>
   </Card>

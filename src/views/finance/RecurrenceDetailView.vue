@@ -1,34 +1,18 @@
 <script setup lang="ts">
-import {
-  Calendar,
-  CalendarClock,
-  CalendarX,
-  ChevronRight,
-  Pencil,
-  Receipt,
-  StickyNote
-} from 'lucide-vue-next'
+import { Calendar, CalendarClock, CalendarX, Pencil, Receipt, StickyNote } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
 import BackLink from '@/components/finance/BackLink.vue'
 import DetailAmount from '@/components/finance/DetailAmount.vue'
 import DetailHeader from '@/components/finance/DetailHeader.vue'
+import DetailRow from '@/components/finance/DetailRow.vue'
 import RecurrencePayments from '@/components/finance/RecurrencePayments.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
+import { ConfirmDialogContent, Dialog, DialogClose, DialogTrigger } from '@/components/ui/dialog'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { getCategory } from '@/composables/categories'
 import { getRecurringTransaction, useEndRecurringTransaction } from '@/composables/recurrences'
@@ -139,63 +123,52 @@ const onEnd = async () => {
             </RouterLink>
           </Button>
         </div>
-        <div v-if="next" class="flex items-center gap-3">
-          <CalendarClock :size="20" />Next: {{ next.toFormat('MMM d, yyyy') }}
-          <span class="text-muted-foreground ml-auto text-sm">
-            {{ next.toRelativeCalendar({ unit: 'days' }) }}
-          </span>
-        </div>
-        <div v-if="costs.label" class="flex items-center gap-3">
-          <Receipt :size="20" />{{ costs.label }}
-          <span v-if="costs.detail" class="text-muted-foreground ml-auto text-sm">
-            {{ costs.detail }}
-          </span>
-        </div>
-        <RouterLink
-          v-if="category"
-          :to="{ name: 'category-detail', params: { id: category.id } }"
-          class="hover:text-accent-typography flex items-center gap-3 capitalize"
-        >
-          <CategoryIcon :category="category.id" size="20" />{{ category.name }}
-          <ChevronRight :size="16" class="text-muted-foreground ml-auto" />
-        </RouterLink>
-        <div class="flex items-center gap-3"><Calendar :size="20" />{{ startDate }}</div>
-        <div v-if="endDate" class="flex items-center gap-3">
-          <CalendarX :size="20" />{{ endDate }}
-        </div>
-        <div v-if="recurrence.notes" class="flex flex-col">
-          <div class="flex items-center gap-3">
-            <StickyNote :size="20" />
-            Notes
-          </div>
-          <div class="text-muted-foreground ml-8 font-serif text-base">
-            {{ recurrence.notes }}
-          </div>
-        </div>
+        <DetailRow v-if="next" :icon="CalendarClock">
+          Next: {{ next.toFormat('MMM d, yyyy') }}
+          <template #value>
+            <span class="text-muted-foreground text-sm">
+              {{ next.toRelativeCalendar({ unit: 'days' }) }}
+            </span>
+          </template>
+        </DetailRow>
+        <DetailRow v-if="costs.label" :icon="Receipt">
+          {{ costs.label }}
+          <template v-if="costs.detail" #value>
+            <span class="text-muted-foreground text-sm">{{ costs.detail }}</span>
+          </template>
+        </DetailRow>
+        <DetailRow v-if="category" :to="{ name: 'category-detail', params: { id: category.id } }">
+          <template #icon><CategoryIcon :category="category.id" size="20" /></template>
+          <span class="capitalize">{{ category.name }}</span>
+        </DetailRow>
+        <DetailRow :icon="Calendar">{{ startDate }}</DetailRow>
+        <DetailRow v-if="endDate" :icon="CalendarX">{{ endDate }}</DetailRow>
+        <DetailRow v-if="recurrence.notes" :icon="StickyNote">
+          Notes
+          <template #below>
+            <p class="text-muted-foreground font-serif text-base">{{ recurrence.notes }}</p>
+          </template>
+        </DetailRow>
       </CardContent>
       <CardFooter class="flex justify-center">
         <Dialog v-if="canEnd" v-model:open="endDialogOpen">
           <DialogTrigger as-child>
             <Button variant="ghostdestructive">End Recurring Transaction</Button>
           </DialogTrigger>
-          <DialogContent class="max-w-[300px] rounded-md border-none sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>End Recurring Transaction</DialogTitle>
-              <DialogDescription class="font-serif">
-                This will end the recurrence now. Past occurrences will stay in your transactions;
-                future occurrences will no longer appear.
-              </DialogDescription>
-            </DialogHeader>
+          <ConfirmDialogContent
+            title="End Recurring Transaction"
+            message="This will end the recurrence now. Past occurrences will stay in your transactions; future occurrences will no longer appear."
+          >
             <p v-if="error" role="alert" class="text-negative-typography">{{ error }}</p>
-            <DialogFooter class="gap-3">
+            <template #actions>
               <DialogClose as-child>
                 <Button type="button" variant="ghost" :disabled="ending">Cancel</Button>
               </DialogClose>
               <Button type="button" variant="destructive" :disabled="ending" @click="onEnd">
                 {{ ending ? 'Ending...' : 'End Recurrence' }}
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            </template>
+          </ConfirmDialogContent>
         </Dialog>
         <p v-else class="text-muted-foreground">This recurring transaction has ended.</p>
       </CardFooter>

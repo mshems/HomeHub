@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { CircleAlert, LoaderCircle } from 'lucide-vue-next'
+import { CircleAlert } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
-import Button from '@/components/ui/button/Button.vue'
+import SubmitButton from '@/components/form/SubmitButton.vue'
 import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
 import CardHeader from '@/components/ui/card/CardHeader.vue'
@@ -80,10 +80,7 @@ const onLogin = () => {
             v-model="password"
             :type="showPassword ? 'text' : 'password'"
           />
-          <Button :disabled="pending" type="submit">
-            <LoaderCircle v-if="pending" class="mr-2 h-4 w-4 animate-spin" />
-            Log In
-          </Button>
+          <SubmitButton :pending="pending">Log In</SubmitButton>
         </form>
       </CardContent>
     </Card>

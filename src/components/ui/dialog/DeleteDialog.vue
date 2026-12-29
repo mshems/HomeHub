@@ -2,16 +2,7 @@
 import { Trash2 } from 'lucide-vue-next'
 
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose
-} from '@/components/ui/dialog'
+import { ConfirmDialogContent, Dialog, DialogClose, DialogTrigger } from '@/components/ui/dialog'
 
 const emit = defineEmits(['delete'])
 const open = defineModel<boolean>('open')
@@ -36,19 +27,9 @@ withDefaults(
         </Button>
       </slot>
     </DialogTrigger>
-    <DialogContent class="max-w-[300px] rounded-md border-none sm:max-w-[425px]">
-      <DialogHeader>
-        <DialogTitle class="flex flex-row items-center pb-3 tracking-wide">
-          <Trash2 :size="24" class="text-destructive mr-3" />
-          <div>
-            {{ title }}
-          </div>
-        </DialogTitle>
-        <DialogDescription class="font-serif">
-          {{ message }}
-        </DialogDescription>
-      </DialogHeader>
-      <DialogFooter class="gap-3">
+    <ConfirmDialogContent :title="title" :message="message">
+      <template #icon><Trash2 :size="24" class="text-destructive shrink-0" /></template>
+      <template #actions>
         <DialogClose as-child>
           <Button type="button" variant="ghost">Cancel</Button>
         </DialogClose>
@@ -57,7 +38,7 @@ withDefaults(
             {{ action }}
           </Button>
         </DialogClose>
-      </DialogFooter>
-    </DialogContent>
+      </template>
+    </ConfirmDialogContent>
   </Dialog>
 </template>

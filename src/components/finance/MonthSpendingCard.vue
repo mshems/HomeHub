@@ -3,12 +3,14 @@ import { ChevronRight } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
+import BudgetBar from '@/components/finance/BudgetBar.vue'
 import BudgetPace from '@/components/finance/BudgetPace.vue'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
-import { balanceChartVariants, balanceTextVariants } from '@/lib/variants'
+import { getBudgetVariant } from '@/lib/monthlySpending'
+import { balanceTextVariants } from '@/lib/variants'
 
 const props = withDefaults(
   defineProps<{
@@ -30,16 +32,6 @@ const tightest = computed(() =>
   [...props.categories]
     .sort((a, b) => b.spent / (b.budget || 1) - a.spent / (a.budget || 1))
     .slice(0, 3)
-    .map((category) => ({
-      ...category,
-      variant:
-        category.spent > category.budget
-          ? ('debit' as const)
-          : category.spent > category.budget * 0.75
-            ? ('warning' as const)
-            : ('credit' as const),
-      share: Math.min(category.spent / (category.budget || 1), 1) * 100
-    }))
 )
 
 const money = (amount: number) => formatBalance(amount, true, 0)
@@ -65,7 +57,12 @@ const money = (amount: number) => formatBalance(amount, true, 0)
             <span class="truncate text-sm font-medium capitalize">{{ category.label }}</span>
           </span>
           <span class="mt-1 block text-sm tabular-nums">
-            <span class="font-semibold" :class="balanceTextVariants({ variant: category.variant })">
+            <span
+              class="font-semibold"
+              :class="
+                balanceTextVariants({ variant: getBudgetVariant(category.spent, category.budget) })
+              "
+            >
               {{ money(category.budget - category.spent) }}
             </span>
             <span class="text-muted-foreground">
@@ -73,13 +70,12 @@ const money = (amount: number) => formatBalance(amount, true, 0)
               {{ money(category.budget) }}
             </span>
           </span>
-          <span class="bg-foreground/10 mt-2 block h-1 overflow-hidden rounded-full">
-            <span
-              class="block h-full rounded-full"
-              :class="balanceChartVariants({ variant: category.variant })"
-              :style="{ width: `${category.share}%` }"
-            />
-          </span>
+          <BudgetBar
+            :label="category.label"
+            :spent="category.spent"
+            :budget="category.budget"
+            class="bg-foreground/10 mt-2 h-1"
+          />
         </RouterLink>
       </li>
     </ul>

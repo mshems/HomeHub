@@ -2,8 +2,8 @@
 import WidgetCard from './WidgetCard.vue'
 import { DateTime } from 'luxon'
 
+import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BudgetPace from '@/components/finance/BudgetPace.vue'
-import AddButton from '@/components/layout/AddButton.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { useMonthlyBudget } from '@/composables/budgets'
 import { getTransactionsInWindow } from '@/composables/transactions'
@@ -19,7 +19,7 @@ const { amount: budget, pending: budgetPending } = useMonthlyBudget()
 <template>
   <WidgetCard title="Finance" :to="{ name: 'finance' }">
     <template #action>
-      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+      <AddTransactionButton />
     </template>
     <StatusMessage v-if="pending || budgetPending" kind="loading">
       Loading finances...

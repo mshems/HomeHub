@@ -2,6 +2,7 @@
 import MealPrepDialog from '../mealprep/MealPrepDialog.vue'
 import FavoriteButton from './FavoriteButton.vue'
 import RecipeNotes from './RecipeNotes.vue'
+import RecipeTags from './RecipeTags.vue'
 import RecipeTextEditor from './editor/RecipeTextEditor.vue'
 import { useTimeAgo } from '@vueuse/core'
 import {
@@ -12,14 +13,11 @@ import {
   Ellipsis,
   ExternalLink,
   Pencil,
-  Tag,
-  Trash2,
-  X
+  Trash2
 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import DeleteDialog from '@/components/ui/dialog/DeleteDialog.vue'
@@ -29,10 +27,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { TagSelect } from '@/components/ui/tag-select'
 import { useAuth } from '@/composables/auth'
 import { usePlannedDates } from '@/composables/mealprep'
-import { getRecipesList, useRecipes } from '@/composables/recipes'
 import type { IMeal, IRecipe } from '@/lib/models'
 import { getRecipeLines, splitRecipeBody } from '@/lib/recipes'
 
@@ -45,18 +41,6 @@ const hasBody = computed(() => getRecipeLines(props.recipe.body).length > 0)
 const now = DateTime.now().toSeconds()
 const updatedAgo = useTimeAgo(() => props.recipe.lastUpdated * 1000)
 
-// Tags editing state
-const isEditingTags = ref(false)
-const editingTags = ref<string[]>([])
-
-// Get all recipes and extract unique tags for suggestions
-const recipes = getRecipesList()
-const knownTags = computed(() => {
-  const allTags = recipes.value.flatMap((recipe) => recipe.tags || [])
-  return [...new Set(allTags)].sort()
-})
-
-const { update } = useRecipes()
 const { authorized } = useAuth()
 
 const confirmingDelete = ref(false)
@@ -71,25 +55,6 @@ const plannedLabel = computed(() => {
   }
   return last ? `Last planned ${DateTime.fromISO(last).toRelativeCalendar({ base: today })}` : ''
 })
-
-const startEditingTags = () => {
-  editingTags.value = [...(props.recipe.tags || [])]
-  isEditingTags.value = true
-}
-
-const cancelEditingTags = () => {
-  isEditingTags.value = false
-  editingTags.value = []
-}
-
-const saveTags = async () => {
-  try {
-    await update(props.recipe.id, { ...props.recipe, tags: editingTags.value })
-    isEditingTags.value = false
-  } catch (error) {
-    console.error('Failed to update tags:', error)
-  }
-}
 </script>
 
 <template>
@@ -126,44 +91,7 @@ const saveTags = async () => {
         </div>
       </div>
 
-      <div v-if="isEditingTags && authorized" class="space-y-3">
-        <TagSelect v-model="editingTags" :suggestions="knownTags" placeholder="Add a tag..." />
-        <div class="flex gap-2">
-          <Button size="sm" @click="saveTags"><Check :size="16" class="mr-1" /> Save</Button>
-          <Button variant="outline" size="sm" @click="cancelEditingTags">
-            <X :size="16" class="mr-1" /> Cancel
-          </Button>
-        </div>
-      </div>
-      <button
-        v-else-if="authorized && recipe.tags?.length"
-        type="button"
-        title="Edit tags"
-        class="focus-visible:ring-ring flex flex-wrap gap-2 self-start rounded-sm focus-visible:ring-2 focus-visible:outline-hidden"
-        @click="startEditingTags"
-      >
-        <Badge
-          v-for="tag in recipe.tags"
-          :key="tag"
-          variant="secondary"
-          class="hover:bg-secondary-focus cursor-pointer"
-        >
-          {{ tag }}
-        </Badge>
-        <span class="sr-only">Edit tags</span>
-      </button>
-      <Button
-        v-else-if="authorized"
-        variant="outline"
-        size="sm"
-        class="text-muted-foreground self-start"
-        @click="startEditingTags"
-      >
-        <Tag :size="16" class="mr-1" /> Add tags
-      </Button>
-      <div v-else-if="recipe.tags?.length" class="flex flex-wrap gap-2">
-        <Badge v-for="tag in recipe.tags" :key="tag" variant="secondary">{{ tag }}</Badge>
-      </div>
+      <RecipeTags :recipe="recipe" />
 
       <div v-if="plannedLabel" class="text-muted-foreground flex items-center gap-1.5 text-sm">
         <Calendar :size="16" /> {{ plannedLabel }}

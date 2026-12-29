@@ -3,6 +3,7 @@ import { Pencil, PiggyBank } from 'lucide-vue-next'
 import { ref } from 'vue'
 
 import BudgetBar from '@/components/finance/BudgetBar.vue'
+import DetailRow from '@/components/finance/DetailRow.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -85,20 +86,17 @@ const onSave = async () => {
       <Button type="submit" :disabled="saving">{{ saving ? 'Saving...' : 'Save' }}</Button>
     </div>
   </form>
-  <div v-else class="flex flex-col gap-2">
-    <div class="flex items-center gap-3">
-      <PiggyBank :size="20" />
-      <template v-if="budget !== undefined">
-        Monthly budget
-        <span class="ml-auto font-medium tabular-nums">{{ formatBalance(budget, true, 0) }}</span>
-      </template>
-      <template v-else>No budget set</template>
-    </div>
-    <div v-if="budget !== undefined" class="ml-8 flex flex-col gap-2">
-      <BudgetBar :label="name" :spent="spent" :budget="budget" />
-      <p v-if="derived" class="text-muted-foreground font-serif text-sm">
+  <DetailRow v-else-if="budget === undefined" :icon="PiggyBank">No budget set</DetailRow>
+  <DetailRow v-else :icon="PiggyBank">
+    Monthly budget
+    <template #value>
+      <span class="font-medium tabular-nums">{{ formatBalance(budget, true, 0) }}</span>
+    </template>
+    <template #below>
+      <BudgetBar :label="name" :spent="spent" :budget="budget" class="mt-2" />
+      <p v-if="derived" class="text-muted-foreground mt-2 font-serif text-sm">
         What the other categories leave of the {{ formatBalance(total, true, 0) }} spending budget.
       </p>
-    </div>
-  </div>
+    </template>
+  </DetailRow>
 </template>

@@ -4,8 +4,8 @@ import { computed, ref, unref } from 'vue'
 
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
-import CategoryIconLink from '@/components/finance/tx/CategoryIconLink.vue'
 import FilterStatusRow from '@/components/finance/tx/FilterStatusRow.vue'
+import ListItemLink from '@/components/finance/tx/ListItemLink.vue'
 import RecurrenceFilters from '@/components/finance/tx/RecurrenceFilters.vue'
 import RecurrenceListItem from '@/components/finance/tx/RecurrenceListItem.vue'
 import AddButton from '@/components/layout/AddButton.vue'
@@ -88,15 +88,14 @@ const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurre
         <StatusMessage v-else-if="!displayedRecurrences.length">
           No recurring transactions found
         </StatusMessage>
-        <div v-for="recurrence in displayedRecurrences" :key="recurrence.id" class="relative">
-          <RouterLink
-            :to="{ name: 'recurrence-detail', params: { id: recurrence.id } }"
-            class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
-          >
-            <RecurrenceListItem :transaction="recurrence" />
-          </RouterLink>
-          <CategoryIconLink :category="recurrence.category" />
-        </div>
+        <ListItemLink
+          v-for="recurrence in displayedRecurrences"
+          :key="recurrence.id"
+          :to="{ name: 'recurrence-detail', params: { id: recurrence.id } }"
+          :category="recurrence.category"
+        >
+          <RecurrenceListItem :transaction="recurrence" />
+        </ListItemLink>
       </CardContent>
     </Card>
   </PageContainer>

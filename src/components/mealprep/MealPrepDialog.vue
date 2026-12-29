@@ -11,13 +11,13 @@ import {
   DialogClose
 } from '../ui/dialog'
 import { Input } from '../ui/input'
-import { Label } from '../ui/label'
 import { Textarea } from '../ui/textarea'
 import { Plus } from 'lucide-vue-next'
 import { Check } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { ref } from 'vue'
 
+import FormField from '@/components/form/FormField.vue'
 import {
   Combobox,
   ComboboxAnchor,
@@ -85,8 +85,7 @@ const selectRecipe = (recipe: IRecipeBrief) => {
           <DialogTitle> Plan Meal </DialogTitle>
         </DialogHeader>
         <form @submit.prevent="onSave" class="space-y-5 pt-3">
-          <div class="flex flex-col space-y-2">
-            <Label for="mealName">Recipe</Label>
+          <FormField label="Recipe" for="mealName">
             <!-- <Input :autofocus="false" id="mealName" type="text" v-model="data.label" label="Meal" /> -->
 
             <!-- {{ selectedRecipe }} -->
@@ -119,9 +118,8 @@ const selectRecipe = (recipe: IRecipeBrief) => {
                 </ComboboxViewport>
               </ComboboxList>
             </Combobox>
-          </div>
-          <div class="flex flex-col space-y-2">
-            <Label for="meal">Meal</Label>
+          </FormField>
+          <FormField label="Meal" for="meal">
             <Select id="meal" v-model="data.meal" required>
               <SelectTrigger class="mb-0">
                 <template v-if="data.meal">
@@ -141,21 +139,18 @@ const selectRecipe = (recipe: IRecipeBrief) => {
                 </SelectItem>
               </SelectContent>
             </Select>
-          </div>
-          <div class="flex flex-col space-y-2">
-            <Label>Date</Label>
+          </FormField>
+          <FormField label="Date">
             <DatePicker v-model:timestamp="date" />
-          </div>
+          </FormField>
 
-          <div class="flex flex-col space-y-2">
-            <Label for="link">Link</Label>
+          <FormField label="Link" for="link">
             <Input id="link" v-model="data.link" :disabled="!!selectedRecipe" />
-          </div>
+          </FormField>
 
-          <div class="flex flex-col space-y-2">
-            <Label for="notes">Notes</Label>
+          <FormField label="Notes" for="notes">
             <Textarea id="notes" v-model="data.notes" />
-          </div>
+          </FormField>
 
           <DialogFooter class="gap-3">
             <DialogClose as-child>

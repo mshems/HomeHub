@@ -1,68 +1,37 @@
 <script setup lang="ts">
-import { AlertCircle, Check, Repeat2, StickyNote } from 'lucide-vue-next'
+import { AlertCircle, Check, Repeat2 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
-import Card from '@/components/ui/card/Card.vue'
-import CardContent from '@/components/ui/card/CardContent.vue'
-import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
-import { getCategory } from '@/composables/categories'
-import { getUser } from '@/composables/users'
-import { formatBalance, balanceType } from '@/lib/balance'
+import FinanceListItem from '@/components/finance/tx/FinanceListItem.vue'
 import type { ITransaction } from '@/lib/models'
 import { isRecurringOccurrence, isUnconfirmedRecurringOccurrence } from '@/lib/recurrences'
 
 const props = defineProps<{
   transaction: ITransaction
 }>()
-const user = getUser(props.transaction.paid_by)
-const category = getCategory(props.transaction.category)
-const income = computed(() => balanceType(props.transaction.amount) === 'credit')
 const pending = computed(() => isUnconfirmedRecurringOccurrence(props.transaction))
 </script>
 
 <template>
-  <Card :hoverable="true" :variant="pending ? 'pending' : 'default'">
-    <CardContent class="flex flex-row justify-between p-3 font-sans">
-      <div class="flex flex-row items-center gap-3">
-        <template v-if="category">
-          <CategoryTile :category="category.id" />
-        </template>
-        <div>
-          <div>
-            {{ transaction.name }}
-          </div>
-          <div class="text-muted-foreground flex items-center font-serif text-sm">
-            {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
-            <template v-if="isRecurringOccurrence(transaction)">
-              <Repeat2 class="ml-2" :size="14" aria-label="Recurring transaction" role="img" />
-              <AlertCircle
-                v-if="transaction.confirmed === false"
-                class="text-warning-typography/70 ml-2"
-                :size="14"
-                aria-label="Unconfirmed occurrence"
-                role="img"
-              />
-              <Check
-                v-if="transaction.confirmed === true"
-                class="text-positive-typography ml-2"
-                :size="14"
-                aria-label="Confirmed occurrence"
-                role="img"
-              />
-            </template>
-            <StickyNote v-if="transaction.notes" class="ml-2" :size="14" />
-          </div>
-        </div>
-      </div>
-      <div class="text-right">
-        <div :class="['font-medium', income && 'text-positive-typography']">
-          {{ formatBalance(transaction.amount, true) }}
-        </div>
-        <div class="ellipsis text-muted-foreground font-serif text-sm">
-          {{ user?.name }}
-        </div>
-      </div>
-    </CardContent>
-  </Card>
+  <FinanceListItem :transaction="transaction" :variant="pending ? 'pending' : 'default'">
+    {{ DateTime.fromSeconds(transaction.timestamp).toLocaleString() }}
+    <template v-if="isRecurringOccurrence(transaction)">
+      <Repeat2 class="ml-2" :size="14" aria-label="Recurring transaction" role="img" />
+      <AlertCircle
+        v-if="transaction.confirmed === false"
+        class="text-warning-typography/70 ml-2"
+        :size="14"
+        aria-label="Unconfirmed occurrence"
+        role="img"
+      />
+      <Check
+        v-if="transaction.confirmed === true"
+        class="text-positive-typography ml-2"
+        :size="14"
+        aria-label="Confirmed occurrence"
+        role="img"
+      />
+    </template>
+  </FinanceListItem>
 </template>

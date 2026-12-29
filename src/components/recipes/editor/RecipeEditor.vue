@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { CookingPot, ImageIcon, Link2Icon, LoaderCircle, Tag } from 'lucide-vue-next'
+import { CookingPot, ImageIcon, Link2Icon, Tag } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
-import StatusMessage from '@/components/layout/StatusMessage.vue'
+import FormCard from '@/components/form/FormCard.vue'
+import FormField from '@/components/form/FormField.vue'
 import RecipeTextEditor from '@/components/recipes/editor/RecipeTextEditor.vue'
-import Button from '@/components/ui/button/Button.vue'
-import { Card, CardHeader, CardContent } from '@/components/ui/card/'
 import { InputWithIcon } from '@/components/ui/input'
-import Label from '@/components/ui/label/Label.vue'
 import { TagSelect } from '@/components/ui/tag-select'
 import { Textarea } from '@/components/ui/textarea'
 import { getRecipe } from '@/composables/recipes'
@@ -64,71 +62,42 @@ if (updating.value) {
 
 const onSave = () => {
   data.value.lastUpdated = DateTime.now().toSeconds()
-  emitRecipe(data.value)
-}
-
-const emitRecipe = (recipe: IRecipe) => {
-  emit('save', recipe)
+  emit('save', data.value)
 }
 </script>
 <template>
-  <div class="flex flex-col gap-5">
-    <Card class="">
-      <CardHeader>
-        <h1 class="font-title flex items-center gap-3 text-2xl font-semibold">
-          <CookingPot class="h-8 w-8" />
-          {{ updating ? 'Edit' : 'New' }} Recipe
-        </h1>
-      </CardHeader>
-      <CardContent>
-        <p v-if="error" role="alert" class="text-negative-typography mb-3">{{ error }}</p>
-        <StatusMessage v-if="loading" kind="loading">Loading recipe...</StatusMessage>
-        <form v-else @submit.prevent="onSave" class="space-y-5">
-          <div class="flex flex-col space-y-2">
-            <Label for="name">Title</Label>
-            <InputWithIcon id="name" v-model="data.title" required>
-              <Tag class="h-4 w-4" />
-            </InputWithIcon>
-          </div>
-
-          <div class="flex flex-col space-y-2">
-            <Label for="link">Link</Label>
-            <InputWithIcon id="link" v-model="data.link">
-              <Link2Icon class="h-4 w-4" />
-            </InputWithIcon>
-          </div>
-
-          <div class="flex flex-col space-y-2">
-            <Label for="image">Image</Label>
-            <InputWithIcon id="image" v-model="data.image">
-              <ImageIcon class="h-4 w-4" />
-            </InputWithIcon>
-          </div>
-
-          <div class="flex w-full flex-col space-y-2">
-            <Label for="recipe">Recipe</Label>
-            <RecipeTextEditor id="recipe" v-model="data.body" />
-          </div>
-
-          <div class="flex flex-col space-y-2">
-            <Label for="notes">Notes</Label>
-            <Textarea id="notes" v-model="data.notes" class="font-mono" />
-          </div>
-
-          <div class="flex flex-col space-y-2">
-            <Label for="tags">Tags</Label>
-            <TagSelect v-model="data.tags" :suggestions="knownTags" placeholder="Add a tag..." />
-          </div>
-
-          <div class="flex justify-between gap-3 pt-5">
-            <Button type="button" variant="ghost" @click="() => emit('cancel')">Cancel</Button>
-            <Button type="submit" variant="primary" :disabled="saving">
-              <LoaderCircle v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
-              Save
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
-  </div>
+  <FormCard
+    :title="updating ? 'Edit Recipe' : 'New Recipe'"
+    :icon="CookingPot"
+    :error="error"
+    :loading="loading && 'Loading recipe...'"
+    :saving="saving"
+    @submit="onSave"
+    @cancel="emit('cancel')"
+  >
+    <FormField label="Title" for="name">
+      <InputWithIcon id="name" v-model="data.title" required>
+        <Tag class="h-4 w-4" />
+      </InputWithIcon>
+    </FormField>
+    <FormField label="Link" for="link">
+      <InputWithIcon id="link" v-model="data.link">
+        <Link2Icon class="h-4 w-4" />
+      </InputWithIcon>
+    </FormField>
+    <FormField label="Image" for="image">
+      <InputWithIcon id="image" v-model="data.image">
+        <ImageIcon class="h-4 w-4" />
+      </InputWithIcon>
+    </FormField>
+    <FormField label="Recipe" for="recipe">
+      <RecipeTextEditor id="recipe" v-model="data.body" />
+    </FormField>
+    <FormField label="Notes" for="notes">
+      <Textarea id="notes" v-model="data.notes" class="font-mono" />
+    </FormField>
+    <FormField label="Tags" for="tags">
+      <TagSelect v-model="data.tags" :suggestions="knownTags" placeholder="Add a tag..." />
+    </FormField>
+  </FormCard>
 </template>

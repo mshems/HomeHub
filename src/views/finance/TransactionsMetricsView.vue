@@ -2,10 +2,11 @@
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
+import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import SpendingTrendCard from '@/components/finance/trends/SpendingTrendCard.vue'
 import TopPlacesCard from '@/components/finance/trends/TopPlacesCard.vue'
-import AddButton from '@/components/layout/AddButton.vue'
+import SegmentedControl from '@/components/form/SegmentedControl.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { getCategoriesList } from '@/composables/categories'
@@ -16,7 +17,11 @@ import { useSettingsStore } from '@/stores/settings'
 const settings = useSettingsStore()
 // The Budget and category pages use this range too.
 const months = computed(() => settings.metrics.windowSize)
-const ranges = [6, 12, 18, 24, 36]
+const ranges = [6, 12, 18, 24, 36].map((value) => ({
+  value,
+  label: `${value}`,
+  ariaLabel: `${value} months`
+}))
 
 // Trends always run up to the current month.
 const now = DateTime.now()
@@ -39,32 +44,18 @@ const focused = computed(() =>
 <template>
   <PageContainer>
     <FinanceHeader title="Trends">
-      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+      <AddTransactionButton />
     </FinanceHeader>
 
-    <div
-      class="bg-card font-title flex items-center self-start rounded-lg p-1 text-sm font-medium"
-      role="group"
-      aria-label="Months to show"
+    <SegmentedControl
+      :model-value="months"
+      :options="ranges"
+      label="Months to show"
+      class="self-start"
+      @update:model-value="settings.setMetricsWindow"
     >
-      <button
-        v-for="range in ranges"
-        :key="range"
-        type="button"
-        class="focus-visible:ring-ring rounded-md px-3 py-1.5 tabular-nums focus-visible:ring-2 focus-visible:outline-hidden"
-        :class="
-          range === months
-            ? 'bg-accent text-accent-foreground'
-            : 'text-muted-foreground hover:text-foreground'
-        "
-        :aria-pressed="range === months"
-        :aria-label="`${range} months`"
-        @click="settings.setMetricsWindow(range)"
-      >
-        {{ range }}
-      </button>
       <span class="text-muted-foreground px-2" aria-hidden="true">months</span>
-    </div>
+    </SegmentedControl>
 
     <StatusMessage v-if="pending" kind="loading">Loading trends...</StatusMessage>
     <template v-else>

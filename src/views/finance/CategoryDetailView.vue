@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { useSwipe } from '@vueuse/core'
 import { Calendar, ChevronRight, Plus, Receipt, Tag, TrendingUp, Wallet } from 'lucide-vue-next'
-import { DateTime } from 'luxon'
-import { computed, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import MonthlySpendingChart from '@/components/charts/MonthlySpendingChart.vue'
 import BackLink from '@/components/finance/BackLink.vue'
 import BudgetEditor from '@/components/finance/BudgetEditor.vue'
 import DetailAmount from '@/components/finance/DetailAmount.vue'
+import DetailRow from '@/components/finance/DetailRow.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import TransactionList from '@/components/finance/tx/TransactionList.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
@@ -20,7 +19,7 @@ import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategory } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
-import { useSwipeNavigation } from '@/composables/swipeNavigation'
+import { useMonthPaging } from '@/composables/monthPaging'
 import { getTransactionsInWindow } from '@/composables/transactions'
 import { formatBalance, getTransactionAmount } from '@/lib/balance'
 import { getAllocatedBudget, getCategoryStats, OTHER_BUDGET_ID } from '@/lib/budgets'
@@ -28,7 +27,6 @@ import { categoryColors } from '@/lib/icons'
 import { balanceTextVariants } from '@/lib/variants'
 import { useSettingsStore } from '@/stores/settings'
 
-const router = useRouter()
 const props = defineProps<{ id: string; m: number; y: number }>()
 
 const { date } = useDateProps(props)
@@ -97,21 +95,7 @@ const figures = computed(() => {
   ]
 })
 
-const show = (value: DateTime) => router.replace({ query: { m: value.month, y: value.year } })
-
-const containerEl = ref<InstanceType<typeof PageContainer>>()
-const contentEl = ref<HTMLElement>()
-const { animateAndNavigate } = useSwipeNavigation(contentEl)
-
-useSwipe(() => containerEl.value?.$el, {
-  onSwipeEnd(e, direction) {
-    if (direction === 'right') {
-      animateAndNavigate('right', () => show(date.value.minus({ months: 1 })))
-    } else if (direction === 'left') {
-      animateAndNavigate('left', () => show(date.value.plus({ months: 1 })))
-    }
-  }
-})
+const { show, containerEl, contentEl } = useMonthPaging(date)
 </script>
 
 <template>
@@ -169,38 +153,30 @@ useSwipe(() => containerEl.value?.$el, {
               </RouterLink>
             </Button>
 
-            <div v-if="category" class="flex items-center gap-3">
-              <Tag :size="20" />{{ kinds[category.type] }}
-            </div>
-            <RouterLink
+            <DetailRow v-if="category" :icon="Tag">{{ kinds[category.type] }}</DetailRow>
+            <DetailRow
+              :icon="Wallet"
               :to="{
                 name: 'transactions-list',
                 query: { m: date.month, y: date.year, category: id }
               }"
-              class="hover:text-accent-typography flex items-center gap-3"
             >
-              <Wallet :size="20" />
               {{ stats.count }} {{ stats.count === 1 ? 'transaction' : 'transactions' }} in
               {{ date.monthLong }}
-              <ChevronRight :size="16" class="text-muted-foreground ml-auto" />
-            </RouterLink>
-            <component
-              :is="figure.to ? RouterLink : 'div'"
+            </DetailRow>
+            <DetailRow
               v-for="figure in figures"
               :key="figure.label"
-              v-bind="figure.to ? { to: figure.to } : {}"
-              class="flex items-center gap-3"
-              :class="figure.to && 'hover:text-accent-typography'"
+              :icon="figure.icon"
+              :to="figure.to"
             >
-              <component :is="figure.icon" :size="20" />
-              <span class="flex items-center gap-1">
-                {{ figure.label }}
-                <ChevronRight v-if="figure.to" :size="16" class="text-muted-foreground" />
-              </span>
-              <span class="ml-auto font-medium tabular-nums" :class="moneyClass(figure.amount)">
-                {{ money(figure.amount) }}
-              </span>
-            </component>
+              {{ figure.label }}
+              <template #value>
+                <span class="font-medium tabular-nums" :class="moneyClass(figure.amount)">
+                  {{ money(figure.amount) }}
+                </span>
+              </template>
+            </DetailRow>
             <p class="text-muted-foreground font-serif text-sm">
               Averages cover the last {{ months }} months.
             </p>

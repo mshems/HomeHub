@@ -1,27 +1,21 @@
 <script setup lang="ts">
-import { TagIcon, Wallet, LoaderCircle, Repeat2 } from 'lucide-vue-next'
+import { TagIcon, Wallet, Repeat2 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import BackLink from '@/components/finance/BackLink.vue'
+import CategorySelect from '@/components/finance/CategorySelect.vue'
+import RecurrenceFields from '@/components/finance/RecurrenceFields.vue'
+import FormCard from '@/components/form/FormCard.vue'
+import FormField from '@/components/form/FormField.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
-import StatusMessage from '@/components/layout/StatusMessage.vue'
 import Button from '@/components/ui/button/Button.vue'
-import { Card, CardHeader, CardContent } from '@/components/ui/card/'
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue'
 import UnsavedChangesDialog from '@/components/ui/dialog/UnsavedChangesDialog.vue'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
-import { Input, InputWithIcon } from '@/components/ui/input'
-import Label from '@/components/ui/label/Label.vue'
+import { InputWithIcon } from '@/components/ui/input'
 import MoneyInput from '@/components/ui/money-input/MoneyInput.vue'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
 import { getCategoriesList } from '@/composables/categories'
 import { transactionsPath, useNavigation, useUnsavedChanges } from '@/composables/navigation'
@@ -41,9 +35,7 @@ import {
   getRecurringTransactionEdit,
   isRecurringOccurrence,
   parseRecurringTransactionId,
-  recurrenceWeekdays,
-  type RecurrenceSettings,
-  type RecurrenceWeekday
+  type RecurrenceSettings
 } from '@/lib/recurrences'
 
 const route = useRoute()
@@ -65,7 +57,6 @@ const pending = ref(false)
 const loading = ref(updating)
 const error = ref('')
 const categories = getCategoriesList()
-const categoryData = computed(() => Object.fromEntries(categories.value.map((c) => [c.id, c])))
 
 const users = getUsersList()
 const userData = computed(() => Object.fromEntries(users.value.map((u) => [u.id, u])))
@@ -104,24 +95,9 @@ const recurrence = ref<RecurrenceSettings>({
 })
 const customRecurrence = ref(false)
 const customRule = ref('')
-const toggleWeekday = (day: RecurrenceWeekday) => {
-  const days = recurrence.value.weekdays
-  recurrence.value.weekdays = days.includes(day)
-    ? days.filter((value) => value !== day)
-    : [...days, day]
-}
 const startDate = computed(() =>
   DateTime.fromSeconds(data.value.timestamp).startOf('day').toSeconds()
 )
-const recurrenceUntil = computed({
-  get: () =>
-    recurrence.value.until ? DateTime.fromISO(recurrence.value.until).toSeconds() : undefined,
-  set: (timestamp: number | undefined) => {
-    recurrence.value.until =
-      timestamp !== undefined ? (DateTime.fromSeconds(timestamp).toISODate() ?? '') : ''
-  }
-})
-
 const formState = () =>
   JSON.stringify([
     data.value,
@@ -296,256 +272,113 @@ const parent = computed(() => {
   <PageContainer>
     <BackLink :to="parent.to" :label="parent.label" returns replace />
     <UnsavedChangesDialog :open="confirmingLeave" @answer="answerLeave" />
-    <Card>
-      <CardHeader>
-        <h1 class="font-title flex items-center gap-3 text-2xl font-semibold">
-          <Repeat2 v-if="editingRecurrence || startsRecurring" class="h-8 w-8" />
-          <Wallet v-else class="h-8 w-8" />
-          {{ heading }}
-        </h1>
-        <p v-if="generated" class="text-muted-foreground text-sm">
+    <FormCard
+      :title="heading"
+      :icon="editingRecurrence || startsRecurring ? Repeat2 : Wallet"
+      :error="error"
+      :loading="loading && 'Loading transaction...'"
+      :saving="pending"
+      :disabled="updating && !details?.data.value && !recurrenceDetails"
+      @submit="onSave"
+      @cancel="onBack"
+    >
+      <template v-if="generated" #description>
+        <p class="text-muted-foreground text-sm">
           This occurrence will be saved as a standalone transaction.
         </p>
-      </CardHeader>
-      <CardContent>
-        <p v-if="error" role="alert" class="text-negative-typography mb-3">{{ error }}</p>
-        <StatusMessage v-if="loading" kind="loading">Loading transaction...</StatusMessage>
-        <form v-else @submit.prevent="onSave" class="space-y-5">
-          <div class="flex flex-col space-y-2">
-            <Label for="amount">Amount</Label>
-            <div className="flex items-center  sm:gap-3 sm:flex-nowrap flex-wrap">
-              <MoneyInput
-                v-model:amount="data.amount"
-                :class="`mb-3 shrink sm:mb-0 ${credit ? 'text-positive-typography' : 'text-negative-typography'}`"
-              />
-              <div class="flex w-full gap-3 sm:w-auto">
-                <Button
-                  class="w-1/2 sm:w-auto"
-                  type="button"
-                  :variant="credit ? 'secondary' : 'negative'"
-                  @click="credit = false"
-                >
-                  Expense
-                </Button>
-                <Button
-                  class="w-1/2 sm:w-auto"
-                  type="button"
-                  :variant="credit ? 'positive' : 'secondary'"
-                  @click="
-                    () => {
-                      credit = true
-                      data.category = 'income'
-                    }
-                  "
-                >
-                  Income
-                </Button>
-              </div>
-            </div>
-          </div>
-          <div class="flex flex-col space-y-2">
-            <Label for="name">Label</Label>
-            <InputWithIcon id="name" v-model="data.name" required>
-              <TagIcon class="h-4 w-4" />
-            </InputWithIcon>
-          </div>
-          <div class="flex flex-col space-y-2">
-            <Label for="category">Category</Label>
-            <Select id="category" v-model="data.category" required>
-              <SelectTrigger>
-                <template v-if="data.category">
-                  <div class="flex items-center gap-5">
-                    <CategoryIcon :category="data.category" class="size-5" />
-                    <span class="capitalize">{{ categoryData[data.category]?.name }}</span>
-                  </div>
-                </template>
-                <span class="text-muted-foreground" v-else>Select a category</span>
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectItem v-for="c in categories" :key="c.id" :value="c.id">
-                  <div class="flex items-center gap-5">
-                    <CategoryIcon :category="c.id" class="size-5" />
-                    <span class="capitalize">{{ c.name }}</span>
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div class="flex flex-col space-y-2">
-            <Label for="transaction-date">Date</Label>
-            <DatePicker id="transaction-date" v-model:timestamp="data.timestamp" />
-          </div>
-
-          <div class="flex flex-col space-y-2">
-            <Label for="paid_by">User</Label>
-            <Select id="paid_by" v-model="data.paid_by">
-              <SelectTrigger>
-                <template v-if="data.paid_by">
-                  <div class="flex items-center gap-5">
-                    {{
-                      userData[data.paid_by]?.name ??
-                      (data.paid_by === 'joint-account' ? 'Joint account' : 'Select a User')
-                    }}
-                  </div>
-                </template>
-                <span class="text-muted-foreground" v-else>Select a User</span>
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectItem v-for="u in users" :key="u.id" :value="u.id">
-                  <div class="flex items-center gap-5">
-                    <span>{{ u.name }}</span>
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div class="flex flex-col space-y-2">
-            <Label for="notes">Notes</Label>
-            <Textarea id="notes" v-model="data.notes" type="text" />
-          </div>
-
-          <div v-if="!occurrence" class="bg-muted space-y-4 rounded-md p-4">
-            <label v-if="!editingRecurrence" class="flex items-center gap-2 font-medium">
-              <input v-model="recurrenceEnabled" type="checkbox" class="accent-primary size-4" />
-              Repeat this transaction
-            </label>
-            <template v-if="recurrenceEnabled">
-              <p v-if="editingRecurrence" class="text-muted-foreground text-sm">
-                Changes apply to all generated occurrences. Standalone transactions are not
-                affected.
-              </p>
-              <p v-else-if="updating" class="text-muted-foreground text-sm">
-                Saving will convert this transaction into a recurring transaction.
-              </p>
-              <label v-if="editingRecurrence" class="flex items-center gap-2 font-medium">
-                <input v-model="customRecurrence" type="checkbox" class="accent-primary size-4" />
-                Use a custom RRULE
-              </label>
-              <div v-if="customRecurrence" class="flex flex-col space-y-2">
-                <Label for="recurrence-rule">RRULE</Label>
-                <Textarea id="recurrence-rule" v-model="customRule" required />
-              </div>
-              <div v-if="!customRecurrence" class="grid gap-3 sm:grid-cols-2">
-                <div class="flex flex-col space-y-2">
-                  <Label for="recurrence-frequency">Frequency</Label>
-                  <Select v-model="recurrence.frequency">
-                    <SelectTrigger id="recurrence-frequency">
-                      <SelectValue placeholder="Select frequency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="DAILY">Daily</SelectItem>
-                      <SelectItem value="WEEKLY">Weekly</SelectItem>
-                      <SelectItem value="MONTHLY">Monthly</SelectItem>
-                      <SelectItem value="YEARLY">Yearly</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div class="flex flex-col space-y-2">
-                  <Label for="recurrence-interval">Repeat every</Label>
-                  <Input
-                    id="recurrence-interval"
-                    v-model="recurrence.interval"
-                    type="number"
-                    min="1"
-                    step="1"
-                    required
-                  />
-                </div>
-              </div>
-              <div v-if="!customRecurrence && recurrence.frequency === 'WEEKLY'" class="space-y-2">
-                <Label>On days</Label>
-                <div class="mt-2 flex flex-wrap gap-2">
-                  <Button
-                    v-for="day in recurrenceWeekdays"
-                    :key="day.value"
-                    type="button"
-                    size="sm"
-                    :variant="recurrence.weekdays.includes(day.value) ? 'accent' : 'secondary'"
-                    :aria-pressed="recurrence.weekdays.includes(day.value)"
-                    @click="toggleWeekday(day.value)"
-                  >
-                    {{ day.label }}
-                  </Button>
-                </div>
-                <p class="text-muted-foreground text-sm">
-                  Leave unselected to repeat on the start date's weekday.
-                </p>
-              </div>
-              <div
-                v-if="!customRecurrence && recurrence.frequency === 'MONTHLY'"
-                class="flex flex-col space-y-2"
-              >
-                <Label for="recurrence-monthly-day">Repeat on</Label>
-                <Select v-model="recurrence.monthlyDay">
-                  <SelectTrigger id="recurrence-monthly-day">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="date">Same day of the month</SelectItem>
-                    <SelectItem value="last">Last day of the month</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div v-if="!customRecurrence" class="flex flex-col space-y-2">
-                <Label for="recurrence-end">Ends</Label>
-                <Select v-model="recurrence.end">
-                  <SelectTrigger id="recurrence-end">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="never">Never</SelectItem>
-                    <SelectItem value="date">On a date</SelectItem>
-                    <SelectItem value="count">After a number of occurrences</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div
-                v-if="!customRecurrence && recurrence.end === 'date'"
-                class="flex flex-col space-y-2"
-              >
-                <Label for="recurrence-until">End date</Label>
-                <DatePicker
-                  id="recurrence-until"
-                  v-model:timestamp="recurrenceUntil"
-                  :min="startDate"
-                />
-              </div>
-              <div
-                v-if="!customRecurrence && recurrence.end === 'count'"
-                class="flex flex-col space-y-2"
-              >
-                <Label for="recurrence-count">Number of occurrences</Label>
-                <Input
-                  id="recurrence-count"
-                  v-model="recurrence.count"
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                />
-              </div>
-            </template>
-          </div>
-
-          <div class="flex justify-between gap-3 pt-5">
-            <Button type="button" variant="ghost" @click="onBack">Cancel</Button>
+      </template>
+      <FormField label="Amount" for="amount">
+        <div className="flex items-center  sm:gap-3 sm:flex-nowrap flex-wrap">
+          <MoneyInput
+            v-model:amount="data.amount"
+            :class="`mb-3 shrink sm:mb-0 ${credit ? 'text-positive-typography' : 'text-negative-typography'}`"
+          />
+          <div class="flex w-full gap-3 sm:w-auto">
             <Button
-              :disabled="
-                pending || loading || (updating && !details?.data.value && !recurrenceDetails)
-              "
-              type="submit"
-              variant="primary"
+              class="w-1/2 sm:w-auto"
+              type="button"
+              :variant="credit ? 'secondary' : 'negative'"
+              @click="credit = false"
             >
-              <template v-if="pending">
-                <LoaderCircle class="mr-2 h-4 w-4 animate-spin" />
-              </template>
-              Save
+              Expense
+            </Button>
+            <Button
+              class="w-1/2 sm:w-auto"
+              type="button"
+              :variant="credit ? 'positive' : 'secondary'"
+              @click="
+                () => {
+                  credit = true
+                  data.category = 'income'
+                }
+              "
+            >
+              Income
             </Button>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+      </FormField>
+      <FormField label="Label" for="name">
+        <InputWithIcon id="name" v-model="data.name" required>
+          <TagIcon class="h-4 w-4" />
+        </InputWithIcon>
+      </FormField>
+      <FormField label="Category" for="category">
+        <CategorySelect id="category" v-model="data.category" :categories="categories" />
+      </FormField>
+
+      <FormField label="Date" for="transaction-date">
+        <DatePicker id="transaction-date" v-model:timestamp="data.timestamp" />
+      </FormField>
+
+      <FormField label="User" for="paid_by">
+        <Select id="paid_by" v-model="data.paid_by">
+          <SelectTrigger>
+            <template v-if="data.paid_by">
+              <div class="flex items-center gap-5">
+                {{
+                  userData[data.paid_by]?.name ??
+                  (data.paid_by === 'joint-account' ? 'Joint account' : 'Select a User')
+                }}
+              </div>
+            </template>
+            <span class="text-muted-foreground" v-else>Select a User</span>
+          </SelectTrigger>
+          <SelectContent position="popper">
+            <SelectItem v-for="u in users" :key="u.id" :value="u.id">
+              <div class="flex items-center gap-5">
+                <span>{{ u.name }}</span>
+              </div>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </FormField>
+
+      <FormField label="Notes" for="notes">
+        <Textarea id="notes" v-model="data.notes" type="text" />
+      </FormField>
+
+      <div v-if="!occurrence" class="bg-muted space-y-4 rounded-md p-4">
+        <label v-if="!editingRecurrence" class="flex items-center gap-2 font-medium">
+          <input v-model="recurrenceEnabled" type="checkbox" class="accent-primary size-4" />
+          Repeat this transaction
+        </label>
+        <template v-if="recurrenceEnabled">
+          <p v-if="editingRecurrence" class="text-muted-foreground text-sm">
+            Changes apply to all generated occurrences. Standalone transactions are not affected.
+          </p>
+          <p v-else-if="updating" class="text-muted-foreground text-sm">
+            Saving will convert this transaction into a recurring transaction.
+          </p>
+          <RecurrenceFields
+            v-model="recurrence"
+            v-model:custom="customRecurrence"
+            v-model:rule="customRule"
+            :customizable="editingRecurrence"
+            :startDate="startDate"
+          />
+        </template>
+      </div>
+    </FormCard>
   </PageContainer>
 </template>
