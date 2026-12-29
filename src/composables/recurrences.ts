@@ -27,10 +27,13 @@ export const getRecurringTransactionList = () => {
   return useDatabaseList<IRecurringTransaction>(dbRef(db, 'data/finance/recurrences'))
 }
 
-export const getRecurringTransaction = (id: MaybeRefOrGetter<string>) => {
+export const getRecurringTransaction = (id: MaybeRefOrGetter<string | undefined>) => {
   const db = useDatabase()
   return useDatabaseObject<IRecurringTransaction>(
-    () => dbRef(db, `data/finance/recurrences/${toValue(id)}`),
+    () => {
+      const recurrenceId = toValue(id)
+      return recurrenceId ? dbRef(db, `data/finance/recurrences/${recurrenceId}`) : null
+    },
     { reset: true }
   )
 }

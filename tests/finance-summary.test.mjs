@@ -16,6 +16,8 @@ const {
   getCashFlow,
   getPeriodTotals,
   getMonthlyCommitment,
+  getRecurrencePayments,
+  getYearlyAmount,
   getSpendingPace,
   getSpendingByCategory,
   getRecentTransactions,
@@ -108,4 +110,57 @@ test('splits recent from upcoming transactions around now', () => {
   assert.deepEqual(ids(getUpcomingTransactions(transactions, 30, now)), ['soon', 'later'])
   assert.deepEqual(ids(getRecentTransactions(transactions, 5, now)), ['newer', 'older'])
   assert.deepEqual(ids(getRecentTransactions(transactions, 1, now)), ['newer'])
+})
+
+const monthly = (extra = {}) => ({
+  ...tx('internet', -65, 'utilities', { months: -3, days: -20 }),
+  rrule: 'FREQ=MONTHLY;BYMONTHDAY=7',
+  ...extra
+})
+const occurrenceKey = (date) => String(date.toMillis())
+
+test('prices a year of a recurrence, whichever of its occurrences are confirmed or deleted', () => {
+  const next = DateTime.local(2027, 1, 7, 12)
+  assert.equal(getYearlyAmount(monthly(), now), -780)
+  assert.equal(
+    getYearlyAmount(monthly({ excludedOccurrences: { [occurrenceKey(next)]: true } }), now),
+    -780
+  )
+})
+
+test('gives no yearly price for recurrences that stop, repeat yearly, or lack an amount', () => {
+  assert.equal(getYearlyAmount(monthly({ endDate: now.plus({ months: 2 }).toSeconds() }), now), undefined)
+  assert.equal(getYearlyAmount(monthly({ rrule: 'FREQ=MONTHLY;COUNT=4' }), now), undefined)
+  assert.equal(getYearlyAmount(monthly({ rrule: 'FREQ=YEARLY' }), now), undefined)
+  assert.equal(getYearlyAmount(monthly({ amount: undefined }), now), undefined)
+})
+
+test('lists the payments of a recurrence through today, newest first', () => {
+  const november = DateTime.local(2026, 11, 7, 12)
+  const recurrence = monthly({ excludedOccurrences: { [occurrenceKey(november)]: true } })
+  const confirmed = {
+    ...tx('confirmed', -70, 'utilities'),
+    timestamp: november.plus({ days: 1 }).toSeconds(),
+    recurrenceId: 'internet',
+    occurrenceTimestamp: november.toSeconds()
+  }
+  const payments = getRecurrencePayments(
+    recurrence,
+    [confirmed, tx('unrelated', -5), { ...confirmed, id: 'other', recurrenceId: 'rent' }],
+    now
+  )
+  assert.deepEqual(
+    payments.map(({ timestamp, amount, confirmed }) => [
+      DateTime.fromSeconds(timestamp).toISODate(),
+      amount,
+      confirmed
+    ]),
+    [
+      ['2026-12-07', -65, false],
+      ['2026-11-08', -70, true],
+      ['2026-10-07', -65, false],
+      ['2026-09-07', -65, false]
+    ]
+  )
+  assert.equal(payments[1].id, 'confirmed')
 })

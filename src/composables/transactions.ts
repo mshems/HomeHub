@@ -36,7 +36,7 @@ export const useTransactionDetails = (id: string) => {
   const category = getCategory(() => tx.value?.category)
   const dateTime = computed(() => (tx.value ? DateTime.fromSeconds(tx.value.timestamp) : undefined))
   const date = computed(() =>
-    tx.value ? DateTime.fromSeconds(tx.value.timestamp).toFormat('MMM. d, yyyy') : undefined
+    tx.value ? DateTime.fromSeconds(tx.value.timestamp).toFormat('cccc, MMM d, yyyy') : undefined
   )
   const type = computed(() => (tx.value ? balanceType(tx.value.amount) : 'neutral'))
   const generated = computed(() => !!tx.value && !!parseRecurringTransactionId(tx.value.id))
