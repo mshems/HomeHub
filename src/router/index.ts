@@ -90,6 +90,13 @@ const router = createRouter({
           component: () => import('@/views/recipes/EditRecipeView.vue')
         },
         {
+          path: ':id/cook',
+          name: 'recipe-cook',
+          meta: { title: 'Cook' },
+          props: true,
+          component: () => import('@/views/recipes/CookRecipeView.vue')
+        },
+        {
           path: ':id',
           alias: '/recipe/:id',
           name: 'recipe-detail',

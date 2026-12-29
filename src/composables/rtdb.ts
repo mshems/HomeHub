@@ -7,9 +7,10 @@ const useRtdb = () => {
     return set(dbRef(db, path), payload)
   }
 
-  const add = (path: string, payload: any) => {
+  const add = async (path: string, payload: any) => {
     const newItemRef = push(dbRef(db, path))
-    return set(newItemRef, payload)
+    await set(newItemRef, payload)
+    return newItemRef
   }
 
   const getRef = (path: string) => {

@@ -32,6 +32,9 @@ export interface SortButtonEmits<T extends string> {
   sort: [sortType: T, direction: 'asc' | 'desc']
 }
 
+// Attributes such as aria-label belong on the button, not the menu around it.
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(defineProps<SortButtonProps<T>>(), {
   variant: 'secondary',
   showSortText: false,
@@ -56,7 +59,7 @@ const handleSort = (selectedOption: SortOption<T>) => {
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button :variant="props.variant" class="gap-2">
+      <Button v-bind="$attrs" :variant="props.variant" class="gap-2">
         <ArrowUpDown :size="16" />
         <span v-if="props.showSortText">Sort</span>
       </Button>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Search } from 'lucide-vue-next'
+import { Heart, Search } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 
 import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
+import FavoriteButton from '@/components/recipes/FavoriteButton.vue'
 import RecipeCard from '@/components/recipes/RecipeCard.vue'
 import { Button } from '@/components/ui/button'
 import { InputWithIcon } from '@/components/ui/input'
@@ -14,6 +15,7 @@ import { useAuth } from '@/composables/auth'
 import { useHistoryState } from '@/composables/navigation'
 import { getRecipesList } from '@/composables/recipes'
 import type { RecipeSortType } from '@/lib/models'
+import { filterRecipes, getSearchMatch, getTagsByUse } from '@/lib/recipes'
 import { useSettingsStore } from '@/stores/settings'
 
 const { authorized } = useAuth()
@@ -51,19 +53,35 @@ const setSortOption = (sortType: RecipeSortType, direction: 'asc' | 'desc') => {
 
 const searchTerm = ref('')
 useHistoryState('search', searchTerm)
+const selectedTags = ref<string[]>([])
+useHistoryState('tags', selectedTags)
+const onlyFavorites = ref(false)
+useHistoryState('favorites', onlyFavorites)
 
-const filteredRecipes = computed(() => {
-  if (!searchTerm.value) {
-    return recipes.value
-  }
-  const term = searchTerm.value.toLowerCase()
-  return recipes.value.filter((recipe) => {
-    return (
-      recipe.title.toLowerCase().includes(term) ||
-      (recipe.tags && recipe.tags.some((tag) => tag.toLowerCase().includes(term)))
-    )
+// A selected tag stays listed even if no recipe has it any more, so it can be turned off.
+const tags = computed(() => [...new Set([...getTagsByUse(recipes.value), ...selectedTags.value])])
+const toggleTag = (tag: string) => {
+  selectedTags.value = selectedTags.value.includes(tag)
+    ? selectedTags.value.filter((other) => other !== tag)
+    : [...selectedTags.value, tag]
+}
+
+const filtering = computed(
+  () => !!searchTerm.value.trim() || !!selectedTags.value.length || onlyFavorites.value
+)
+const clearFilters = () => {
+  searchTerm.value = ''
+  selectedTags.value = []
+  onlyFavorites.value = false
+}
+
+const filteredRecipes = computed(() =>
+  filterRecipes(recipes.value, {
+    term: searchTerm.value,
+    tags: selectedTags.value,
+    favorites: onlyFavorites.value
   })
-})
+)
 
 const sortedRecipes = computed(() => {
   const sorted = [...filteredRecipes.value].sort((a, b) => {
@@ -97,7 +115,7 @@ const sortedRecipes = computed(() => {
           v-model="searchTerm"
           type="search"
           aria-label="Search recipes"
-          placeholder="Search by name or tag..."
+          placeholder="Name, tag, or ingredient..."
           class="bg-card rounded-md border-none shadow-none"
         >
           <Search class="text-muted-foreground" :size="16" />
@@ -112,22 +130,60 @@ const sortedRecipes = computed(() => {
         @sort="setSortOption"
       />
     </div>
+    <div
+      v-if="recipes.length"
+      role="group"
+      aria-label="Filter recipes"
+      class="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+    >
+      <Button
+        :variant="onlyFavorites ? 'accent' : 'default'"
+        :class="['shrink-0', !onlyFavorites && 'bg-card text-card-foreground hover:bg-card-focus']"
+        :aria-pressed="onlyFavorites"
+        @click="onlyFavorites = !onlyFavorites"
+      >
+        <Heart :size="16" class="mr-2" :class="onlyFavorites && 'fill-current'" /> Favorites
+      </Button>
+      <Button
+        v-for="tag in tags"
+        :key="tag"
+        :variant="selectedTags.includes(tag) ? 'accent' : 'default'"
+        :class="[
+          'shrink-0',
+          !selectedTags.includes(tag) && 'bg-card text-card-foreground hover:bg-card-focus'
+        ]"
+        :aria-pressed="selectedTags.includes(tag)"
+        @click="toggleTag(tag)"
+      >
+        {{ tag }}
+      </Button>
+    </div>
     <StatusMessage v-if="pending" kind="loading">Loading recipes...</StatusMessage>
     <StatusMessage v-else-if="!sortedRecipes.length">
-      {{ searchTerm ? `No recipes match “${searchTerm}”` : 'No recipes yet' }}
-      <template v-if="searchTerm" #action>
-        <Button variant="secondary" @click="searchTerm = ''">Clear search</Button>
+      {{ filtering ? 'No recipes match' : 'No recipes yet' }}
+      <template v-if="filtering" #action>
+        <Button variant="secondary" @click="clearFilters">Clear filters</Button>
       </template>
     </StatusMessage>
     <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-      <RouterLink
-        v-for="recipe in sortedRecipes"
-        :key="recipe.id"
-        :to="{ name: 'recipe-detail', params: { id: recipe.id } }"
-        class="focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
-      >
-        <RecipeCard :recipe="recipe" :hoverable="true" />
-      </RouterLink>
+      <div v-for="recipe in sortedRecipes" :key="recipe.id" class="relative">
+        <RouterLink
+          :to="{ name: 'recipe-detail', params: { id: recipe.id } }"
+          class="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
+        >
+          <RecipeCard
+            :recipe="recipe"
+            :match="getSearchMatch(recipe, searchTerm)"
+            :hoverable="true"
+          />
+        </RouterLink>
+        <!-- Beside the link rather than in it, so that it is a control of its own. -->
+        <FavoriteButton
+          v-if="authorized"
+          :recipe="recipe"
+          class="bg-card text-card-foreground absolute top-3 right-3"
+        />
+      </div>
     </div>
   </PageContainer>
 </template>
