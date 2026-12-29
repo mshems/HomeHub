@@ -17,8 +17,6 @@ const props = defineProps<{
   income: number
   /** Whether `income` is an average of earlier months rather than this month's own. */
   averaged?: boolean
-  /** Whether the month is over, so that what was not spent has been saved. */
-  finished?: boolean
   loading?: boolean
 }>()
 
@@ -56,7 +54,7 @@ const segments = computed(() => [
     labelColor: 'hsl(199 80% 20%)'
   },
   {
-    name: props.finished ? 'Saved' : 'Not spent',
+    name: 'Saved',
     amount: saved.value,
     label: formatShare(saved.value, props.income),
     color: positiveColor.value,

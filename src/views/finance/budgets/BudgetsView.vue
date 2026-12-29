@@ -140,7 +140,6 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
         :categories="categories"
         :income="income.amount"
         :averaged="income.averaged"
-        :finished="finished"
         :loading="pending"
       />
 
