@@ -37,23 +37,23 @@ const share = (amount: number) =>
 const incomeName = computed(() => (props.averaged ? 'Avg. income' : 'Income'))
 
 const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
-const { positiveColor, negativeColor, warningColor } = useThemeColors(wrapper)
+const { positiveColor, highlightColor, accentColor } = useThemeColors(wrapper)
 
 // In bar order, starting from the left.
 const segments = computed(() => [
   {
     name: 'Needs',
     amount: needs.value,
-    color: warningColor.value,
-    text: 'text-warning-typography',
-    labelColor: 'hsl(47 80% 22%)'
+    color: highlightColor.value,
+    text: 'text-highlight-typography',
+    labelColor: 'hsl(265 70% 20%)'
   },
   {
     name: 'Wants',
     amount: wants.value,
-    color: negativeColor.value,
-    text: 'text-negative-typography',
-    labelColor: 'hsl(0 65% 30%)'
+    color: accentColor.value,
+    text: 'text-accent-typography',
+    labelColor: 'hsl(199 80% 20%)'
   },
   {
     name: 'Saved',

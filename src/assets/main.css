@@ -70,6 +70,8 @@
   --chart-negative: hsl(0 100 80);
   --chart-negative-alternate: hsl(0, 94%, 74%);
   --chart-warning: hsl(47, 82%, 67%);
+  --chart-accent: hsl(199 100 80);
+  --chart-highlight: hsl(265 100 80);
   --chart-muted: hsl(240 7 58);
   --chart-foreground: var(--foreground);
   --chart-background: var(--card);
@@ -153,6 +155,8 @@
   --chart-negative: hsl(0 100 75);
   --chart-negative-alternate: hsl(0, 54%, 60%);
   --chart-warning: hsl(47, 100%, 75%);
+  --chart-accent: hsl(199 100 75);
+  --chart-highlight: hsl(265 100 75);
   --chart-muted: hsl(232 8 64);
   --chart-grid: hsl(232 8 64 / 0.25);
 
@@ -231,6 +235,8 @@
   --color-chart-negative: var(--chart-negative);
   --color-chart-negative-alternate: var(--chart-negative-alternate);
   --color-chart-warning: var(--chart-warning);
+  --color-chart-accent: var(--chart-accent);
+  --color-chart-highlight: var(--chart-highlight);
   --color-chart-muted: var(--chart-muted);
   --color-chart-foreground: var(--chart-foreground);
   --color-chart-background: var(--chart-background);

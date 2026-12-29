@@ -19,7 +19,16 @@ test('the chart palette has light and dark values and Tailwind aliases', async (
   const root = css.match(/:root\s*\{([\s\S]*?)\n\}/)[1]
   const dark = css.match(/\.dark\s*\{([\s\S]*?)\n\}/)[1]
   const theme = css.match(/@theme inline\s*\{([\s\S]*?)\n\}/)[1]
-  for (const name of ['positive', 'negative', 'negative-alternate', 'warning', 'muted', 'grid']) {
+  for (const name of [
+    'positive',
+    'negative',
+    'negative-alternate',
+    'warning',
+    'accent',
+    'highlight',
+    'muted',
+    'grid'
+  ]) {
     const pattern = new RegExp(`--chart-${name}:\\s*([^;]+);`)
     assert.match(root, pattern)
     assert.match(dark, pattern)
@@ -31,6 +40,8 @@ test('the chart palette has light and dark values and Tailwind aliases', async (
     'negative',
     'negative-alternate',
     'warning',
+    'accent',
+    'highlight',
     'muted',
     'foreground',
     'background',
@@ -53,6 +64,8 @@ test('chart colors read semantic tokens and update when the theme changes', () =
     '--color-chart-negative': 'red',
     '--color-chart-negative-alternate': 'dark red',
     '--color-chart-warning': 'yellow',
+    '--color-chart-accent': 'blue',
+    '--color-chart-highlight': 'purple',
     '--color-chart-muted': 'grey',
     '--color-chart-grid': 'grid',
     '--color-chart-background': 'white',
@@ -106,6 +119,8 @@ test('chart colors read semantic tokens and update when the theme changes', () =
         negativeColor: 'red',
         negativeAlternateColor: 'dark red',
         warningColor: 'yellow',
+        accentColor: 'blue',
+        highlightColor: 'purple',
         mutedColor: 'grey',
         gridColor: 'grid',
         backgroundColor: 'white',

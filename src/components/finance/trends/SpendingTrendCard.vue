@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
-import { CalendarDays, ChevronDown, ChevronRight } from 'lucide-vue-next'
+import { CalendarDays, ChevronDown, ChevronRight, Ellipsis } from 'lucide-vue-next'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import TrendCategoryButton from '@/components/finance/trends/TrendCategoryButton.vue'
@@ -8,9 +8,15 @@ import SegmentedControl from '@/components/form/SegmentedControl.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { balanceType, formatBalance } from '@/lib/balance'
-import { categoryColors } from '@/lib/icons'
+import { categoryColors, defaultCategoryColor } from '@/lib/icons'
 import type { ICategory, ITransaction } from '@/lib/models'
-import { getFinishedAverage, getSpendingTrend, type ITrendLayer } from '@/lib/trends'
+import {
+  getFinishedAverage,
+  getSpendingTrend,
+  type ITrendLayer,
+  sortForStack,
+  splitLargest
+} from '@/lib/trends'
 import { balanceTextVariants } from '@/lib/variants'
 
 const props = defineProps<{
@@ -29,20 +35,29 @@ const splits = [
   { value: 'type', label: 'Needs and wants' }
 ] as const
 const typeColors: Record<string, string> = {
-  need: 'text-chart-warning',
-  want: 'text-chart-negative',
+  need: 'text-chart-highlight',
+  want: 'text-chart-accent',
   save: 'text-chart-positive'
 }
 
 const trend = computed(() => getSpendingTrend(props.transactions, props.categories, props.months))
 const current = computed(() => trend.value.months.length - 1)
 
-const SMALLER = 'smaller'
+// Choosing a month shows its amounts until it is chosen again.
+const chosen = ref<number>()
+const reset = () => (chosen.value = undefined)
+watch(() => props.months, reset)
+onClickOutside(useTemplateRef<HTMLElement>('content'), reset)
+const choose = (index: number) => (chosen.value = chosen.value === index ? undefined : index)
+
+// What the list shows: the largest categories of the chosen month, or of all months.
+const groups = computed(() => splitLargest(trend.value.categories, chosen.value))
+
 const add = (layers: ITrendLayer[]) =>
   trend.value.months.map((_, index) => layers.reduce((sum, { totals }) => sum + totals[index], 0))
 const focused = computed(() =>
   split.value === 'category'
-    ? [...trend.value.largest, ...trend.value.smaller].find(({ id }) => id === focus.value)
+    ? trend.value.categories.find(({ id }) => id === focus.value)
     : undefined
 )
 // Saved is what was put into savings, and whatever income was not spent.
@@ -57,54 +72,74 @@ const typeLayers = computed<ITrendLayer[]>(() => {
     ...(saved.some((amount) => amount > 0) ? [{ id: 'save', name: 'Saved', totals: saved }] : [])
   ]
 })
-// The picked category goes to the bottom, where its months line up.
+// Bars stack the categories in the same order, except that the picked one goes to the bottom, where
+// its months line up.
 const layers = computed<ITrendLayer[]>(() => {
   if (split.value === 'type') return typeLayers.value
-  const others = trend.value.smaller.filter(({ id }) => id !== focused.value?.id)
-  return [
-    ...(focused.value ? [focused.value] : []),
-    ...trend.value.largest.filter(({ id }) => id !== focused.value?.id),
-    ...(others.length ? [{ id: SMALLER, name: 'Smaller', totals: add(others) }] : [])
-  ]
+  const others = sortForStack(trend.value.categories).filter(({ id }) => id !== focused.value?.id)
+  return focused.value ? [focused.value, ...others] : others
 })
-// What each month's bar is made of.
-const stacks = computed(() =>
-  trend.value.months.map((_, index) => {
-    const filled = layers.value.filter(({ totals }) => totals[index] > 0)
-    return { layers: filled, total: filled.reduce((sum, { totals }) => sum + totals[index], 0) }
-  })
-)
-const income = computed(() => (split.value === 'type' ? trend.value.income : undefined))
-const smallerTotals = computed(() => add(trend.value.smaller))
+// Categories other than the picked one are lighter, and so is the current month, as it is not
+// finished.
+const segmentOpacity = (id: string, index: number) =>
+  (focused.value && id !== focused.value.id ? 0.25 : 1) * (index === current.value ? 0.45 : 1)
+const smallerTotals = computed(() => add(groups.value.smaller))
 const layerColor = (id: string) =>
-  typeColors[id] ?? categoryColors[id] ?? (id === SMALLER ? 'text-muted-foreground/60' : '')
+  id === COMBINED
+    ? 'text-muted-foreground/50'
+    : (typeColors[id] ?? categoryColors[id] ?? defaultCategoryColor)
 
+// Saved fills the bars up to the income.
+const highest = computed(() =>
+  Math.max(1, ...trend.value.totals, ...(split.value === 'type' ? trend.value.income : []))
+)
 // Round gridlines, at most four of them above zero.
 const step = computed(() => {
-  const highest = Math.max(1, ...trend.value.totals, ...(income.value ?? []))
-  const power = 10 ** Math.floor(Math.log10(highest / 4))
-  return [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n * 4 >= highest) ?? highest
+  const power = 10 ** Math.floor(Math.log10(highest.value / 4))
+  return (
+    [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n * 4 >= highest.value) ?? highest.value
+  )
 })
-const top = computed(
-  () =>
-    Math.ceil(Math.max(1, ...trend.value.totals, ...(income.value ?? [])) / step.value) * step.value
-)
+const top = computed(() => Math.ceil(highest.value / step.value) * step.value)
 const ticks = computed(() =>
   Array.from({ length: Math.round(top.value / step.value) + 1 }, (_, index) => index * step.value)
 )
 const height = (amount: number) => `${(amount / top.value) * 100}%`
 
-// Choosing a month shows its amounts until it is chosen again.
-const chosen = ref<number>()
-const reset = () => (chosen.value = undefined)
-watch(() => props.months, reset)
-onClickOutside(useTemplateRef<HTMLElement>('content'), reset)
-const choose = (index: number) => (chosen.value = chosen.value === index ? undefined : index)
+/** Segments under this share of the chart's height are too thin to tell apart. */
+const THIN = 0.02
+const COMBINED = 'combined'
+// What each month's bar is made of, from the bottom up. Thin categories share a segment at the top,
+// except for the picked one.
+const stacks = computed(() =>
+  trend.value.months.map((_, index) => {
+    const segments = layers.value
+      .map(({ id, totals }) => ({ id, amount: totals[index] }))
+      .filter(({ amount }) => amount > 0)
+    const total = segments.reduce((sum, { amount }) => sum + amount, 0)
+    const isThin = ({ id, amount }: (typeof segments)[number]) =>
+      split.value === 'category' && id !== focused.value?.id && amount < top.value * THIN
+    const thin = segments.filter(isThin)
+    if (thin.length < 2) return { segments, total }
+    const combined = thin.reduce((sum, { amount }) => sum + amount, 0)
+    return {
+      segments: [
+        ...segments.filter((segment) => !isThin(segment)),
+        { id: COMBINED, amount: combined }
+      ],
+      total
+    }
+  })
+)
 
 const money = (amount: number) => formatBalance(amount, true, 0)
 const amount = (totals: number[]) =>
   chosen.value === undefined ? getFinishedAverage(totals) : totals[chosen.value]
 const shown = (totals: number[]) => money(amount(totals))
+const shareOfIncome = (totals: number[]) => {
+  const income = amount(trend.value.income)
+  return income > 0 ? `${Math.round((amount(totals) / income) * 100)}%` : '—'
+}
 // Income less spending in an average finished month.
 const net = computed(
   () => getFinishedAverage(trend.value.income) - getFinishedAverage(trend.value.totals)
@@ -114,11 +149,11 @@ const netColor = computed(() =>
   balanceTextVariants({ variant: balanceType(Math.round(net.value)) })
 )
 // Listed largest first by the amounts on show. The bars keep their own order, so that a
-// category stays in the same place from month to month.
+// category stays in much the same place from bar to bar.
 const sorted = (list: ITrendLayer[]) =>
   [...list].sort((a, b) => amount(b.totals) - amount(a.totals))
-const largest = computed(() => sorted(trend.value.largest))
-const smaller = computed(() => sorted(trend.value.smaller))
+const largest = computed(() => sorted(groups.value.largest))
+const smaller = computed(() => sorted(groups.value.smaller))
 const period = computed(() => {
   if (chosen.value === undefined) return 'Monthly average'
   const month = trend.value.months[chosen.value].toFormat('LLLL yyyy')
@@ -195,44 +230,25 @@ const categoryLink = computed(() => {
               :aria-label="`${month.toFormat('LLLL yyyy')}: ${money(headline[index])}`"
               @click="choose(index)"
             >
-              <!-- The current month is lighter, as it is not finished. -->
-              <span
-                class="flex h-full w-3/5 max-w-8 flex-col justify-end"
-                :class="index === current && 'opacity-45'"
-              >
-                <!-- Rounded as a whole, so a thin top layer does not lose the corners. -->
+              <span class="relative flex h-full w-3/5 max-w-8 flex-col justify-end">
+                <!-- Rounded as a whole, so a thin top layer does not lose the corners. Solid, so that
+                     gridlines do not show through lighter segments. -->
                 <span
-                  class="flex flex-col-reverse gap-px overflow-hidden rounded-t"
+                  class="bg-card flex flex-col-reverse gap-px overflow-hidden rounded-t"
                   :style="{ height: height(stacks[index].total) }"
                 >
                   <span
-                    v-for="layer in stacks[index].layers"
-                    :key="layer.id"
+                    v-for="segment in stacks[index].segments"
+                    :key="segment.id"
                     class="min-h-0 bg-current"
-                    :class="[
-                      layerColor(layer.id),
-                      focused && layer.id !== focused.id && 'opacity-25'
-                    ]"
-                    :style="{ flex: `${layer.totals[index]} 0 0` }"
+                    :class="layerColor(segment.id)"
+                    :style="{
+                      flex: `${segment.amount} 0 0`,
+                      opacity: segmentOpacity(segment.id, index)
+                    }"
                   />
                 </span>
               </span>
-              <!-- Only drawn when spending went over income, across the bar like the budget's. -->
-              <svg
-                v-if="income && trend.totals[index] > income[index]"
-                class="absolute h-px w-3/5 max-w-8"
-                :style="{ bottom: height(income[index]) }"
-                aria-hidden="true"
-              >
-                <line
-                  x1="0"
-                  y1="0.5"
-                  x2="100%"
-                  y2="0.5"
-                  stroke="#000000aa"
-                  stroke-dasharray="4 3"
-                />
-              </svg>
             </button>
           </div>
         </div>
@@ -282,7 +298,10 @@ const categoryLink = computed(() => {
           </template>
         </div>
 
-        <ul class="mt-2 grid grid-cols-2 gap-x-5 gap-y-1 text-sm sm:grid-cols-3 sm:gap-x-8">
+        <ul
+          class="mt-2 grid gap-x-5 gap-y-1 text-sm sm:grid-cols-3 sm:gap-x-8"
+          :class="split === 'category' && 'grid-cols-2'"
+        >
           <template v-if="split === 'category'">
             <li v-for="category in largest" :key="category.id">
               <TrendCategoryButton
@@ -293,47 +312,39 @@ const categoryLink = computed(() => {
                 <span class="font-medium">{{ shown(category.totals) }}</span>
               </TrendCategoryButton>
             </li>
-            <li v-if="trend.smaller.length">
+            <li v-if="smaller.length">
               <button
                 type="button"
                 class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden"
                 :aria-expanded="expanded"
                 @click="expanded = !expanded"
               >
-                <span class="grid size-4 shrink-0 place-items-center">
-                  <span class="size-2.5 rounded-full bg-current" :class="layerColor(SMALLER)" />
-                </span>
-                <span class="truncate">{{ trend.smaller.length }} smaller</span>
+                <Ellipsis class="text-muted-foreground size-4 shrink-0" />
+                <span class="truncate">{{ smaller.length }} more</span>
                 <ChevronDown class="size-4 shrink-0" :class="expanded && 'rotate-180'" />
                 <span class="ml-auto font-medium tabular-nums">{{ shown(smallerTotals) }}</span>
               </button>
             </li>
           </template>
           <template v-else>
-            <li v-for="layer in layers" :key="layer.id" class="flex items-center gap-2 py-1.5">
-              <span class="size-2.5 rounded-full bg-current" :class="layerColor(layer.id)" />
+            <li v-for="layer in typeLayers" :key="layer.id" class="flex items-center gap-2 py-1.5">
+              <span class="grid size-4 shrink-0 place-items-center">
+                <span class="size-2.5 rounded-full bg-current" :class="layerColor(layer.id)" />
+              </span>
               {{ layer.name }}
               <span class="ml-auto font-medium tabular-nums">{{ shown(layer.totals) }}</span>
-            </li>
-            <li v-if="income" class="flex items-center gap-2 py-1.5">
-              <svg class="text-muted-foreground h-px w-2.5" aria-hidden="true">
-                <line
-                  x1="0"
-                  y1="0.5"
-                  x2="100%"
-                  y2="0.5"
-                  stroke="currentColor"
-                  stroke-dasharray="4 2"
-                />
-              </svg>
-              Income
-              <span class="ml-auto font-medium tabular-nums">{{ shown(income) }}</span>
+              <span
+                class="text-muted-foreground w-10 text-right tabular-nums"
+                title="Share of income"
+              >
+                {{ shareOfIncome(layer.totals) }}
+              </span>
             </li>
           </template>
         </ul>
 
         <ul
-          v-if="split === 'category' && expanded && trend.smaller.length"
+          v-if="split === 'category' && expanded && smaller.length"
           class="bg-muted mt-2 grid grid-cols-2 gap-x-5 rounded-lg px-3 py-2 text-sm sm:grid-cols-3 sm:gap-x-8"
         >
           <li v-for="category in smaller" :key="category.id">

@@ -11,7 +11,7 @@ export interface ITrendLayer {
   totals: number[]
 }
 
-/** How many categories are drawn on their own; the others share a layer. */
+/** How many categories are listed on their own; the others are behind a button. */
 const LARGEST = 5
 
 // A fixed order from the bottom of the bars up, which keeps look-alike colors apart.
@@ -33,6 +33,9 @@ const stackPosition = (id: string) => {
   const index = stackOrder.indexOf(id)
   return index < 0 ? stackOrder.length : index
 }
+/** Puts categories in the order they are stacked in. */
+export const sortForStack = (categories: ITrendLayer[]) =>
+  [...categories].sort((a, b) => stackPosition(a.id) - stackPosition(b.id))
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 const addUp = (lists: number[][], length: number) =>
@@ -41,6 +44,22 @@ const addUp = (lists: number[][], length: number) =>
 /** The average of the finished months: all but the last, which is still under way. */
 export const getFinishedAverage = (totals: number[]) =>
   totals.length > 1 ? sum(totals.slice(0, -1)) / (totals.length - 1) : 0
+
+/**
+ * Splits categories, given largest first overall, into the few to list on their own and the rest.
+ * With a `month`, an index into the totals, the largest are those of that month.
+ */
+export const splitLargest = (categories: ITrendLayer[], month?: number) => {
+  // The sort is stable, so categories with equal amounts keep their overall order.
+  const ranked =
+    month === undefined
+      ? categories
+      : [...categories].sort((a, b) => b.totals[month] - a.totals[month])
+  return {
+    largest: sortForStack(ranked.slice(0, LARGEST)),
+    smaller: ranked.slice(LARGEST)
+  }
+}
 
 /**
  * Spending in the `count` finished months before `now` and, last, in the current month so far.
@@ -87,10 +106,8 @@ export const getSpendingTrend = (
       length
     ),
     income: totalsOf('income'),
-    largest: spending
-      .slice(0, LARGEST)
-      .sort((a, b) => stackPosition(a.id) - stackPosition(b.id)) as ITrendLayer[],
-    smaller: spending.slice(LARGEST) as ITrendLayer[],
+    /** Largest first. */
+    categories: spending as ITrendLayer[],
     types: types.filter(({ id, totals }) => id !== 'save' || sum(totals) > 0)
   }
 }

@@ -9,6 +9,8 @@ const TOKENS = {
   mutedColor: ['--color-chart-muted', 'hsl(240 7 58)'],
   gridColor: ['--color-chart-grid', 'hsl(240 7 58 / 0.25)'],
   backgroundColor: ['--color-chart-background', 'hsl(0 0 100)'],
+  highlightColor: ['--color-chart-highlight', 'hsl(265 55 55)'],
+  accentColor: ['--color-chart-accent', 'hsl(199 45 53)'],
   resolvedColor: ['--color-chart-foreground', 'currentColor']
 } as const
 

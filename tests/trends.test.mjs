@@ -11,7 +11,7 @@ const server = await createServer({
 })
 after(() => server.close())
 
-const { getFinishedAverage, getSpendingTrend, getTopPlaces } =
+const { getFinishedAverage, getSpendingTrend, getTopPlaces, splitLargest } =
   await server.ssrLoadModule('/src/lib/trends.ts')
 const { DateTime } = await server.ssrLoadModule('luxon')
 
@@ -62,15 +62,33 @@ test('the five largest categories stand alone, in a fixed order', () => {
     1,
     now
   )
+  const { largest, smaller } = splitLargest(trend.categories)
   assert.deepEqual(
-    trend.largest.map(({ id }) => id),
+    largest.map(({ id }) => id),
     ['home', 'groceries', 'restaurants', 'travel', 'utilities']
   )
   assert.deepEqual(
-    trend.smaller.map(({ id }) => id),
+    smaller.map(({ id }) => id),
     ['pets']
   )
   assert.deepEqual(trend.totals, [311, 0])
+})
+
+test('the largest categories can be those of one month', () => {
+  const amounts = { utilities: 60, restaurants: 50, home: 90, pets: 1, groceries: 40, travel: 70 }
+  const { categories } = getSpendingTrend(
+    [...Object.entries(amounts).map(([id, amount]) => tx(id, -amount, 4)), tx('pets', -30, 5)],
+    Object.keys(amounts).map((id) => category(id)),
+    2,
+    now
+  )
+  const ids = (month) => {
+    const { largest, smaller } = splitLargest(categories, month)
+    return [largest.map(({ id }) => id), smaller.map(({ id }) => id)]
+  }
+  assert.deepEqual(ids(0)[1], ['pets'])
+  // Nothing else was spent in May, so the rest keep their overall order.
+  assert.deepEqual(ids(1), [['home', 'restaurants', 'travel', 'utilities', 'pets'], ['groceries']])
 })
 
 test('spending is split into needs and wants, and savings when there are any', () => {
