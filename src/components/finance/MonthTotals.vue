@@ -62,7 +62,7 @@ const amountSize = computed(() => {
         <span class="truncate">{{ card.label }}</span>
       </dt>
       <dd
-        class="font-title leading-6 font-semibold whitespace-nowrap sm:text-xl"
+        class="font-title text-right leading-6 font-semibold whitespace-nowrap sm:text-xl"
         :class="amountSize"
       >
         <SkeletonText v-if="loading" class="w-20" />
