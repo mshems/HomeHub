@@ -18,6 +18,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   Soup,
+  Tag,
   Utensils,
   Repeat2,
   Wallet
@@ -40,6 +41,10 @@ export const categoryIcons: StringToFn = {
   transfer: ArrowLeftRight,
   subscriptions: Repeat2
 }
+
+/** For categories without an icon of their own. */
+export const defaultCategoryIcon = Tag
+export const defaultCategoryColor = 'text-muted-foreground'
 
 export const categoryColors: Record<string, string> = {
   activities: 'text-lime-600 dark:text-lime-400',

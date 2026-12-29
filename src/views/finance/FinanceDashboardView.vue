@@ -10,7 +10,6 @@ import RecurringCard from '@/components/finance/RecurringCard.vue'
 import YearCashFlowCard from '@/components/finance/YearCashFlowCard.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
-import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
 import { getTransactionsInWindow } from '@/composables/transactions'
@@ -49,15 +48,17 @@ const summary = computed(() => {
     <PageHeader title="Finance">
       <AddTransactionButton />
     </PageHeader>
-    <StatusMessage v-if="pending" kind="loading">Loading finances...</StatusMessage>
-    <template v-else>
-      <MonthSpendingCard :transactions="transactions" :budget="monthlyBudget" :month="now" />
-      <BudgetsCard v-bind="summary" :month="now" />
-      <LatestCard :transactions="transactions" />
-      <div class="grid gap-4 sm:grid-cols-2">
-        <YearCashFlowCard :transactions="transactions" :today="now" />
-        <RecurringCard />
-      </div>
-    </template>
+    <MonthSpendingCard
+      :transactions="transactions"
+      :budget="monthlyBudget"
+      :month="now"
+      :loading="pending"
+    />
+    <BudgetsCard v-bind="summary" :month="now" :loading="pending" />
+    <LatestCard :transactions="transactions" :loading="pending" />
+    <div class="grid gap-4 sm:grid-cols-2">
+      <YearCashFlowCard :transactions="transactions" :today="now" :loading="pending" />
+      <RecurringCard />
+    </div>
   </PageContainer>
 </template>

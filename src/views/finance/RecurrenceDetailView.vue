@@ -7,6 +7,7 @@ import BackLink from '@/components/finance/BackLink.vue'
 import DetailAmount from '@/components/finance/DetailAmount.vue'
 import DetailHeader from '@/components/finance/DetailHeader.vue'
 import DetailRow from '@/components/finance/DetailRow.vue'
+import DetailSkeleton from '@/components/finance/DetailSkeleton.vue'
 import RecurrencePayments from '@/components/finance/RecurrencePayments.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
@@ -27,8 +28,9 @@ import {
 
 const props = defineProps<{ id: string }>()
 const recurrence = getRecurringTransaction(() => props.id)
-const { error: loadError, pending } = recurrence
+const { error: loadError, pending: recurrencePending } = recurrence
 const category = getCategory(() => recurrence.value?.category)
+const { pending: categoryPending } = category
 const endRecurrence = useEndRecurringTransaction()
 const type = computed(() => (recurrence.value ? balanceType(recurrence.value.amount) : 'neutral'))
 // A date with its label, which depends on whether it has passed.
@@ -47,6 +49,12 @@ const yearly = computed(() => (recurrence.value ? getYearlyAmount(recurrence.val
 
 const transactions = getTransactionsList()
 const { pending: transactionsPending } = transactions
+// The category and payments are waited for as well, so that the rows do not come one by one.
+const pending = computed(
+  () =>
+    recurrencePending.value ||
+    (!!recurrence.value && (categoryPending.value || transactionsPending.value))
+)
 const payments = computed(() =>
   recurrence.value && !transactionsPending.value
     ? getRecurrencePayments(recurrence.value, transactions.value)
@@ -93,15 +101,19 @@ const onEnd = async () => {
   <PageContainer>
     <div>
       <BackLink :to="{ name: 'recurrences' }" label="Recurring" returns class="pb-4" />
-      <DetailHeader v-if="recurrence" :title="recurrence.name" :category-id="category?.id" series />
+      <DetailHeader
+        v-if="recurrence || pending"
+        :title="recurrence?.name ?? ''"
+        :category-id="recurrence?.category"
+        :loading="!recurrence"
+        series
+      />
     </div>
 
     <StatusMessage v-if="loadError" kind="error">
       {{ loadError.message || 'Unable to load recurring transaction' }}
     </StatusMessage>
-    <StatusMessage v-else-if="pending" kind="loading">
-      Loading recurring transaction...
-    </StatusMessage>
+    <DetailSkeleton v-else-if="pending" label="Loading recurring transaction..." :rows="4" />
     <StatusMessage v-else-if="!recurrence">
       Recurring transaction not found.
       <template #action>
@@ -111,7 +123,7 @@ const onEnd = async () => {
       </template>
     </StatusMessage>
 
-    <Card v-if="recurrence">
+    <Card v-if="recurrence && !pending">
       <CardContent class="space-y-5 pt-6 text-base">
         <DetailAmount :type="type" :caption="schedule">
           {{ formatBalance(recurrence.amount, true) }}
@@ -174,6 +186,6 @@ const onEnd = async () => {
       </CardFooter>
     </Card>
 
-    <RecurrencePayments v-if="payments.length" :payments="payments.slice(0, 3)" />
+    <RecurrencePayments v-if="payments.length && !pending" :payments="payments.slice(0, 3)" />
   </PageContainer>
 </template>

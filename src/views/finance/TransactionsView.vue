@@ -15,6 +15,7 @@ import TransactionFilters from '@/components/finance/tx/TransactionFilters.vue'
 import TransactionList from '@/components/finance/tx/TransactionList.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useMonthlyBudget } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
@@ -43,7 +44,7 @@ const { data: transactions, pending } = getTransactionsInWindow(
   computed(() => date.value.endOf('month'))
 )
 const categories = getCategoriesList()
-const { amount: monthlyBudget } = useMonthlyBudget()
+const { amount: monthlyBudget, pending: budgetPending } = useMonthlyBudget()
 
 const { transactions: monthTx } = useFilteredTransactions(
   transactions,
@@ -82,16 +83,19 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <div class="flex flex-wrap gap-3">
-        <BalanceMiniCard :balance="totals.income" title="In">
+        <BalanceMiniCard :balance="totals.income" :loading="pending" title="In">
           <PiggyBank aria-hidden="true" />
           <span class="sr-only">In</span>
         </BalanceMiniCard>
-        <BalanceMiniCard :balance="totals.spent" title="Out">
+        <BalanceMiniCard :balance="totals.spent" :loading="pending" title="Out">
           <Wallet aria-hidden="true" />
           <span class="sr-only">Out</span>
         </BalanceMiniCard>
-        <BalanceMiniCard :balance="totals.net" title="Net">
+        <BalanceMiniCard :balance="totals.net" :loading="pending" title="Net">
+          <!-- Which icon it is depends on the amount. -->
+          <Skeleton v-if="pending" class="size-6" />
           <component
+            v-else
             :is="totals.net >= 0 ? BanknoteArrowUp : BanknoteArrowDown"
             aria-hidden="true"
           />
@@ -99,7 +103,12 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
         </BalanceMiniCard>
       </div>
 
-      <MonthlySpendingBar :transactions="monthTx" :month="date" :budget="monthlyBudget" />
+      <MonthlySpendingBar
+        :transactions="monthTx"
+        :month="date"
+        :budget="monthlyBudget"
+        :loading="pending || budgetPending"
+      />
 
       <Card>
         <CardContent class="flex flex-col gap-2 p-2">

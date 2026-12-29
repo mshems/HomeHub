@@ -7,5 +7,5 @@ defineProps<{
 </script>
 
 <template>
-  <component :is="mealIcons[meal]" />
+  <component :is="mealIcons[meal] ?? mealIcons.other" />
 </template>

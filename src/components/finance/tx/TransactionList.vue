@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinanceListSkeleton from './FinanceListSkeleton.vue'
 import ListItemLink from './ListItemLink.vue'
 import TransactionListItem from './TransactionListItem.vue'
 import { DateTime } from 'luxon'
@@ -18,7 +19,8 @@ defineProps<{
 </script>
 
 <template>
-  <div class="flex flex-col gap-1">
+  <FinanceListSkeleton v-if="loading" label="Loading transactions..." />
+  <div v-else class="flex flex-col gap-1">
     <ListItemLink
       v-for="t of transactions"
       :key="t.id"
@@ -28,7 +30,6 @@ defineProps<{
     >
       <TransactionListItem :transaction="t" />
     </ListItemLink>
-    <StatusMessage v-if="loading" kind="loading">Loading transactions...</StatusMessage>
-    <StatusMessage v-else-if="transactions.length === 0">No transactions found</StatusMessage>
+    <StatusMessage v-if="transactions.length === 0">No transactions found</StatusMessage>
   </div>
 </template>

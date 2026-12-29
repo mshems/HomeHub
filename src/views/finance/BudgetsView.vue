@@ -9,10 +9,12 @@ import BudgetPace from '@/components/finance/BudgetPace.vue'
 import BudgetProgress from '@/components/finance/BudgetProgress.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
+import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
@@ -95,27 +97,47 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
     </FinanceHeader>
     <MonthHeader :date="date" @onChange="show" />
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <StatusMessage v-if="pending" kind="loading">Loading budgets...</StatusMessage>
-      <template v-else>
-        <WidgetCard
-          title="Transactions"
-          :to="{ name: 'transactions-list', query: { m: date.month, y: date.year } }"
-        >
-          <BudgetPace :transactions="monthTx" :budget="monthlyBudget" :month="date" />
-        </WidgetCard>
-
-        <NeedsWantsSavedBar
+      <WidgetCard
+        title="Transactions"
+        :to="{ name: 'transactions-list', query: { m: date.month, y: date.year } }"
+      >
+        <BudgetPace
           :transactions="monthTx"
-          :categories="categories"
-          :income="income.amount"
-          :averaged="income.averaged"
+          :budget="monthlyBudget"
+          :month="date"
+          :loading="pending"
         />
+      </WidgetCard>
 
-        <Card>
-          <CardHeader class="pb-4">
-            <CardTitle>Categories</CardTitle>
-          </CardHeader>
-          <CardContent class="flex flex-col gap-2 p-2 pt-0">
+      <NeedsWantsSavedBar
+        :transactions="monthTx"
+        :categories="categories"
+        :income="income.amount"
+        :averaged="income.averaged"
+        :loading="pending"
+      />
+
+      <Card>
+        <CardHeader class="pb-4">
+          <CardTitle>Categories</CardTitle>
+        </CardHeader>
+        <CardContent class="flex flex-col gap-2 p-2 pt-0">
+          <LoadingRegion v-if="pending" label="Loading budgets..." class="flex flex-col gap-2">
+            <!-- Laid out like BudgetProgress. -->
+            <div v-for="row in 8" :key="row" class="flex flex-col gap-2 p-3">
+              <div class="flex items-center gap-2 sm:gap-3">
+                <Skeleton class="size-8 shrink-0 rounded-lg sm:size-10" />
+                <span class="min-w-0 grow"><SkeletonText class="w-24" /></span>
+                <Skeleton class="h-8 w-16 shrink-0 sm:w-28 md:w-40" />
+                <div class="w-20 shrink-0 text-right">
+                  <div><SkeletonText class="w-12" /></div>
+                  <div class="font-serif text-sm"><SkeletonText class="w-14" /></div>
+                </div>
+              </div>
+              <Skeleton class="h-2 rounded-full" />
+            </div>
+          </LoadingRegion>
+          <template v-else>
             <p
               v-if="overAllocated >= 0.005"
               class="text-negative-typography px-3 font-serif text-sm"
@@ -157,9 +179,9 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
                 </CardContent>
               </Card>
             </RouterLink>
-          </CardContent>
-        </Card>
-      </template>
+          </template>
+        </CardContent>
+      </Card>
     </div>
   </PageContainer>
 </template>

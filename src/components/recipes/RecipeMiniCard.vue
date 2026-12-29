@@ -16,7 +16,11 @@ defineProps<{ recipe: IRecipe; hoverable?: boolean }>()
     <CardContent class="flex gap-3 px-0 py-0">
       <div class="flex-shrink-0">
         <template v-if="recipe.image">
-          <img :src="recipe.image" :alt="recipe.title" class="h-16 w-16 rounded-md object-cover" />
+          <img
+            :src="recipe.image"
+            :alt="recipe.title"
+            class="bg-secondary h-16 w-16 rounded-md object-cover"
+          />
         </template>
         <template v-else>
           <div class="bg-secondary flex h-16 w-16 items-center justify-center rounded-md">

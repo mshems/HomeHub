@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 import MonthlySpendingChart from '@/components/charts/MonthlySpendingChart.vue'
 import BackLink from '@/components/finance/BackLink.vue'
 import BudgetEditor from '@/components/finance/BudgetEditor.vue'
+import CategoryDetailSkeleton from '@/components/finance/CategoryDetailSkeleton.vue'
 import DetailAmount from '@/components/finance/DetailAmount.vue'
 import DetailRow from '@/components/finance/DetailRow.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
@@ -16,6 +17,7 @@ import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
+import { SkeletonText } from '@/components/ui/skeleton'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategory } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
@@ -107,16 +109,19 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
         returns
         class="pb-4"
       />
-      <PageHeader :title="pending ? 'Category' : name">
+      <PageHeader :title="pending ? '' : name">
         <template #before-title>
-          <CategoryTile v-if="!pending" :category="id" />
+          <CategoryTile :category="id" />
+        </template>
+        <template v-if="pending" #after-title>
+          <span><SkeletonText class="w-40" /><span class="sr-only">Category</span></span>
         </template>
       </PageHeader>
     </div>
     <MonthHeader :date="date" @onChange="show" />
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <StatusMessage v-if="pending" kind="loading">Loading category...</StatusMessage>
+      <CategoryDetailSkeleton v-if="pending" />
       <StatusMessage v-else-if="!found">Category not found.</StatusMessage>
       <template v-else>
         <Card>

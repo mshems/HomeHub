@@ -5,10 +5,10 @@ import { computed, ref } from 'vue'
 import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import SpendingTrendCard from '@/components/finance/trends/SpendingTrendCard.vue'
+import SpendingTrendSkeleton from '@/components/finance/trends/SpendingTrendSkeleton.vue'
 import TopPlacesCard from '@/components/finance/trends/TopPlacesCard.vue'
 import SegmentedControl from '@/components/form/SegmentedControl.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
-import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { getCategoriesList } from '@/composables/categories'
 import { useHistoryState } from '@/composables/navigation'
 import { getTransactionsInWindow } from '@/composables/transactions'
@@ -57,16 +57,20 @@ const focused = computed(() =>
       <span class="text-muted-foreground px-2" aria-hidden="true">months</span>
     </SegmentedControl>
 
-    <StatusMessage v-if="pending" kind="loading">Loading trends...</StatusMessage>
-    <template v-else>
-      <SpendingTrendCard
-        v-model:split="view.split"
-        v-model:focus="view.focus"
-        :transactions="transactions"
-        :categories="categories"
-        :months="months"
-      />
-      <TopPlacesCard :transactions="transactions" :months="months" :category="focused" />
-    </template>
+    <SpendingTrendSkeleton v-if="pending" :months="months" />
+    <SpendingTrendCard
+      v-else
+      v-model:split="view.split"
+      v-model:focus="view.focus"
+      :transactions="transactions"
+      :categories="categories"
+      :months="months"
+    />
+    <TopPlacesCard
+      :transactions="transactions"
+      :months="months"
+      :category="focused"
+      :loading="pending"
+    />
   </PageContainer>
 </template>

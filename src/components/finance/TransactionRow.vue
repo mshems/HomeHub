@@ -2,6 +2,7 @@
 import { DateTime } from 'luxon'
 
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
+import { SkeletonText } from '@/components/ui/skeleton'
 import { getUser } from '@/composables/users'
 import { balanceType, formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
@@ -10,6 +11,7 @@ import type { ITransaction } from '@/lib/models'
 const props = defineProps<{ transaction: ITransaction; note?: string }>()
 
 const user = getUser(() => props.transaction.paid_by)
+const { pending } = user
 </script>
 
 <template>
@@ -31,7 +33,10 @@ const user = getUser(() => props.transaction.paid_by)
       >
         {{ formatBalance(transaction.amount, true) }}
       </span>
-      <span class="text-muted-foreground block font-serif text-sm">{{ user?.name }}</span>
+      <span class="text-muted-foreground block font-serif text-sm">
+        <SkeletonText v-if="pending" class="w-10" />
+        <template v-else>{{ user?.name }}</template>
+      </span>
     </span>
   </RouterLink>
 </template>

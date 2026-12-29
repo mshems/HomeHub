@@ -3,7 +3,9 @@ import MealPrepDialog from './MealPrepDialog.vue'
 import { Plus } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 
+import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import MealPrepMeal from '@/components/mealprep/MealPrepMeal.vue'
+import MealPrepMealSkeleton from '@/components/mealprep/MealPrepMealSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { useCollection } from '@/composables/collections'
 import { useAddMeal } from '@/composables/mealprep'
@@ -17,6 +19,7 @@ const props = defineProps({
 })
 const date = DateTime.fromISO(props.day)
 const { collection: meals, remove } = useCollection(`data/mealprep/${props.day}/meals`)
+const { pending } = meals
 const addMeal = useAddMeal()
 const updateMeal = (id: string, mealData: Omit<IMeal, 'id'>, timestamp: number) => {
   remove(id)
@@ -43,7 +46,10 @@ const updateMeal = (id: string, mealData: Omit<IMeal, 'id'>, timestamp: number) 
         </Button>
       </MealPrepDialog>
     </div>
-    <div class="flex flex-wrap gap-3">
+    <LoadingRegion v-if="pending" label="Loading meals...">
+      <MealPrepMealSkeleton />
+    </LoadingRegion>
+    <div v-else class="flex flex-wrap gap-3">
       <template v-for="meal in meals" :key="meal.id">
         <MealPrepDialog
           :meal="meal as IMeal"

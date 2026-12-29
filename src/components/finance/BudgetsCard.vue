@@ -3,7 +3,9 @@ import type { DateTime } from 'luxon'
 import { computed } from 'vue'
 
 import BudgetBar from '@/components/finance/BudgetBar.vue'
+import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { formatBalance } from '@/lib/balance'
 import { OTHER_BUDGET_ID } from '@/lib/budgets'
@@ -15,6 +17,7 @@ const props = defineProps<{
   /** Spending in categories without a budget, which comes out of what the others leave. */
   unbudgeted: number
   month: DateTime
+  loading?: boolean
 }>()
 
 const query = computed(() => ({ m: props.month.month, y: props.month.year }))
@@ -52,9 +55,26 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 <template>
   <WidgetCard title="Budgets" :to="{ name: 'budgets', query }">
     <template #action>
-      <span v-if="over" class="text-muted-foreground text-sm">{{ over }} over</span>
+      <span v-if="over && !loading" class="text-muted-foreground text-sm">{{ over }} over</span>
     </template>
-    <ul class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+    <LoadingRegion
+      v-if="loading"
+      label="Loading budgets..."
+      class="grid gap-x-8 gap-y-4 sm:grid-cols-2"
+    >
+      <div v-for="row in 5" :key="row" class="py-1">
+        <div class="mb-2 flex items-center gap-3">
+          <Skeleton class="size-9 shrink-0 rounded-lg" />
+          <span class="min-w-0 grow"><SkeletonText class="w-24" /></span>
+          <span class="shrink-0 text-right">
+            <span class="block"><SkeletonText class="w-16" /></span>
+            <span class="block text-sm"><SkeletonText class="w-20" /></span>
+          </span>
+        </div>
+        <Skeleton class="h-2 rounded-full" />
+      </div>
+    </LoadingRegion>
+    <ul v-else class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
       <li v-for="row in rows" :key="row.id" class="min-w-0">
         <RouterLink
           :to="row.to"

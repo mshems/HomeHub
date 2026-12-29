@@ -4,7 +4,7 @@ import { computed } from 'vue'
 
 import { Card, CardContent } from '@/components/ui/card'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
-import { getCategory } from '@/composables/categories'
+import { SkeletonText } from '@/components/ui/skeleton'
 import { getUser } from '@/composables/users'
 import { balanceType, formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
@@ -13,7 +13,7 @@ import type { ITransaction } from '@/lib/models'
 const props = defineProps<{ transaction: ITransaction; variant?: 'default' | 'pending' }>()
 
 const user = getUser(props.transaction.paid_by)
-const category = getCategory(props.transaction.category)
+const { pending: userPending } = user
 const income = computed(() => balanceType(props.transaction.amount) === 'credit')
 </script>
 
@@ -21,7 +21,7 @@ const income = computed(() => balanceType(props.transaction.amount) === 'credit'
   <Card :hoverable="true" :variant="variant">
     <CardContent class="flex flex-row justify-between p-3 font-sans">
       <div class="flex flex-row items-center gap-3">
-        <CategoryTile v-if="category" :category="category.id" />
+        <CategoryTile :category="transaction.category" />
         <div>
           <div>{{ transaction.name }}</div>
           <div class="text-muted-foreground flex items-center font-serif text-sm">
@@ -35,7 +35,8 @@ const income = computed(() => balanceType(props.transaction.amount) === 'credit'
           {{ formatBalance(transaction.amount, true) }}
         </div>
         <div class="ellipsis text-muted-foreground font-serif text-sm">
-          {{ user?.name }}
+          <SkeletonText v-if="userPending" class="w-10" />
+          <template v-else>{{ user?.name }}</template>
         </div>
       </div>
     </CardContent>

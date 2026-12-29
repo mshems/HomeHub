@@ -2,18 +2,21 @@
 import { Repeat2 } from 'lucide-vue-next'
 
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 
 // A series is labelled, to tell it apart from a single transaction.
-defineProps<{ title: string; categoryId?: string; series?: boolean }>()
+defineProps<{ title: string; categoryId?: string; series?: boolean; loading?: boolean }>()
 </script>
 
 <!-- A transaction's name as the page title, shown as it was typed. -->
 <template>
   <div class="flex min-h-10 items-center gap-3">
-    <CategoryTile v-if="categoryId" :category="categoryId" />
+    <Skeleton v-if="loading" class="size-10 shrink-0 rounded-lg" />
+    <CategoryTile v-else-if="categoryId" :category="categoryId" />
     <div class="min-w-0">
       <h1 class="font-title min-w-0 text-2xl font-semibold break-words sm:text-3xl">
-        {{ title }}
+        <SkeletonText v-if="loading" class="w-48" />
+        <template v-else>{{ title }}</template>
       </h1>
       <p
         v-if="series"

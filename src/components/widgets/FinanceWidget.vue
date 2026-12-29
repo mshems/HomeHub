@@ -4,7 +4,6 @@ import { DateTime } from 'luxon'
 
 import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BudgetPace from '@/components/finance/BudgetPace.vue'
-import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { useMonthlyBudget } from '@/composables/budgets'
 import { getTransactionsInWindow } from '@/composables/transactions'
 
@@ -21,15 +20,16 @@ const { amount: budget, pending: budgetPending } = useMonthlyBudget()
     <template #action>
       <AddTransactionButton />
     </template>
-    <StatusMessage v-if="pending || budgetPending" kind="loading">
-      Loading finances...
-    </StatusMessage>
     <RouterLink
-      v-else
       :to="{ name: 'finance' }"
       class="focus-visible:ring-ring block rounded-md focus-visible:ring-2 focus-visible:outline-hidden"
     >
-      <BudgetPace :transactions="transactions" :budget="budget" :chart="false" />
+      <BudgetPace
+        :transactions="transactions"
+        :budget="budget"
+        :chart="false"
+        :loading="pending || budgetPending"
+      />
     </RouterLink>
   </WidgetCard>
 </template>

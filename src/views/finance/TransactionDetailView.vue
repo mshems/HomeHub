@@ -8,6 +8,7 @@ import BudgetBar from '@/components/finance/BudgetBar.vue'
 import DetailAmount from '@/components/finance/DetailAmount.vue'
 import DetailHeader from '@/components/finance/DetailHeader.vue'
 import DetailRow from '@/components/finance/DetailRow.vue'
+import DetailSkeleton from '@/components/finance/DetailSkeleton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
@@ -67,6 +68,7 @@ const seriesId = computed(() => {
   return references.length === 1 ? references[0].recurrenceId : undefined
 })
 const series = getRecurringTransaction(seriesId)
+const { pending: seriesPending } = series
 const schedule = computed(() =>
   series.value ? getRecurringTransactionRuleText(series.value) : undefined
 )
@@ -85,6 +87,17 @@ const budget = computed(() => {
   if (!amount) return undefined
   return { amount, spent: getCategoryStats(transactions.value, id, month.value, 1).spent }
 })
+// Its category, schedule and budget are waited for as well, so that the rows do not come one by one.
+const { pending: categoryPending } = category
+const pending = computed(
+  () =>
+    !loaded.value ||
+    (!!tx.value &&
+      (categoryPending.value ||
+        seriesPending.value ||
+        transactionsPending.value ||
+        budgetsPending.value))
+)
 // What this transaction adds to that spending; money spent is negative.
 const share = computed(() => -(getTransactionAmount(tx.value?.amount) ?? 0))
 const money = (amount: number) => formatBalance(amount, true, 0)
@@ -150,10 +163,17 @@ const onDelete = async () => {
   <PageContainer>
     <div>
       <BackLink :to="transactionsPath(dateTime)" label="Transactions" returns class="pb-4" />
-      <DetailHeader v-if="tx" :title="tx.name" :category-id="category?.id" />
+      <DetailHeader
+        v-if="tx || pending"
+        :title="tx?.name ?? ''"
+        :category-id="tx?.category"
+        :loading="!tx"
+      />
     </div>
 
-    <Card v-if="tx">
+    <DetailSkeleton v-if="pending" label="Loading transaction..." :rows="1" />
+
+    <Card v-else-if="tx">
       <CardContent class="space-y-5 pt-6 text-base">
         <DetailAmount :type="type" :caption="date">
           {{ formatBalance(tx.amount, true) }}
@@ -261,7 +281,6 @@ const onDelete = async () => {
       </CardFooter>
     </Card>
 
-    <StatusMessage v-else-if="!loaded" kind="loading">Loading transaction...</StatusMessage>
     <StatusMessage v-else-if="!deleting">
       Transaction not found.
       <template #action>

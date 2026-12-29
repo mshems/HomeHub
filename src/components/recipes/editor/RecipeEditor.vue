@@ -71,6 +71,7 @@ const onSave = () => {
     :icon="CookingPot"
     :error="error"
     :loading="loading && 'Loading recipe...'"
+    :skeleton="['h-11', 'h-11', 'h-11', 'h-80', 'h-24', 'h-11']"
     :saving="saving"
     @submit="onSave"
     @cancel="emit('cancel')"

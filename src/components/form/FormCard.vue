@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 
+import FormSkeleton from '@/components/form/FormSkeleton.vue'
 import SubmitButton from '@/components/form/SubmitButton.vue'
-import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 
@@ -13,6 +13,8 @@ defineProps<{
   error?: string
   /** Shown in place of the form while what it edits is loading. */
   loading?: string | false
+  /** What stands in for the fields then: one class each, with the height of its control. */
+  skeleton?: string[]
   saving?: boolean
   disabled?: boolean
 }>()
@@ -30,7 +32,7 @@ const emit = defineEmits<{ submit: []; cancel: [] }>()
     </CardHeader>
     <CardContent>
       <p v-if="error" role="alert" class="text-negative-typography mb-3">{{ error }}</p>
-      <StatusMessage v-if="loading" kind="loading">{{ loading }}</StatusMessage>
+      <FormSkeleton v-if="loading" :label="loading" :fields="skeleton ?? []" />
       <form v-else class="space-y-5" @submit.prevent="emit('submit')">
         <slot />
         <div class="flex justify-between gap-3 pt-5">

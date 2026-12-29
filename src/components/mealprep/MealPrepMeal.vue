@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { Button } from '../ui/button'
 import { X, Link, ChefHat } from 'lucide-vue-next'
+import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import MealIcon from '@/components/ui/icon/MealIcon.vue'
+import { Skeleton } from '@/components/ui/skeleton'
 import { getRecipe } from '@/composables/recipes'
 import type { IMeal } from '@/lib/models'
 
 const emit = defineEmits(['remove'])
 const props = defineProps<{ meal: IMeal; removable?: Boolean; overview?: Boolean }>()
-let recipe: any = undefined
-if (props.meal.recipe) {
-  recipe = getRecipe(props.meal.recipe.id)
-}
+const recipe = props.meal.recipe ? getRecipe(props.meal.recipe.id) : undefined
+const recipePending = recipe?.pending ?? ref(false)
 </script>
 
 <template>
@@ -48,7 +48,7 @@ if (props.meal.recipe) {
     </Button>
 
     <Link
-      v-if="!recipe && meal.link && overview"
+      v-if="!recipe && !recipePending && meal.link && overview"
       class="text-primary absolute top-3 right-3 h-5 w-5 p-0"
     />
 
@@ -57,8 +57,9 @@ if (props.meal.recipe) {
       {{ meal.meal }}
     </Badge>
 
-    <template v-if="recipe && recipe.image">
-      <img :src="recipe.image" class="h-24 w-full rounded-t-md object-cover" />
+    <Skeleton v-if="recipePending" class="h-24 rounded-t-md rounded-b-none" />
+    <template v-else-if="recipe && recipe.image">
+      <img :src="recipe.image" class="bg-secondary h-24 w-full rounded-t-md object-cover" />
     </template>
     <template v-else>
       <div class="bg-secondary h-24 rounded-t-md">
@@ -72,14 +73,14 @@ if (props.meal.recipe) {
       </CardTitle>
     </CardHeader>
     <CardContent class="space-y-3 px-3 pb-5">
-      <Button v-if="recipe && !overview" size="sm" variant="accent" as-child>
+      <Button v-if="(recipe || recipePending) && !overview" size="sm" variant="accent" as-child>
         <RouterLink :to="{ name: 'recipe-detail', params: { id: meal.recipe!.id } }" @click.stop>
           <ChefHat class="mr-2" :size="18" />
           View Recipe
         </RouterLink>
       </Button>
       <Button
-        v-if="!recipe && meal.link && !overview"
+        v-if="!recipe && !recipePending && meal.link && !overview"
         size="sm"
         variant="accent"
         :as="'a'"

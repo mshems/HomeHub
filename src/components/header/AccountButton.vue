@@ -9,7 +9,7 @@ import { useAuth } from '@/composables/auth'
 
 const router = useRouter()
 
-const { logout, authorized, user } = useAuth()
+const { logout, signedOut, user } = useAuth()
 const onLogOut = () => {
   logout()
   router.replace({ name: 'login' })
@@ -17,7 +17,7 @@ const onLogOut = () => {
 </script>
 
 <template>
-  <template v-if="!authorized">
+  <template v-if="signedOut">
     <Button variant="ghost" size="icon" as-child>
       <RouterLink :to="{ name: 'login' }" aria-label="Log in">
         <LogIn />

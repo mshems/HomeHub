@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { DateTime } from 'luxon'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import RecipeDetails from '@/components/recipes/RecipeDetails.vue'
+import RecipeDetailsSkeleton from '@/components/recipes/RecipeDetailsSkeleton.vue'
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/composables/auth'
 import { useAddMeal } from '@/composables/mealprep'
 import { useNavigation } from '@/composables/navigation'
 import { getRecipe, useRecipes } from '@/composables/recipes'
@@ -15,7 +17,9 @@ import type { IMeal, IRecipe } from '@/lib/models'
 
 const props = defineProps<{ id: string }>()
 const recipe = getRecipe(props.id)
-const { pending } = recipe
+const { pending: authPending } = useAuth()
+// The recipe's controls depend on being logged in.
+const pending = computed(() => recipe.pending.value || authPending.value)
 
 const { remove } = useRecipes()
 const { remove: removeMeal } = useRtdb()
@@ -53,7 +57,7 @@ const onPlan = async (meal: IMeal, timestamp: number) => {
 <template>
   <PageContainer>
     <AutoBreadcrumbs :page="recipe?.title || 'Recipe'" :items="{ Recipes: '/recipes' }" />
-    <StatusMessage v-if="pending" kind="loading">Loading recipe...</StatusMessage>
+    <RecipeDetailsSkeleton v-if="pending" />
     <StatusMessage v-else-if="!recipe">
       Recipe not found.
       <template #action>

@@ -3,8 +3,11 @@ import { useWakeLock } from '@vueuse/core'
 import { Check, RotateCcw, Sun, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
+import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
+import RecipeTextSkeleton from '@/components/recipes/RecipeTextSkeleton.vue'
 import { Button } from '@/components/ui/button'
+import { SkeletonText } from '@/components/ui/skeleton'
 import { useHistoryState, useNavigation } from '@/composables/navigation'
 import { getRecipe } from '@/composables/recipes'
 import { getRecipeLines } from '@/lib/recipes'
@@ -52,14 +55,18 @@ onBeforeUnmount(() => release().catch(() => {}))
           <X :size="24" />
         </Button>
         <h1 class="font-title min-w-0 flex-1 truncate text-lg font-semibold">
-          {{ recipe?.title || 'Recipe' }}
+          <SkeletonText v-if="pending" class="w-40" />
+          <template v-else>{{ recipe?.title || 'Recipe' }}</template>
         </h1>
         <span v-if="awake" class="text-muted-foreground flex items-center gap-1.5 pr-2 text-sm">
           <Sun :size="16" /> Screen stays on
         </span>
       </div>
 
-      <StatusMessage v-if="pending" kind="loading">Loading recipe...</StatusMessage>
+      <LoadingRegion v-if="pending" label="Loading recipe..." class="space-y-8 px-5 pt-3 sm:px-9">
+        <RecipeTextSkeleton :lines="6" class="text-lg" />
+        <RecipeTextSkeleton :lines="5" class="text-lg" />
+      </LoadingRegion>
       <StatusMessage v-else-if="!recipe">Recipe not found.</StatusMessage>
       <StatusMessage v-else-if="!lines.length">This recipe has no text yet.</StatusMessage>
       <div v-else class="flex-1 px-3 pb-6 sm:px-7">

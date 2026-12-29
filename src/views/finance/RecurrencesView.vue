@@ -5,6 +5,7 @@ import { computed, ref, unref } from 'vue'
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import FilterStatusRow from '@/components/finance/tx/FilterStatusRow.vue'
+import FinanceListSkeleton from '@/components/finance/tx/FinanceListSkeleton.vue'
 import ListItemLink from '@/components/finance/tx/ListItemLink.vue'
 import RecurrenceFilters from '@/components/finance/tx/RecurrenceFilters.vue'
 import RecurrenceListItem from '@/components/finance/tx/RecurrenceListItem.vue'
@@ -50,13 +51,18 @@ const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurre
         :to="{ name: 'transaction-edit', query: { recurring: '1' } }"
       />
     </FinanceHeader>
-    <div v-if="committed.income || committed.spent" class="flex flex-wrap gap-3">
-      <BalanceMiniCard v-if="committed.income" :balance="committed.income" title="In per month">
+    <div v-if="pending || committed.income || committed.spent" class="flex flex-wrap gap-3">
+      <BalanceMiniCard
+        v-if="pending || committed.income"
+        :balance="committed.income"
+        :loading="pending"
+        title="In per month"
+      >
         <PiggyBank aria-hidden="true" />
         <span class="sr-only">In</span>
         <template #append><span class="text-sm"> /mo</span></template>
       </BalanceMiniCard>
-      <BalanceMiniCard :balance="-committed.spent" title="Out per month">
+      <BalanceMiniCard :balance="-committed.spent" :loading="pending" title="Out per month">
         <Wallet aria-hidden="true" />
         <span class="sr-only">Out</span>
         <template #append><span class="text-sm"> /mo</span></template>
@@ -82,9 +88,12 @@ const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurre
         <StatusMessage v-if="error" kind="error">
           {{ error.message || 'Unable to load recurring transactions' }}
         </StatusMessage>
-        <StatusMessage v-else-if="pending" kind="loading">
-          Loading recurring transactions...
-        </StatusMessage>
+        <FinanceListSkeleton
+          v-else-if="pending"
+          label="Loading recurring transactions..."
+          :count="5"
+          class="gap-2"
+        />
         <StatusMessage v-else-if="!displayedRecurrences.length">
           No recurring transactions found
         </StatusMessage>

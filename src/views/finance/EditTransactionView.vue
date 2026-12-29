@@ -277,6 +277,7 @@ const parent = computed(() => {
       :icon="editingRecurrence || startsRecurring ? Repeat2 : Wallet"
       :error="error"
       :loading="loading && 'Loading transaction...'"
+      :skeleton="['h-11', 'h-11', 'h-11', 'h-11', 'h-11', 'h-16', 'h-14']"
       :saving="pending"
       :disabled="updating && !details?.data.value && !recurrenceDetails"
       @submit="onSave"

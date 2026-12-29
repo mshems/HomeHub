@@ -5,6 +5,7 @@ import { computed, toRef, useTemplateRef } from 'vue'
 
 import SegmentBar from '@/components/charts/SegmentBar.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useThemeColors } from '@/composables/themeColors'
 import { useWNS } from '@/composables/wns'
 import { formatBalance } from '@/lib/balance'
@@ -18,6 +19,7 @@ const props = defineProps<{
   income: number
   /** Whether `income` is an average of earlier months rather than this month's own. */
   averaged?: boolean
+  loading?: boolean
 }>()
 
 const { needsTotal, wantsTotal } = useWNS(toRef(props, 'transactions'), toRef(props, 'categories'))
@@ -94,7 +96,9 @@ const datalabels = computed(() => ({
     </CardHeader>
     <CardContent class="px-4 pt-0">
       <div ref="wrapper">
+        <Skeleton v-if="loading" class="h-8 rounded" />
         <SegmentBar
+          v-else
           v-slot="{ index }"
           :segments="segments"
           :maximum="axisMaximum"

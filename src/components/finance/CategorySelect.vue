@@ -12,7 +12,9 @@ const category = defineModel<string>({ required: true })
     <SelectTrigger>
       <div v-if="category" class="flex items-center gap-5">
         <CategoryIcon :category="category" class="size-5" />
-        <span class="capitalize">{{ categories.find(({ id }) => id === category)?.name }}</span>
+        <span class="capitalize">{{
+          categories.find(({ id }) => id === category)?.name ?? category
+        }}</span>
       </div>
       <span v-else class="text-muted-foreground">Select a category</span>
     </SelectTrigger>

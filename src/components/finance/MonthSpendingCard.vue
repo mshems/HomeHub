@@ -5,7 +5,12 @@ import BudgetPace from '@/components/finance/BudgetPace.vue'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import type { ITransaction } from '@/lib/models'
 
-defineProps<{ transactions: ITransaction[]; budget: number; month: DateTime }>()
+defineProps<{
+  transactions: ITransaction[]
+  budget: number
+  month: DateTime
+  loading?: boolean
+}>()
 </script>
 
 <template>
@@ -13,6 +18,6 @@ defineProps<{ transactions: ITransaction[]; budget: number; month: DateTime }>()
     :title="month.toFormat('LLLL')"
     :to="{ name: 'transactions-list', query: { m: month.month, y: month.year } }"
   >
-    <BudgetPace :transactions="transactions" :budget="budget" :month="month" />
+    <BudgetPace :transactions="transactions" :budget="budget" :month="month" :loading="loading" />
   </WidgetCard>
 </template>

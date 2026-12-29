@@ -3,6 +3,8 @@ import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
 import SpendingPaceChart from '@/components/finance/SpendingPaceChart.vue'
+import LoadingRegion from '@/components/layout/LoadingRegion.vue'
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import { formatBalance } from '@/lib/balance'
 import { getSpendingPace } from '@/lib/financeSummary'
 import type { ITransaction } from '@/lib/models'
@@ -17,6 +19,7 @@ const props = withDefaults(
     today?: DateTime
     /** Adds the chart and what is left per day. */
     chart?: boolean
+    loading?: boolean
   }>(),
   { month: undefined, today: () => DateTime.now(), chart: true }
 )
@@ -53,7 +56,22 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
 
 <template>
-  <div>
+  <LoadingRegion v-if="loading" label="Loading spending...">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="font-title text-4xl sm:text-5xl">
+        <SkeletonText class="w-56" />
+        <span v-if="chart && current" class="mt-2 block font-sans text-sm">
+          <SkeletonText class="w-44" />
+        </span>
+      </div>
+      <Skeleton v-if="current" class="h-7 w-32 rounded-sm" />
+    </div>
+    <template v-if="chart">
+      <Skeleton class="mt-3 h-36 sm:h-44" />
+      <div class="mt-2 text-xs"><SkeletonText class="w-40" /></div>
+    </template>
+  </LoadingRegion>
+  <div v-else>
     <div class="font-title flex flex-wrap items-end justify-between gap-3">
       <p class="text-4xl font-semibold tabular-nums sm:text-5xl">
         {{ money(remaining) }}

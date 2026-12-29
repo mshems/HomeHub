@@ -6,6 +6,7 @@ import { computed, toRef, useTemplateRef } from 'vue'
 
 import SegmentBar from '@/components/charts/SegmentBar.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import { useFilters } from '@/composables/filters'
 import { useThemeColors } from '@/composables/themeColors'
 import { useFilteredTransactions } from '@/composables/transactions'
@@ -19,6 +20,7 @@ const props = defineProps<{
   transactions: ITransaction[]
   month?: DateTime
   budget: number
+  loading?: boolean
 }>()
 const transactions = toRef(props, 'transactions')
 const { total: totalRecurringExpenses } = useFilteredTransactions(
@@ -127,7 +129,9 @@ const getTooltip = (index: number) => {
           class="focus-visible:ring-ring hover:text-accent-typography flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md focus-visible:ring-2 focus-visible:outline-hidden"
         >
           <div class="flex items-center gap-1">Budget <ChevronRight class="size-5" /></div>
+          <div v-if="loading" class="text-lg sm:ml-auto"><SkeletonText class="w-36" /></div>
           <div
+            v-else
             class="text-card-foreground flex max-w-full flex-wrap items-baseline gap-x-1 text-lg sm:ml-auto"
           >
             <span :class="cn(balanceTextVariants({ variant }), 'whitespace-nowrap')">
@@ -141,7 +145,9 @@ const getTooltip = (index: number) => {
     </CardHeader>
     <CardContent class="px-4 pt-0">
       <div ref="wrapper">
+        <Skeleton v-if="loading" class="h-8 rounded" />
         <SegmentBar
+          v-else
           v-slot="{ index }"
           :segments="segments"
           :maximum="axisMaximum"

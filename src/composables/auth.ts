@@ -19,6 +19,9 @@ export const useAuth = () => {
   }
 
   const authorized = computed(() => !!currentFirebaseUser.value)
+  // Until the saved session has been checked, the user is undefined rather than null.
+  const pending = computed(() => currentFirebaseUser.value === undefined)
+  const signedOut = computed(() => currentFirebaseUser.value === null)
 
-  return { login, logout, auth, user, authorized }
+  return { login, logout, auth, user, authorized, pending, signedOut }
 }

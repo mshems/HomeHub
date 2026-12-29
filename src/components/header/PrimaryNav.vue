@@ -21,7 +21,8 @@ const sections = [
 ]
 
 const route = useRoute()
-const { authorized } = useAuth()
+// Shown while the session is being checked, as its pages ask to log in by themselves if needed.
+const { signedOut } = useAuth()
 
 // Choosing the page you are already on scrolls back to its top.
 const onSelect = (isCurrent: boolean) => {
@@ -30,7 +31,7 @@ const onSelect = (isCurrent: boolean) => {
 </script>
 
 <template>
-  <DropdownMenu v-if="authorized && placement === 'mobile'">
+  <DropdownMenu v-if="!signedOut && placement === 'mobile'">
     <DropdownMenuTrigger as-child>
       <Button
         variant="ghost"
@@ -69,7 +70,7 @@ const onSelect = (isCurrent: boolean) => {
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
-  <nav v-else-if="authorized" aria-label="Main" class="hidden gap-1 sm:flex">
+  <nav v-else-if="!signedOut" aria-label="Main" class="hidden gap-1 sm:flex">
     <RouterLink
       v-for="section in sections"
       :key="section.key"

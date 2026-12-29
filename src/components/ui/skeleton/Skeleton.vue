@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
+
 import { cn } from '@/lib/utils'
 
-interface SkeletonProps {
-  class?: HTMLAttributes['class']
-}
-
-const props = defineProps<SkeletonProps>()
+const props = defineProps<{ class?: HTMLAttributes['class'] }>()
 </script>
 
+<!-- A translucent tint, so that it shows on the page as well as on every kind of card. -->
 <template>
-  <div :class="cn('animate-pulse rounded-md bg-muted', props.class)" />
+  <span
+    :class="
+      cn('bg-foreground/10 block animate-pulse rounded-md motion-reduce:animate-none', props.class)
+    "
+  />
 </template>

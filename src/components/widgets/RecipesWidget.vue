@@ -4,7 +4,9 @@ import WidgetCard from './WidgetCard.vue'
 import { computed } from 'vue'
 
 import AddButton from '@/components/layout/AddButton.vue'
+import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import { getRecipesList } from '@/composables/recipes'
 
 const recipes = getRecipesList()
@@ -45,7 +47,17 @@ const featuredRecipe = computed(() => {
         <RecipeMiniCard :recipe="featuredRecipe" :hoverable="true" />
       </RouterLink>
     </template>
-    <StatusMessage v-else-if="pending" kind="loading">Loading recipes...</StatusMessage>
+    <LoadingRegion v-else-if="pending" label="Loading recipes..." class="flex flex-col gap-3">
+      <div><SkeletonText class="w-36" /></div>
+      <!-- Laid out like RecipeMiniCard. -->
+      <div class="bg-muted flex gap-3 rounded-lg p-3">
+        <Skeleton class="size-16 shrink-0" />
+        <div class="min-w-0 flex-1">
+          <div><SkeletonText class="w-32" /></div>
+          <Skeleton class="mt-2 h-5.5 w-24 rounded-sm" />
+        </div>
+      </div>
+    </LoadingRegion>
     <StatusMessage v-else>No recipes yet</StatusMessage>
   </WidgetCard>
 </template>

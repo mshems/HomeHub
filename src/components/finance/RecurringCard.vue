@@ -3,6 +3,9 @@ import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
 import TransactionRow from '@/components/finance/TransactionRow.vue'
+import TransactionRowSkeleton from '@/components/finance/TransactionRowSkeleton.vue'
+import LoadingRegion from '@/components/layout/LoadingRegion.vue'
+import { SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { getRecurringTransactionList } from '@/composables/recurrences'
 import { formatBalance } from '@/lib/balance'
@@ -12,6 +15,7 @@ import { expandRecurringTransactions } from '@/lib/recurrences'
 const DAYS = 30
 
 const recurrences = getRecurringTransactionList()
+const { pending } = recurrences
 const committed = computed(() => getMonthlyCommitment(recurrences.value))
 const next = computed(() => {
   const now = DateTime.now()
@@ -24,11 +28,15 @@ const next = computed(() => {
   <WidgetCard title="Recurring" :to="{ name: 'recurrences' }">
     <template #action>
       <span class="text-muted-foreground text-sm tabular-nums">
-        {{ formatBalance(committed.spent, true, 0) }} a month
+        <SkeletonText v-if="pending" class="w-24" />
+        <template v-else>{{ formatBalance(committed.spent, true, 0) }} a month</template>
       </span>
     </template>
+    <LoadingRegion v-if="pending" label="Loading recurring transactions...">
+      <TransactionRowSkeleton />
+    </LoadingRegion>
     <TransactionRow
-      v-if="next"
+      v-else-if="next"
       :key="next.id"
       :transaction="next"
       :note="`Next on ${DateTime.fromSeconds(next.timestamp).toFormat('ccc, LLL d')}`"

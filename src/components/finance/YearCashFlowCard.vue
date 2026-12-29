@@ -2,15 +2,17 @@
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
+import { SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { formatBalance } from '@/lib/balance'
 import { getPeriodTotals } from '@/lib/financeSummary'
 import type { ITransaction } from '@/lib/models'
 import { balanceTextVariants } from '@/lib/variants'
 
-const props = withDefaults(defineProps<{ transactions: ITransaction[]; today?: DateTime }>(), {
-  today: () => DateTime.now()
-})
+const props = withDefaults(
+  defineProps<{ transactions: ITransaction[]; today?: DateTime; loading?: boolean }>(),
+  { today: () => DateTime.now() }
+)
 
 const totals = computed(() =>
   getPeriodTotals(props.transactions, props.today.startOf('year'), props.today.endOf('month'))
@@ -24,25 +26,34 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 
 <template>
   <WidgetCard :title="`${today.year} so far`" :to="{ name: 'transaction-metrics' }">
-    <dl class="flex flex-wrap justify-between gap-3">
+    <dl :aria-busy="loading" class="flex flex-wrap justify-between gap-3">
       <div>
         <dt class="text-muted-foreground text-sm">Income</dt>
-        <dd class="font-title text-lg font-semibold tabular-nums">{{ money(totals.income) }}</dd>
+        <dd class="font-title text-lg font-semibold tabular-nums">
+          <SkeletonText v-if="loading" class="w-20" />
+          <template v-else>{{ money(totals.income) }}</template>
+        </dd>
       </div>
       <div>
         <dt class="text-muted-foreground text-sm">Spent</dt>
-        <dd class="font-title text-lg font-semibold tabular-nums">{{ money(totals.spent) }}</dd>
+        <dd class="font-title text-lg font-semibold tabular-nums">
+          <SkeletonText v-if="loading" class="w-20" />
+          <template v-else>{{ money(totals.spent) }}</template>
+        </dd>
       </div>
       <div>
         <dt class="text-muted-foreground text-sm">
-          {{ totals.net < 0 ? 'Shortfall' : 'Saved' }}
-          <template v-if="savedShare !== undefined && savedShare > 0">· {{ savedShare }}%</template>
+          {{ !loading && totals.net < 0 ? 'Shortfall' : 'Saved' }}
+          <template v-if="!loading && savedShare !== undefined && savedShare > 0"
+            >· {{ savedShare }}%</template
+          >
         </dt>
         <dd
           class="font-title text-lg font-semibold tabular-nums"
           :class="balanceTextVariants({ variant: totals.net < 0 ? 'debit' : 'credit' })"
         >
-          {{ money(totals.net) }}
+          <SkeletonText v-if="loading" class="w-20" />
+          <template v-else>{{ money(totals.net) }}</template>
         </dd>
       </div>
     </dl>

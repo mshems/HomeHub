@@ -8,8 +8,10 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import FavoriteButton from '@/components/recipes/FavoriteButton.vue'
 import RecipeCard from '@/components/recipes/RecipeCard.vue'
+import RecipeGridSkeleton from '@/components/recipes/RecipeGridSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { InputWithIcon } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { SortButton } from '@/components/ui/sort-button'
 import { useAuth } from '@/composables/auth'
 import { useHistoryState } from '@/composables/navigation'
@@ -18,9 +20,10 @@ import type { RecipeSortType } from '@/lib/models'
 import { filterRecipes, getSearchMatch, getTagsByUse } from '@/lib/recipes'
 import { useSettingsStore } from '@/stores/settings'
 
-const { authorized } = useAuth()
+const { authorized, pending: authPending } = useAuth()
 const recipes = getRecipesList()
-const { pending } = recipes
+// The controls on the cards depend on being logged in.
+const pending = computed(() => recipes.pending.value || authPending.value)
 const settingsStore = useSettingsStore()
 
 const sortType = computed(() => settingsStore.recipeSort.sortType)
@@ -113,7 +116,8 @@ const sortedRecipes = computed(() => {
 <template>
   <PageContainer wide>
     <PageHeader title="Recipes">
-      <AddButton v-if="authorized" label="Add recipe" :to="{ name: 'recipe-edit' }" />
+      <Skeleton v-if="authPending" class="h-10 w-11 sm:w-20" />
+      <AddButton v-else-if="authorized" label="Add recipe" :to="{ name: 'recipe-edit' }" />
     </PageHeader>
     <div class="flex gap-2">
       <!-- Has a clear button of its own, so the one some browsers add is hidden. -->
@@ -149,8 +153,12 @@ const sortedRecipes = computed(() => {
         @sort="setSortOption"
       />
     </div>
+    <div v-if="pending" class="flex gap-2 overflow-hidden py-0.5" aria-hidden="true">
+      <Skeleton class="h-10 w-28 shrink-0" />
+      <Skeleton v-for="tag in 5" :key="tag" class="h-10 w-20 shrink-0" />
+    </div>
     <div
-      v-if="recipes.length"
+      v-else-if="recipes.length"
       role="group"
       aria-label="Filter recipes"
       class="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
@@ -192,7 +200,7 @@ const sortedRecipes = computed(() => {
         {{ showAllTags ? 'Show less' : `+${overflowTags.size} more` }}
       </Button>
     </div>
-    <StatusMessage v-if="pending" kind="loading">Loading recipes...</StatusMessage>
+    <RecipeGridSkeleton v-if="pending" />
     <StatusMessage v-else-if="!sortedRecipes.length">
       {{ filtering ? 'No recipes match' : 'No recipes yet' }}
       <template v-if="filtering" #action>
