@@ -14,7 +14,7 @@ import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
@@ -155,7 +155,7 @@ useSwipe(() => containerEl.value?.$el, {
                 <CardContent class="p-3">
                   <BudgetProgress :label="item.label" :spent="item.spent" :budget="item.budget">
                     <template #icon>
-                      <CategoryIcon :category="item.id" class="size-6 shrink-0 sm:size-7" />
+                      <CategoryTile :category="item.id" class="size-8 sm:size-10" />
                     </template>
                     <template #chart>
                       <SparklineChart

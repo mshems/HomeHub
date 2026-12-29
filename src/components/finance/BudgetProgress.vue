@@ -22,7 +22,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 
 <template>
   <div class="flex flex-col gap-2">
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2 sm:gap-3">
       <slot name="icon" />
       <div class="min-w-0 grow">
         <div class="truncate font-sans font-medium capitalize">{{ label }}</div>

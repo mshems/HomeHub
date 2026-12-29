@@ -4,7 +4,7 @@ import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
 import BudgetPace from '@/components/finance/BudgetPace.vue'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
@@ -61,7 +61,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
           class="bg-background/50 hover:bg-background block rounded-lg p-3 transition-colors"
         >
           <span class="flex items-center gap-2">
-            <CategoryIcon :category="category.id" class="size-4 shrink-0" />
+            <CategoryTile :category="category.id" class="size-8" />
             <span class="truncate text-sm font-medium capitalize">{{ category.label }}</span>
           </span>
           <span class="mt-1 block text-sm tabular-nums">
