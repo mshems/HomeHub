@@ -2,13 +2,14 @@
 import MealPrepDialog from './MealPrepDialog.vue'
 import { Plus } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
+import { ref } from 'vue'
 
 import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import MealPrepMeal from '@/components/mealprep/MealPrepMeal.vue'
 import MealPrepMealSkeleton from '@/components/mealprep/MealPrepMealSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { useCollection } from '@/composables/collections'
-import { useAddMeal } from '@/composables/mealprep'
+import { useAddMeal, useUpdateMeal } from '@/composables/mealprep'
 import type { IMeal } from '@/lib/models'
 
 const props = defineProps({
@@ -21,10 +22,22 @@ const date = DateTime.fromISO(props.day)
 const { collection: meals, remove } = useCollection(`data/mealprep/${props.day}/meals`)
 const { pending } = meals
 const addMeal = useAddMeal()
-const updateMeal = (id: string, mealData: Omit<IMeal, 'id'>, timestamp: number) => {
-  remove(id)
-  addMeal(mealData, timestamp)
+const updateMeal = useUpdateMeal()
+
+const error = ref('')
+const attempt = async (change: Promise<unknown>, message: string) => {
+  error.value = ''
+  try {
+    await change
+  } catch {
+    error.value = message
+  }
 }
+const onAdd = (meal: Omit<IMeal, 'id'>, timestamp: number) =>
+  attempt(addMeal(meal, timestamp), 'Unable to add the meal')
+const onUpdate = (id: string, meal: Omit<IMeal, 'id'>, timestamp: number) =>
+  attempt(updateMeal(props.day, id, meal, timestamp), 'Unable to save the meal')
+const onRemove = (id: string) => attempt(remove(id), 'Unable to remove the meal')
 </script>
 
 <template>
@@ -36,7 +49,7 @@ const updateMeal = (id: string, mealData: Omit<IMeal, 'id'>, timestamp: number) 
           {{ date.toFormat('MMM d') }}
         </div>
       </h2>
-      <MealPrepDialog @save="addMeal" :timestamp="date.toSeconds()">
+      <MealPrepDialog @save="onAdd" :timestamp="date.toSeconds()">
         <Button
           variant="accent"
           size="iconsm"
@@ -46,6 +59,7 @@ const updateMeal = (id: string, mealData: Omit<IMeal, 'id'>, timestamp: number) 
         </Button>
       </MealPrepDialog>
     </div>
+    <p v-if="error" role="alert" class="text-negative-typography text-sm">{{ error }}</p>
     <LoadingRegion v-if="pending" label="Loading meals...">
       <MealPrepMealSkeleton />
     </LoadingRegion>
@@ -54,9 +68,9 @@ const updateMeal = (id: string, mealData: Omit<IMeal, 'id'>, timestamp: number) 
         <MealPrepDialog
           :meal="meal as IMeal"
           :timestamp="date.toSeconds()"
-          @save="(m, timestamp) => updateMeal(meal.id, m, timestamp)"
+          @save="(m, timestamp) => onUpdate(meal.id, m, timestamp)"
         >
-          <MealPrepMeal :meal="meal as IMeal" :removable="true" @remove="() => remove(meal.id)" />
+          <MealPrepMeal :meal="meal as IMeal" :removable="true" @remove="() => onRemove(meal.id)" />
         </MealPrepDialog>
       </template>
     </div>

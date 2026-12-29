@@ -115,6 +115,8 @@ const onKeydown = (event: KeyboardEvent) => {
 
           <Button
             v-if="modelValue.length > 0"
+            type="button"
+            aria-label="Clear tags"
             variant="ghost"
             size="icon"
             class="text-muted-foreground h-7 w-7 shrink-0"

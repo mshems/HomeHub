@@ -9,7 +9,7 @@ import type { IRecipe } from '@/lib/models'
 
 const props = defineProps<{ recipe: IRecipe }>()
 
-const { update } = useRecipes()
+const { setNotes } = useRecipes()
 const { authorized } = useAuth()
 
 const editing = ref(false)
@@ -30,7 +30,7 @@ const save = async () => {
   saving.value = true
   error.value = ''
   try {
-    await update(props.recipe.id, { ...props.recipe, notes: draft.value.trim() })
+    await setNotes(props.recipe.id, draft.value.trim())
     editing.value = false
   } catch (reason) {
     console.error('Failed to update notes:', reason)

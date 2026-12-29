@@ -13,7 +13,7 @@ import type { IRecipe } from '@/lib/models'
 /** A recipe's tags, edited in place. */
 const props = defineProps<{ recipe: IRecipe }>()
 
-const { update } = useRecipes()
+const { setTags } = useRecipes()
 const { authorized } = useAuth()
 const knownTags = useKnownTags()
 
@@ -27,7 +27,7 @@ const startEditing = () => {
 
 const save = async () => {
   try {
-    await update(props.recipe.id, { ...props.recipe, tags: draft.value })
+    await setTags(props.recipe.id, draft.value)
     editing.value = false
   } catch (error) {
     console.error('Failed to update tags:', error)

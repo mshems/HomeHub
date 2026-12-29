@@ -43,17 +43,20 @@ defineExpose({ dirty })
 
 const updating = computed(() => !!props.recipeId)
 const loading = ref(updating.value)
+const loadError = ref('')
 if (updating.value) {
   const recipe = useRecipe(props.recipeId as string)
   recipe.promise.value
     .then((res) => {
-      if (res) {
-        data.value = {
-          ...res,
-          tags: res.tags || []
-        }
-        loadedState.value = JSON.stringify(data.value)
+      if (!res) throw new Error('Recipe not found')
+      data.value = {
+        ...res,
+        tags: res.tags || []
       }
+      loadedState.value = JSON.stringify(data.value)
+    })
+    .catch((reason) => {
+      loadError.value = reason instanceof Error ? reason.message : 'Unable to load recipe'
     })
     .finally(() => {
       loading.value = false
@@ -61,6 +64,8 @@ if (updating.value) {
 }
 
 const onSave = () => {
+  // Saving replaces the whole recipe, so never do it with a form that was not filled in from it.
+  if (loading.value || loadError.value) return
   data.value.lastUpdated = DateTime.now().toSeconds()
   emit('save', data.value)
 }
@@ -69,10 +74,11 @@ const onSave = () => {
   <FormCard
     :title="updating ? 'Edit Recipe' : 'New Recipe'"
     :icon="CookingPot"
-    :error="error"
+    :error="loadError || error"
     :loading="loading && 'Loading recipe...'"
     :skeleton="['h-11', 'h-11', 'h-11', 'h-80', 'h-24', 'h-11']"
     :saving="saving"
+    :disabled="!!loadError"
     @submit="onSave"
     @cancel="emit('cancel')"
   >

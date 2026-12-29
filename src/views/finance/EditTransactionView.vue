@@ -18,6 +18,7 @@ import MoneyInput from '@/components/ui/money-input/MoneyInput.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
 import { useCategoriesList } from '@/composables/categories'
+import { useCredit } from '@/composables/credit'
 import { transactionsPath, useNavigation, useUnsavedChanges } from '@/composables/navigation'
 import {
   useRecurringTransaction,
@@ -61,15 +62,22 @@ const categories = useCategoriesList()
 const users = useUsersList()
 const userData = computed(() => Object.fromEntries(users.value.map((u) => [u.id, u])))
 
-const credit = ref(false)
+const DEFAULT_CATEGORY = 'other'
 const data = ref<Omit<ITransaction, 'id' | 'amount'> & { amount: number }>({
   name: '',
   amount: 0,
-  category: 'other',
+  category: DEFAULT_CATEGORY,
   notes: '',
   paid_by: 'joint-account',
   timestamp: DateTime.now().toSeconds()
 })
+const { credit, setCredit } = useCredit(
+  computed({
+    get: () => data.value.category,
+    set: (category) => (data.value.category = category)
+  }),
+  DEFAULT_CATEGORY
+)
 
 const details = id ? useTransactionDetails(id) : undefined
 const recurrenceDetails = recurrenceId ? useRecurringTransaction(recurrenceId) : undefined
@@ -299,7 +307,7 @@ const parent = computed(() => {
               class="w-1/2 sm:w-auto"
               type="button"
               :variant="credit ? 'secondary' : 'negative'"
-              @click="credit = false"
+              @click="setCredit(false)"
             >
               Expense
             </Button>
@@ -307,12 +315,7 @@ const parent = computed(() => {
               class="w-1/2 sm:w-auto"
               type="button"
               :variant="credit ? 'positive' : 'secondary'"
-              @click="
-                () => {
-                  credit = true
-                  data.category = 'income'
-                }
-              "
+              @click="setCredit(true)"
             >
               Income
             </Button>

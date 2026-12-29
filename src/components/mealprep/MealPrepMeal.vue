@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { Button } from '../ui/button'
 import { X, Link, ChefHat } from 'lucide-vue-next'
-import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import MealIcon from '@/components/ui/icon/MealIcon.vue'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useRecipe } from '@/composables/recipes'
+import { useLinkedRecipe } from '@/composables/recipes'
 import type { IMeal } from '@/lib/models'
 
 const emit = defineEmits(['remove'])
 const props = defineProps<{ meal: IMeal; removable?: Boolean; overview?: Boolean }>()
-const recipe = props.meal.recipe ? useRecipe(props.meal.recipe.id) : undefined
-const recipePending = recipe?.pending ?? ref(false)
+// A getter, as editing the meal can change its recipe.
+const recipe = useLinkedRecipe(() => props.meal.recipe?.id)
+const { pending: recipePending } = recipe
 </script>
 
 <template>
