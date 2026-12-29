@@ -55,7 +55,7 @@ const limit = computed(() =>
     </div>
     <div
       v-if="limit !== undefined"
-      class="bg-foreground absolute inset-y-0 w-0.5 -translate-x-1/2 ring-1"
+      class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white"
       :style="{ left: `${limit}%` }"
       aria-hidden="true"
     />
