@@ -11,7 +11,13 @@ defineProps<{ recipe: IRecipe; maxTags?: number; match?: string }>()
 <template>
   <Card class="group flex h-full flex-col">
     <template v-if="recipe.image">
-      <img :src="recipe.image" alt="" class="bg-muted h-48 w-full rounded-t-md object-cover" />
+      <!-- `loading` comes first, as some browsers start loading as soon as there is a source. -->
+      <img
+        loading="lazy"
+        :src="recipe.image"
+        alt=""
+        class="bg-muted h-48 w-full rounded-t-md object-cover"
+      />
     </template>
     <template v-else>
       <div class="bg-accent/40 flex h-48 items-center justify-center rounded-t-md">

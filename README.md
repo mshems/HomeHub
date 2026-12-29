@@ -62,9 +62,8 @@ the sample data, with fresh dates, and sign back in.
 **Changing the sample data.** Edit `preview/seed.ts`, then open the app with `?reset`; data already
 saved in the browser takes precedence over the seed.
 
-**Limitations.** Web fonts are left out, so text uses local fallback fonts. Database security rules
-are not enforced. The stand-ins cover only the Firebase features the app uses, so add to them when
-the app starts using something new.
+**Limitations.** Database security rules are not enforced. The stand-ins cover only the Firebase
+features the app uses, so add to them when the app starts using something new.
 
 **Troubleshooting**
 
@@ -95,6 +94,10 @@ npm run deploy
 
 `build` checks types and writes the app to `dist/`. `deploy` builds it, then publishes it to
 Firebase Hosting, which needs a one-time `npx firebase login`.
+
+Files in `assets/` are named by their contents, so browsers keep them for a year (`firebase.json`).
+Anything in `public/` is checked for changes on every visit instead. Each deploy removes the old
+files, so tabs opened before it reload when they next need one (`src/lib/staleApp.ts`).
 
 VueFire imports Firestore, Storage and App Check, which the app does not use, so
 `src/lib/unusedFirebase.ts` stands in for them to keep the download small. Before using one of

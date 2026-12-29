@@ -1,7 +1,5 @@
 // Shared by the recipe text editor and the read-only text.
 .content {
-  font-family: 'Inter', sans-serif;
-
   > :first-child {
     margin-top: 0;
   }
@@ -11,7 +9,7 @@
   }
 
   h1 {
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Montserrat Variable', sans-serif;
     font-size: 1.5rem;
     margin-bottom: 0.5rem;
     margin-top: 1rem;

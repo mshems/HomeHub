@@ -2,6 +2,9 @@ import App from './App.vue'
 import './assets/main.css'
 import { FIREBASE_API_KEY } from './credentials'
 import router from './router'
+import '@fontsource-variable/montserrat'
+import '@fontsource-variable/noto-sans'
+import '@fontsource-variable/roboto-slab'
 import { initializeApp } from 'firebase/app'
 import {
   browserLocalPersistence,
@@ -11,6 +14,8 @@ import {
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import { VueFire, VueFireAuthWithDependencies } from 'vuefire'
+
+import { reloadWhenStale } from '@/lib/staleApp'
 
 const firebaseConfig = {
   apiKey: FIREBASE_API_KEY,
@@ -28,6 +33,7 @@ const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
+reloadWhenStale(router)
 app.use(VueFire, {
   firebaseApp,
   modules: [

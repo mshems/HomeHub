@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig } from 'vite'
 
 const offlineStandIns = [
   { find: /^firebase\/app$/, file: 'app.ts' },
@@ -17,18 +17,12 @@ const unusedFirebase = {
   replacement: path.resolve(__dirname, 'src/lib/unusedFirebase.ts')
 }
 
-// The web fonts need a network, so the preview falls back to local ones.
-const withoutWebFonts: Plugin = {
-  name: 'offline-preview',
-  transformIndexHtml: (html) => html.replace(/\s*<link[^>]*fonts\.(googleapis|gstatic)[^>]*>/g, '')
-}
-
 export default defineConfig(({ command, mode }) => {
   // Dev server only, so the stand-ins can never end up in a production build.
   const offline = command === 'serve' && mode === 'offline'
 
   return {
-    plugins: [tailwindcss(), vue(), offline && withoutWebFonts],
+    plugins: [tailwindcss(), vue()],
     ssr: {
       // Use the same named exports as the browser instead of the package's CommonJS entry point.
       noExternal: ['rrule']

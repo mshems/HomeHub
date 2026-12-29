@@ -22,9 +22,9 @@ export const theme = {
   },
   extend: {
     fontFamily: {
-      title: ['Montserrat', 'sans-serif'],
-      sans: ['Noto Sans', 'sans-serif'],
-      serif: ['Roboto Slab', 'serif']
+      title: ['Montserrat Variable', 'sans-serif'],
+      sans: ['Noto Sans Variable', 'sans-serif'],
+      serif: ['Roboto Slab Variable', 'serif']
     },
     colors: {
       border: 'hsl(var(--border))',
