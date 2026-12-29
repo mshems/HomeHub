@@ -16,6 +16,8 @@ const props = withDefaults(
     month?: DateTime
     today?: DateTime
     chart?: boolean
+    /** Leaves recurring bills out of the chart, and adds what is left per day. */
+    everyday?: boolean
   }>(),
   { month: undefined, today: () => DateTime.now(), chart: true }
 )
@@ -38,6 +40,24 @@ const variant = computed(() => {
   return current.value && ahead.value > 0 ? 'warning' : 'credit'
 })
 
+const plot = computed(() =>
+  props.everyday
+    ? {
+        ...pace.value.everyday,
+        label: `${money(pace.value.everyday.budget)} for everyday spending`
+      }
+    : { spent: pace.value.spent, expected: pace.value.expected, budget: props.budget }
+)
+// What can be spent each day, today included, until the month ends.
+const allowance = computed(() => {
+  if (!props.everyday || !current.value || remaining.value <= 0) return undefined
+  const end = props.today.endOf('month')
+  const days = end.day - props.today.day + 1
+  const amount = money(remaining.value / days)
+  if (days === 1) return `${amount} for today, the last day of the month`
+  return `About ${amount} a day through ${end.toFormat(days < 7 ? 'cccc' : 'LLL d')}`
+})
+
 const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
 
@@ -48,6 +68,12 @@ const money = (amount: number) => formatBalance(amount, true, 0)
         {{ money(remaining) }}
         <span class="text-muted-foreground text-base font-medium sm:text-lg">
           {{ remaining < 0 ? 'over budget' : current ? 'left to spend' : 'under budget' }}
+        </span>
+        <span
+          v-if="allowance"
+          class="text-muted-foreground mt-2 block font-sans text-sm font-normal"
+        >
+          {{ allowance }}
         </span>
       </p>
       <p
@@ -62,11 +88,12 @@ const money = (amount: number) => formatBalance(amount, true, 0)
     <SpendingPaceChart
       v-if="chart"
       class="font-title mt-3"
-      :spent="pace.spent"
-      :expected="pace.expected"
-      :budget="budget"
+      v-bind="plot"
       :day="day"
       :color="balanceTextVariants({ variant })"
     />
+    <p v-if="everyday && pace.bills > 0" class="text-muted-foreground mt-3 text-sm">
+      {{ money(pace.bills) }} in bills is already set aside.
+    </p>
   </div>
 </template>

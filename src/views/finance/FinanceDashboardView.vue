@@ -2,6 +2,8 @@
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
+import BudgetsCard from '@/components/finance/BudgetsCard.vue'
+import LatestCard from '@/components/finance/LatestCard.vue'
 import MonthSpendingCard from '@/components/finance/MonthSpendingCard.vue'
 import RecurringCard from '@/components/finance/RecurringCard.vue'
 import YearCashFlowCard from '@/components/finance/YearCashFlowCard.vue'
@@ -27,14 +29,18 @@ const { budgets, total: monthlyBudget, pending: budgetsPending } = useCategoryBu
 const categories = getCategoriesList()
 const pending = computed(() => transactionsPending.value || budgetsPending.value)
 
-const categoryBudgets = computed(() => {
+const summary = computed(() => {
   const monthTx = transactions.value.filter(({ timestamp }) =>
     DateTime.fromSeconds(timestamp).hasSame(now, 'month')
   )
-  return getBudgetSummary(monthTx, budgets.value).categories.map((item) => ({
-    ...item,
-    label: categories.value.find(({ id }) => id === item.id)?.name ?? item.name ?? item.id
-  }))
+  const { categories: items, unbudgeted } = getBudgetSummary(monthTx, budgets.value)
+  return {
+    unbudgeted,
+    categories: items.map((item) => ({
+      ...item,
+      label: categories.value.find(({ id }) => id === item.id)?.name ?? item.name ?? item.id
+    }))
+  }
 })
 </script>
 
@@ -45,14 +51,13 @@ const categoryBudgets = computed(() => {
     </PageHeader>
     <StatusMessage v-if="pending" kind="loading">Loading finances...</StatusMessage>
     <template v-else>
-      <MonthSpendingCard
-        :transactions="transactions"
-        :budget="monthlyBudget"
-        :categories="categoryBudgets"
-        :month="now"
-      />
-      <YearCashFlowCard :transactions="transactions" :month="now" />
-      <RecurringCard />
+      <MonthSpendingCard :transactions="transactions" :budget="monthlyBudget" :month="now" />
+      <BudgetsCard v-bind="summary" :month="now" />
+      <LatestCard :transactions="transactions" />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <YearCashFlowCard :transactions="transactions" :today="now" />
+        <RecurringCard />
+      </div>
     </template>
   </PageContainer>
 </template>

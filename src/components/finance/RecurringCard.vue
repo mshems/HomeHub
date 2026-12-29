@@ -2,6 +2,7 @@
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
+import TransactionRow from '@/components/finance/TransactionRow.vue'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { getRecurringTransactionList } from '@/composables/recurrences'
 import { formatBalance } from '@/lib/balance'
@@ -21,16 +22,17 @@ const next = computed(() => {
 
 <template>
   <WidgetCard title="Recurring" :to="{ name: 'recurrences' }">
-    <p class="font-title text-muted-foreground flex flex-wrap justify-between gap-x-4 text-sm">
-      <span>
-        <span class="text-foreground font-semibold tabular-nums">
-          {{ formatBalance(committed.spent, true, 0) }}
-        </span>
-        a month
+    <template #action>
+      <span class="text-muted-foreground text-sm tabular-nums">
+        {{ formatBalance(committed.spent, true, 0) }} a month
       </span>
-      <span v-if="next">
-        Next: {{ next.name }}, {{ DateTime.fromSeconds(next.timestamp).toFormat('LLL d') }}
-      </span>
-    </p>
+    </template>
+    <TransactionRow
+      v-if="next"
+      :key="next.id"
+      :transaction="next"
+      :note="`Next on ${DateTime.fromSeconds(next.timestamp).toFormat('ccc, LLL d')}`"
+    />
+    <p v-else class="text-muted-foreground text-sm">Nothing due in the next {{ DAYS }} days</p>
   </WidgetCard>
 </template>

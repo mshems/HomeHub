@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import TransactionRow from '@/components/finance/TransactionRow.vue'
+import StatusMessage from '@/components/layout/StatusMessage.vue'
+import WidgetCard from '@/components/widgets/WidgetCard.vue'
+import { getRecentTransactions } from '@/lib/financeSummary'
+import type { ITransaction } from '@/lib/models'
+
+const props = defineProps<{ transactions: ITransaction[] }>()
+
+const latest = computed(() => getRecentTransactions(props.transactions, 4))
+</script>
+
+<template>
+  <WidgetCard title="Latest" :to="{ name: 'transactions-list' }">
+    <ul v-if="latest.length" class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+      <li v-for="transaction in latest" :key="transaction.id" class="min-w-0">
+        <TransactionRow :transaction="transaction" />
+      </li>
+    </ul>
+    <StatusMessage v-else>No transactions yet</StatusMessage>
+  </WidgetCard>
+</template>
