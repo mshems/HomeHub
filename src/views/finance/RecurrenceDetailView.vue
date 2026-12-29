@@ -116,7 +116,7 @@ const onEnd = async () => {
         returns
         class="pb-4"
       />
-      <DetailHeader v-if="recurrence" :title="recurrence.name" :category-id="category?.id" />
+      <DetailHeader v-if="recurrence" :title="recurrence.name" :category-id="category?.id" series />
     </div>
 
     <StatusMessage v-if="loadError" kind="error">
