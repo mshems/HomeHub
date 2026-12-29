@@ -15,9 +15,8 @@ const props = withDefaults(
     /** Any time in the month to describe; defaults to the current one. */
     month?: DateTime
     today?: DateTime
+    /** Adds the chart and what is left per day. */
     chart?: boolean
-    /** Leaves recurring bills out of the chart, and adds what is left per day. */
-    everyday?: boolean
   }>(),
   { month: undefined, today: () => DateTime.now(), chart: true }
 )
@@ -40,17 +39,9 @@ const variant = computed(() => {
   return current.value && ahead.value > 0 ? 'warning' : 'credit'
 })
 
-const plot = computed(() =>
-  props.everyday
-    ? {
-        ...pace.value.everyday,
-        label: `${money(pace.value.everyday.budget)} for everyday spending`
-      }
-    : { spent: pace.value.spent, expected: pace.value.expected, budget: props.budget }
-)
 // What can be spent each day, today included, until the month ends.
 const allowance = computed(() => {
-  if (!props.everyday || !current.value || remaining.value <= 0) return undefined
+  if (!props.chart || !current.value || remaining.value <= 0) return undefined
   const end = props.today.endOf('month')
   const days = end.day - props.today.day + 1
   const amount = money(remaining.value / days)
@@ -88,12 +79,11 @@ const money = (amount: number) => formatBalance(amount, true, 0)
     <SpendingPaceChart
       v-if="chart"
       class="font-title mt-3"
-      v-bind="plot"
+      :spent="pace.spent"
+      :expected="pace.expected"
+      :budget="budget"
       :day="day"
       :color="balanceTextVariants({ variant })"
     />
-    <p v-if="everyday && pace.bills > 0" class="text-muted-foreground mt-3 text-sm">
-      {{ money(pace.bills) }} in bills is already set aside.
-    </p>
   </div>
 </template>

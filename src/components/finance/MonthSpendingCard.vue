@@ -13,6 +13,6 @@ defineProps<{ transactions: ITransaction[]; budget: number; month: DateTime }>()
     :title="month.toFormat('LLLL')"
     :to="{ name: 'transactions-list', query: { m: month.month, y: month.year } }"
   >
-    <BudgetPace :transactions="transactions" :budget="budget" :month="month" everyday />
+    <BudgetPace :transactions="transactions" :budget="budget" :month="month" />
   </WidgetCard>
 </template>

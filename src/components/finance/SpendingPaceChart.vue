@@ -4,8 +4,6 @@ import { computed } from 'vue'
 import { formatBalance } from '@/lib/balance'
 
 const props = defineProps<{
-  /** Describes the budget line; its amount by default. */
-  label?: string
   spent: number[]
   expected: number[]
   budget: number
@@ -82,7 +80,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
         class="text-muted-foreground absolute left-0 -translate-y-full pb-0.5 font-sans text-xs"
         :style="{ top: `${y(budget)}%` }"
       >
-        {{ label ?? `Budget ${money(budget)}` }}
+        Budget {{ money(budget) }}
       </span>
       <span
         class="ring-card absolute size-3 -translate-1/2 rounded-full bg-current font-sans ring-4"

@@ -35,7 +35,6 @@ export const getPeriodTotals = (transactions: ITransaction[], start: DateTime, e
 /**
  * Running spending for each day of the month (index 0 is before the 1st), alongside what would
  * be expected by then: recurring bills on their due dates and the rest of the budget spread evenly.
- * `everyday` is the same without the bills.
  */
 export const getSpendingPace = (
   transactions: ITransaction[],
@@ -58,12 +57,7 @@ export const getSpendingPace = (
   }
   const flexible = Math.max(0, budget - bills[days])
   const expected = bills.map((amount, day) => amount + (flexible * day) / days)
-  const everyday = {
-    budget: flexible,
-    spent: spent.map((amount, day) => amount - bills[day]),
-    expected: bills.map((_, day) => (flexible * day) / days)
-  }
-  return { spent, expected, bills: bills[days], everyday }
+  return { spent, expected }
 }
 
 /** Recurring cash flow per month over the next year, so weekly and yearly ones count fairly. */

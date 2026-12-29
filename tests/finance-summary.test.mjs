@@ -66,16 +66,6 @@ test('expects recurring bills on their dates and spreads the rest of the budget'
   assert.equal(expected[31], 1000)
 })
 
-test('separates everyday spending from recurring bills', () => {
-  const rent = tx('recurrence:rent:1', -690, 'home', { days: -26 })
-  const { bills, everyday } = getSpendingPace([rent, tx('food', -100, 'groceries')], 1000, now)
-  assert.equal(bills, 690)
-  assert.equal(everyday.budget, 310)
-  assert.equal(everyday.spent[1], 0)
-  assert.equal(everyday.spent[31], 100)
-  assert.equal(everyday.expected[31], 310)
-})
-
 test('averages recurring expenses over the coming year', () => {
   const recurrence = (amount, rrule) => ({
     id: rrule,
@@ -139,10 +129,7 @@ test('prices a year of a recurrence, whichever of its occurrences are confirmed 
 })
 
 test('gives no yearly price for recurrences that stop, repeat yearly, or lack an amount', () => {
-  assert.equal(
-    getYearlyAmount(monthly({ endDate: now.plus({ months: 2 }).toSeconds() }), now),
-    undefined
-  )
+  assert.equal(getYearlyAmount(monthly({ endDate: now.plus({ months: 2 }).toSeconds() }), now), undefined)
   assert.equal(getYearlyAmount(monthly({ rrule: 'FREQ=MONTHLY;COUNT=4' }), now), undefined)
   assert.equal(getYearlyAmount(monthly({ rrule: 'FREQ=YEARLY' }), now), undefined)
   assert.equal(getYearlyAmount(monthly({ amount: undefined }), now), undefined)
