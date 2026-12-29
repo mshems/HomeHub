@@ -32,20 +32,20 @@ const cards = async (props) => {
 
 test('the net comes first, then income and spending', async () => {
   assert.deepEqual(await cards({ income: 6100, spent: -2833, net: 3267 }), [
-    { label: 'Net gain', amount: '$3,267', negative: false },
-    { label: 'Income', amount: '$6,100', negative: false },
-    { label: 'Spending', amount: '$2,833', negative: true }
+    { label: 'Net gain', amount: '$3,267.00', negative: false },
+    { label: 'Income', amount: '$6,100.00', negative: false },
+    { label: 'Spending', amount: '$2,833.00', negative: true }
   ])
 })
 
 test('a loss is named and colored as one', async () => {
   const [net] = await cards({ income: 2900, spent: -3412, net: -512 })
-  assert.deepEqual(net, { label: 'Net loss', amount: '$512', negative: true })
+  assert.deepEqual(net, { label: 'Net loss', amount: '$512.00', negative: true })
 })
 
 test('nothing gained or lost is neither', async () => {
   const [net] = await cards({ income: 0, spent: 0, net: 0 })
-  assert.deepEqual(net, { label: 'Net', amount: '$0', negative: false })
+  assert.deepEqual(net, { label: 'Net', amount: '$0.00', negative: false })
 })
 
 test('the net has no card if it is not given', async () => {

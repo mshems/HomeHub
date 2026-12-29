@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { BanknoteArrowDown, BanknoteArrowUp, PiggyBank, Wallet } from 'lucide-vue-next'
 import { computed } from 'vue'
 
@@ -38,14 +37,11 @@ const cards = computed(() =>
   ].filter(({ amount }) => amount !== undefined && (amount || !props.hideEmpty || props.loading))
 )
 
-const screen = useBreakpoints({ ...breakpointsTailwind, phone: 375 })
-const isSmall = screen.greaterOrEqual('sm')
-const isPhone = screen.greaterOrEqual('phone')
-// Cents are left out of all three cards where the longest amount would not fit with them.
-const precision = computed(() => {
-  if (props.net === undefined || isSmall.value) return 2
+// Three cards leave little room on phones, where longer amounts are smaller to fit with their cents.
+const amountSize = computed(() => {
+  if (props.net === undefined) return ''
   const longest = Math.max(...cards.value.map(({ amount }) => Math.abs(amount ?? 0)))
-  return isPhone.value && longest < 9999.995 ? 2 : 0
+  return longest < 9999.995 ? 'max-[374px]:text-sm' : 'text-sm max-[374px]:text-xs'
 })
 </script>
 
@@ -58,17 +54,20 @@ const precision = computed(() => {
     <Card
       v-for="card in cards"
       :key="card.key"
-      class="min-w-0 px-3 py-2.5"
+      class="min-w-0 px-3 py-2.5 max-[374px]:px-2"
       :class="balanceVariants({ variant: balanceType(loading ? 0 : card.amount) })"
     >
       <dt class="flex items-center gap-1.5 text-sm">
         <component :is="card.icon" class="size-4 shrink-0 max-[374px]:hidden" aria-hidden="true" />
         <span class="truncate">{{ card.label }}</span>
       </dt>
-      <dd class="font-title font-semibold whitespace-nowrap sm:text-xl">
+      <dd
+        class="font-title leading-6 font-semibold whitespace-nowrap sm:text-xl"
+        :class="amountSize"
+      >
         <SkeletonText v-if="loading" class="w-20" />
         <template v-else>
-          {{ formatBalance(card.amount, true, precision)
+          {{ formatBalance(card.amount, true)
           }}<span v-if="perMonth" class="text-xs font-medium sm:text-sm">/mo</span>
         </template>
       </dd>
