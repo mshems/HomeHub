@@ -1,7 +1,5 @@
-import { balanceType } from './balance'
-import { cva, type VariantProps } from 'class-variance-authority'
+import { cva } from 'class-variance-authority'
 
-export type BalanceVariantProps = VariantProps<typeof balanceVariants>
 export const balanceVariants = cva('', {
   variants: {
     variant: {
@@ -13,7 +11,6 @@ export const balanceVariants = cva('', {
   }
 })
 
-export type BalanceTextVariantProps = VariantProps<typeof balanceTextVariants>
 export const balanceTextVariants = cva('', {
   variants: {
     variant: {
@@ -25,7 +22,6 @@ export const balanceTextVariants = cva('', {
   }
 })
 
-export type BalanceChartVariantProps = VariantProps<typeof balanceChartVariants>
 export const balanceChartVariants = cva('', {
   variants: {
     variant: {
@@ -36,27 +32,3 @@ export const balanceChartVariants = cva('', {
     }
   }
 })
-
-export type BalanceBgVariantProps = VariantProps<typeof balanceBgVariants>
-export const balanceBgVariants = cva('', {
-  variants: {
-    variant: {
-      credit: 'bg-positive',
-      debit: 'bg-negative',
-      neutral: 'bg-secondary',
-      warning: 'bg-warning'
-    }
-  }
-})
-
-interface UseBalanceVariantProps {
-  amount: number
-  text: boolean
-  bg: boolean
-}
-export const useBalanceVariants = ({ amount, text, bg }: UseBalanceVariantProps) => {
-  const type = balanceType(amount)
-  if (text && bg) return balanceVariants({ variant: type })
-  if (text) return balanceTextVariants({ variant: type })
-  if (bg) return balanceBgVariants({ variant: type })
-}

@@ -1,32 +1,11 @@
-import { useFilters } from './filters'
-import { useFilteredTransactions } from './transactions'
-import { ref as dbRef } from 'firebase/database'
-import { toValue, type MaybeRefOrGetter, type Ref } from 'vue'
-import { useDatabase, useDatabaseList, useDatabaseObject } from 'vuefire'
+import { useDbList, useDbRecord } from './rtdb'
+import type { MaybeRefOrGetter } from 'vue'
 
-import type { ICategory, ITransaction } from '@/lib/models'
+import type { ICategory } from '@/lib/models'
 
-export const getCategoriesList = () => {
-  const db = useDatabase()
-  const categories = useDatabaseList<ICategory>(dbRef(db, 'data/finance/categories'))
-  return categories
-}
+const CATEGORIES = 'data/finance/categories'
 
-export const getCategory = (id: MaybeRefOrGetter<string | undefined>) => {
-  const db = useDatabase()
-  const category = useDatabaseObject<ICategory>(
-    () => {
-      const categoryId = toValue(id)
-      return categoryId ? dbRef(db, 'data/finance/categories/' + categoryId) : null
-    },
-    { reset: true }
-  )
-  return category
-}
+export const useCategoriesList = () => useDbList<ICategory>(CATEGORIES)
 
-export const useCategoryTotal = (transactions: Ref<ITransaction[]>, categoryId: string) => {
-  return useFilteredTransactions(
-    transactions,
-    useFilters({ byCategory: { categories: [categoryId] } }).filters
-  ).total
-}
+export const useCategory = (id: MaybeRefOrGetter<string | undefined>) =>
+  useDbRecord<ICategory>(CATEGORIES, id)

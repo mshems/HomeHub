@@ -16,7 +16,7 @@ const server = await createServer({
 after(() => server.close())
 
 const { useCollection } = await server.ssrLoadModule('/src/composables/collections.ts')
-const { useConfirmRecurringOccurrence } = await server.ssrLoadModule(
+const { useConfirmRecurringOccurrence, useRecurringTransaction } = await server.ssrLoadModule(
   '/src/composables/recurrences.ts'
 )
 const { recurringTransactionId } = await server.ssrLoadModule('/src/lib/recurrences.ts')
@@ -43,7 +43,7 @@ test('the app composables read and write the offline sample data', async () => {
 
 test('recurring occurrences can be confirmed offline', async () => {
   const transactions = useCollection('data/finance/transactions')
-  const recurrence = useCollection('data/finance/recurrences').get('rent')
+  const recurrence = useRecurringTransaction('rent')
   await recurrence.promise.value
 
   const confirm = useConfirmRecurringOccurrence()

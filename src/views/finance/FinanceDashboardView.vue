@@ -11,21 +11,21 @@ import YearCashFlowCard from '@/components/finance/YearCashFlowCard.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
-import { getCategoriesList } from '@/composables/categories'
-import { getTransactionsInWindow } from '@/composables/transactions'
+import { useCategoriesList } from '@/composables/categories'
+import { useTransactionsInWindow } from '@/composables/transactions'
 import { getBudgetSummary } from '@/lib/budgets'
 
 // The Overview is always about today. Other months belong to the pages under it.
 const now = DateTime.now()
 
 // One window covers this year and, early in January, what is still to be confirmed.
-const { data: transactions, pending: transactionsPending } = getTransactionsInWindow(
+const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
   DateTime.min(now.startOf('year'), now.minus({ months: 1 })),
   now.endOf('month')
 )
 
 const { budgets, total: monthlyBudget, pending: budgetsPending } = useCategoryBudgets()
-const categories = getCategoriesList()
+const categories = useCategoriesList()
 const pending = computed(() => transactionsPending.value || budgetsPending.value)
 
 const summary = computed(() => {

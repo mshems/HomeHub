@@ -17,10 +17,10 @@ import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
-import { getCategoriesList } from '@/composables/categories'
+import { useCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useMonthPaging } from '@/composables/monthPaging'
-import { getTransactionsInWindow } from '@/composables/transactions'
+import { useTransactionsInWindow } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
 import { getAllocatedBudget, getBudgetSummary, getSpendingHistory } from '@/lib/budgets'
 import { categoryColors } from '@/lib/icons'
@@ -34,7 +34,7 @@ const settings = useSettingsStore()
 // The same range as the Trends page.
 const months = computed(() => settings.metrics.windowSize)
 
-const { data: transactions, pending: transactionsPending } = getTransactionsInWindow(
+const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
   computed(() => date.value.startOf('month').minus({ months: months.value - 1 })),
   computed(() => date.value.endOf('month'))
 )
@@ -46,7 +46,7 @@ const monthTx = computed(() =>
 )
 
 const { records, budgets, total: monthlyBudget, pending: budgetsPending } = useCategoryBudgets()
-const categories = getCategoriesList()
+const categories = useCategoriesList()
 const overAllocated = computed(() => getAllocatedBudget(records.value) - monthlyBudget.value)
 const pending = computed(
   () => transactionsPending.value || categories.pending.value || budgetsPending.value

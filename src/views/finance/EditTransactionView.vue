@@ -17,16 +17,16 @@ import { InputWithIcon } from '@/components/ui/input'
 import MoneyInput from '@/components/ui/money-input/MoneyInput.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
-import { getCategoriesList } from '@/composables/categories'
+import { useCategoriesList } from '@/composables/categories'
 import { transactionsPath, useNavigation, useUnsavedChanges } from '@/composables/navigation'
 import {
-  getRecurringTransaction,
+  useRecurringTransaction,
   useCreateRecurringTransaction,
   useSaveRecurringOccurrence,
   useUpdateRecurringTransaction
 } from '@/composables/recurrences'
 import { useTransactionDetails, useTransactions } from '@/composables/transactions'
-import { getUsersList } from '@/composables/users'
+import { useUsersList } from '@/composables/users'
 import { getTransactionAmount } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 import {
@@ -56,9 +56,9 @@ const heading = editingRecurrence
 const pending = ref(false)
 const loading = ref(updating)
 const error = ref('')
-const categories = getCategoriesList()
+const categories = useCategoriesList()
 
-const users = getUsersList()
+const users = useUsersList()
 const userData = computed(() => Object.fromEntries(users.value.map((u) => [u.id, u])))
 
 const credit = ref(false)
@@ -72,7 +72,7 @@ const data = ref<Omit<ITransaction, 'id' | 'amount'> & { amount: number }>({
 })
 
 const details = id ? useTransactionDetails(id) : undefined
-const recurrenceDetails = recurrenceId ? getRecurringTransaction(recurrenceId) : undefined
+const recurrenceDetails = recurrenceId ? useRecurringTransaction(recurrenceId) : undefined
 // Decided by the route, not live data: if the occurrence is confirmed elsewhere while this form is
 // open, saving through the occurrence still writes the parent reference.
 const generated = !!id && !!parseRecurringTransactionId(id)

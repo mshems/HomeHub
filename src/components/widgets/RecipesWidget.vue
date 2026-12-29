@@ -7,9 +7,9 @@ import AddButton from '@/components/layout/AddButton.vue'
 import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
-import { getRecipesList } from '@/composables/recipes'
+import { useRecipesList } from '@/composables/recipes'
 
-const recipes = getRecipesList()
+const recipes = useRecipesList()
 const { pending } = recipes
 
 const featuredRecipe = computed(() => {

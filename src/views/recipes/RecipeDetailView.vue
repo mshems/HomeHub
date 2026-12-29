@@ -11,12 +11,12 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/auth'
 import { useAddMeal } from '@/composables/mealprep'
 import { useNavigation } from '@/composables/navigation'
-import { getRecipe, useRecipes } from '@/composables/recipes'
+import { useRecipe, useRecipes } from '@/composables/recipes'
 import { useRtdb } from '@/composables/rtdb'
 import type { IMeal, IRecipe } from '@/lib/models'
 
 const props = defineProps<{ id: string }>()
-const recipe = getRecipe(props.id)
+const recipe = useRecipe(props.id)
 const { pending: authPending } = useAuth()
 // The recipe's controls depend on being logged in.
 const pending = computed(() => recipe.pending.value || authPending.value)

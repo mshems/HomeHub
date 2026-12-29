@@ -4,6 +4,18 @@ import { Frequency, RRule, RRuleSet, rrulestr, type Weekday } from 'rrule'
 import { getTransactionAmount } from '@/lib/balance'
 import type { IRecurringOccurrence, IRecurringTransaction, ITransaction } from '@/lib/models'
 
+export const RECURRENCES = 'data/finance/recurrences'
+export const TRANSACTIONS = 'data/finance/transactions'
+
+export const recurrencePath = (id: string) => `${RECURRENCES}/${id}`
+export const transactionPath = (id: string) => `${TRANSACTIONS}/${id}`
+
+/** Identifies one occurrence: its recurrence, and when it was originally scheduled. */
+export interface OccurrenceReference {
+  recurrenceId: string
+  timestamp: number
+}
+
 export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
 export type RecurrenceWeekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU'
 export type RecurrenceStatus = 'active' | 'inactive'
@@ -70,6 +82,21 @@ export const buildRecurrenceRule = (settings: RecurrenceSettings, timestamp: num
   return parts.join(';')
 }
 
+const toRecurringTransaction = (
+  { amount, category, name, notes, paid_by, timestamp }: Omit<ITransaction, 'id'>,
+  rrule: string,
+  endDate?: number
+): Omit<IRecurringTransaction, 'id'> => ({
+  amount,
+  category,
+  name,
+  notes,
+  paid_by,
+  timestamp,
+  rrule,
+  ...(endDate !== undefined ? { endDate } : {})
+})
+
 export const buildRecurringTransaction = (
   transaction: Omit<ITransaction, 'id'>,
   settings: RecurrenceSettings
@@ -77,16 +104,7 @@ export const buildRecurringTransaction = (
   const rrule = buildRecurrenceRule(settings, transaction.timestamp)
   const endDate =
     settings.end === 'date' ? DateTime.fromISO(settings.until).endOf('day').toSeconds() : undefined
-  return {
-    amount: transaction.amount,
-    category: transaction.category,
-    name: transaction.name,
-    notes: transaction.notes,
-    paid_by: transaction.paid_by,
-    timestamp: transaction.timestamp,
-    rrule,
-    ...(endDate !== undefined ? { endDate } : {})
-  }
+  return toRecurringTransaction(transaction, rrule, endDate)
 }
 
 const recurrenceSettingsEqual = (first: RecurrenceSettings, second: RecurrenceSettings) =>
@@ -228,16 +246,7 @@ export const getRecurringTransactionEdit = (
   }
   if (transaction.timestamp !== original.timestamp)
     rrule = updateRecurrenceStart(rrule, transaction.timestamp)
-  return {
-    amount: transaction.amount,
-    category: transaction.category,
-    name: transaction.name,
-    notes: transaction.notes,
-    paid_by: transaction.paid_by,
-    timestamp: transaction.timestamp,
-    rrule,
-    ...(endDate !== undefined ? { endDate } : {})
-  }
+  return toRecurringTransaction(transaction, rrule, endDate)
 }
 
 export const getRecurringTransactionCreationUpdates = (
@@ -245,8 +254,8 @@ export const getRecurringTransactionCreationUpdates = (
   transaction: Omit<IRecurringTransaction, 'id'>,
   replaceTransaction = false
 ) => ({
-  [`data/finance/recurrences/${id}`]: transaction,
-  ...(replaceTransaction ? { [`data/finance/transactions/${id}`]: null } : {})
+  [recurrencePath(id)]: transaction,
+  ...(replaceTransaction ? { [transactionPath(id)]: null } : {})
 })
 
 const toRuleDate = (date: DateTime) => {
@@ -374,13 +383,15 @@ export const getRecurringTransactionEndUpdates = (
   existingEndDate?: number
 ) => {
   if (existingEndDate !== undefined && existingEndDate <= endDate) return undefined
-  return { [`data/finance/recurrences/${recurrenceId}/endDate`]: endDate }
+  return { [`${recurrencePath(recurrenceId)}/endDate`]: endDate }
 }
 
 export const recurringTransactionId = (recurrenceId: string, timestamp: number) =>
   `recurrence:${encodeURIComponent(recurrenceId)}:${timestamp}`
 
-export const parseRecurringTransactionId = (id: string | null | undefined) => {
+export const parseRecurringTransactionId = (
+  id: string | null | undefined
+): OccurrenceReference | undefined => {
   if (!id?.startsWith('recurrence:')) return undefined
   const separator = id.lastIndexOf(':')
   const recurrenceId = id.slice('recurrence:'.length, separator)
@@ -445,12 +456,15 @@ export const isRecurringOccurrence = (
 ) =>
   !!parseRecurringTransactionId(transaction.id) || getOccurrenceReferences(transaction).length > 0
 
+const getExclusionPath = (recurrenceId: string, timestamp: number) =>
+  `${recurrencePath(recurrenceId)}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`
+
 export const getOccurrenceTransactionPath = (recurrenceId: string, timestamp: number) =>
-  `data/finance/recurrences/${recurrenceId}/occurrenceTransactions/${recurringOccurrenceKey(timestamp)}`
+  `${recurrencePath(recurrenceId)}/occurrenceTransactions/${recurringOccurrenceKey(timestamp)}`
 
 export const getStandaloneOccurrenceId = (
   recurrence: Pick<IRecurringTransaction, 'occurrenceTransactions'> | null | undefined,
-  { recurrenceId, timestamp }: { recurrenceId: string; timestamp: number }
+  { recurrenceId, timestamp }: OccurrenceReference
 ) =>
   recurrence?.occurrenceTransactions?.[recurringOccurrenceKey(timestamp)] ??
   legacyStandaloneRecurringTransactionId(recurrenceId, timestamp)
@@ -501,7 +515,7 @@ export const getRecurringTransactionOccurrence = (
 }
 
 export const resolveRecurringTransactionOccurrence = (
-  occurrence: NonNullable<ReturnType<typeof parseRecurringTransactionId>>,
+  occurrence: OccurrenceReference,
   recurrence: IRecurringTransaction | null | undefined,
   standalone: ITransaction | null | undefined
 ): ITransaction | undefined => {
@@ -522,7 +536,7 @@ export const getRecurringOccurrenceUpdates = (
 ) => {
   const { amount, category, name, notes, paid_by, timestamp: transactionTimestamp } = transaction
   return {
-    [`data/finance/transactions/${transactionId}`]: {
+    [transactionPath(transactionId)]: {
       ...(amount !== undefined ? { amount } : {}),
       category,
       name,
@@ -533,15 +547,13 @@ export const getRecurringOccurrenceUpdates = (
       recurrenceId,
       occurrenceTimestamp: timestamp
     },
-    [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
-      true,
+    [getExclusionPath(recurrenceId, timestamp)]: true,
     [getOccurrenceTransactionPath(recurrenceId, timestamp)]: transactionId
   }
 }
 
 export const getRecurringOccurrenceDeletionUpdates = (recurrenceId: string, timestamp: number) => ({
-  [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
-    true
+  [getExclusionPath(recurrenceId, timestamp)]: true
 })
 
 export const getRecurringOccurrenceUnconfirmationUpdates = (
@@ -549,8 +561,7 @@ export const getRecurringOccurrenceUnconfirmationUpdates = (
   timestamp: number,
   transactionId: string
 ) => ({
-  [`data/finance/transactions/${transactionId}`]: null,
-  [`data/finance/recurrences/${recurrenceId}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`]:
-    null,
+  [transactionPath(transactionId)]: null,
+  [getExclusionPath(recurrenceId, timestamp)]: null,
   [getOccurrenceTransactionPath(recurrenceId, timestamp)]: null
 })

@@ -55,7 +55,6 @@
     "@tailwindcss/typography": "^0.5.16",
     "@trivago/prettier-plugin-sort-imports": "^4.3.0",
     "@tsconfig/node20": "^20.1.4",
-    "@types/lodash": "^4.17.10",
     "@types/luxon": "^3.4.2",
     "@types/node": "^20.14.14",
     "@types/pluralize": "^0.0.33",

@@ -5,7 +5,6 @@ import { type Ref, type MaybeRef, isRef, unref } from 'vue'
 import { getTransactionAmount } from '@/lib/balance'
 import type { ICategory, ITransaction } from '@/lib/models'
 import { isRecurringOccurrence, type RecurrenceStatus } from '@/lib/recurrences'
-import type { StringToFn, StringToObj } from '@/lib/types'
 
 interface ByDateRangeProps {
   start: MaybeRef<DateTime>
@@ -56,7 +55,7 @@ const byRecurring = (tx: ITransaction, filter: RecurringFilter) => {
   return isRecurringOccurrence(tx) === recurring
 }
 
-export const filterFns: StringToFn = {
+const filterFns: Record<string, Function> = {
   byDateRange: (tx: ITransaction, { start, end }: ByDateRangeProps) => {
     const date = DateTime.fromSeconds(tx.timestamp)
     return date >= unref(start) && date <= unref(end)
@@ -91,7 +90,8 @@ export const filterFns: StringToFn = {
   byRecurring
 }
 
-export interface Filters extends StringToObj {
+export interface Filters {
+  [key: string]: Object | undefined
   byDateRange?: ByDateRangeProps
   byMonth?: ByMonthProps
   byYear?: ByYearProps

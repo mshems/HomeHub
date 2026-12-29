@@ -9,9 +9,9 @@ import SpendingTrendSkeleton from '@/components/finance/trends/SpendingTrendSkel
 import TopPlacesCard from '@/components/finance/trends/TopPlacesCard.vue'
 import SegmentedControl from '@/components/form/SegmentedControl.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
-import { getCategoriesList } from '@/composables/categories'
+import { useCategoriesList } from '@/composables/categories'
 import { useHistoryState } from '@/composables/navigation'
-import { getTransactionsInWindow } from '@/composables/transactions'
+import { useTransactionsInWindow } from '@/composables/transactions'
 import { useSettingsStore } from '@/stores/settings'
 
 const settings = useSettingsStore()
@@ -25,11 +25,11 @@ const ranges = [6, 12, 18, 24, 36].map((value) => ({
 
 // Trends always run up to the current month.
 const now = DateTime.now()
-const { data: transactions, pending: transactionsPending } = getTransactionsInWindow(
+const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
   computed(() => now.startOf('month').minus({ months: months.value })),
   now.endOf('month')
 )
-const categories = getCategoriesList()
+const categories = useCategoriesList()
 const pending = computed(() => transactionsPending.value || categories.pending.value)
 
 const view = ref<{ split: 'category' | 'type'; focus?: string }>({ split: 'category' })

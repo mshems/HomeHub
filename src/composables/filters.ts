@@ -1,4 +1,3 @@
-import _ from 'lodash'
 import { ref, unref, type Ref } from 'vue'
 
 import type { Filters } from '@/lib/filters'
@@ -38,15 +37,10 @@ export const useFilters = (initial: Filters = {}): FilterContext => {
       deleteFilter(key)
     }
   }
-  // swap/toggle filter value
+  /** Swaps in a filter value, or removes the filter if it already has that value. */
   const swoggleFilter = (key: string, value: any) => {
-    if (hasFilter(key)) {
-      if (_.isEqual(filters.value[key], value)) {
-        deleteFilter(key)
-        return
-      }
-    }
-    setFilter(key, value)
+    if (JSON.stringify(filters.value[key]) === JSON.stringify(value)) deleteFilter(key)
+    else setFilter(key, value)
   }
   const toggleCategory = (id: string) => {
     const selected = unref(filters.value.byCategory?.categories) ?? []

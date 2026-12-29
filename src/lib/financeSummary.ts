@@ -113,19 +113,6 @@ export const getRecurrencePayments = (
   ].sort((a, b) => b.timestamp - a.timestamp)
 }
 
-// Expenses only, largest first.
-export const getSpendingByCategory = (transactions: ITransaction[]) => {
-  const totals = new Map<string, number>()
-  for (const transaction of transactions) {
-    const amount = getTransactionAmount(transaction.amount) ?? 0
-    if (amount >= 0) continue
-    totals.set(transaction.category, (totals.get(transaction.category) ?? 0) - amount)
-  }
-  return [...totals]
-    .map(([category, amount]) => ({ category, amount }))
-    .sort((a, b) => b.amount - a.amount)
-}
-
 // Newest first, leaving out anything scheduled for later.
 export const getRecentTransactions = (
   transactions: ITransaction[],

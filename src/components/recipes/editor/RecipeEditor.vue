@@ -9,7 +9,7 @@ import RecipeTextEditor from '@/components/recipes/editor/RecipeTextEditor.vue'
 import { InputWithIcon } from '@/components/ui/input'
 import { TagSelect } from '@/components/ui/tag-select'
 import { Textarea } from '@/components/ui/textarea'
-import { getRecipe } from '@/composables/recipes'
+import { useRecipe } from '@/composables/recipes'
 import type { IRecipe } from '@/lib/models'
 
 const emit = defineEmits(['cancel', 'save'])
@@ -44,7 +44,7 @@ defineExpose({ dirty })
 const updating = computed(() => !!props.recipeId)
 const loading = ref(updating.value)
 if (updating.value) {
-  const recipe = getRecipe(props.recipeId as string)
+  const recipe = useRecipe(props.recipeId as string)
   recipe.promise.value
     .then((res) => {
       if (res) {

@@ -19,10 +19,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { SkeletonText } from '@/components/ui/skeleton'
 import { useCategoryBudgets } from '@/composables/budgets'
-import { getCategory } from '@/composables/categories'
+import { useCategory } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useMonthPaging } from '@/composables/monthPaging'
-import { getTransactionsInWindow } from '@/composables/transactions'
+import { useTransactionsInWindow } from '@/composables/transactions'
 import { formatBalance, getTransactionAmount } from '@/lib/balance'
 import { getAllocatedBudget, getCategoryStats, OTHER_BUDGET_ID } from '@/lib/budgets'
 import { categoryColors } from '@/lib/icons'
@@ -37,11 +37,11 @@ const settings = useSettingsStore()
 // The same range as the Budget and Trends pages.
 const months = computed(() => settings.metrics.windowSize)
 
-const { data: transactions, pending: transactionsPending } = getTransactionsInWindow(
+const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
   computed(() => date.value.startOf('month').minus({ months: months.value - 1 })),
   computed(() => date.value.endOf('month'))
 )
-const category = getCategory(() => props.id)
+const category = useCategory(() => props.id)
 const { records, budgets, total, pending: budgetsPending } = useCategoryBudgets()
 const pending = computed(
   () => transactionsPending.value || category.pending.value || budgetsPending.value

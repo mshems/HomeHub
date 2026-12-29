@@ -5,10 +5,10 @@ import { DateTime } from 'luxon'
 import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BudgetPace from '@/components/finance/BudgetPace.vue'
 import { useMonthlyBudget } from '@/composables/budgets'
-import { getTransactionsInWindow } from '@/composables/transactions'
+import { useTransactionsInWindow } from '@/composables/transactions'
 
 const now = DateTime.now()
-const { data: transactions, pending } = getTransactionsInWindow(
+const { data: transactions, pending } = useTransactionsInWindow(
   now.startOf('month'),
   now.endOf('month')
 )

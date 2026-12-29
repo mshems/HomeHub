@@ -13,20 +13,20 @@ import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent } from '@/components/ui/card'
-import { getCategoriesList } from '@/composables/categories'
+import { useCategoriesList } from '@/composables/categories'
 import { hasRecurrenceFilters, useFilters } from '@/composables/filters'
 import { useHistoryState } from '@/composables/navigation'
-import { getRecurringTransactionList } from '@/composables/recurrences'
+import { useRecurringTransactionsList } from '@/composables/recurrences'
 import { getMonthlyCommitment } from '@/lib/financeSummary'
 import {
   filterRecurringTransactions,
   sortRecurringTransactionsByNextOccurrence
 } from '@/lib/recurrences'
 
-const recurrences = getRecurringTransactionList()
+const recurrences = useRecurringTransactionsList()
 const committed = computed(() => getMonthlyCommitment(recurrences.value))
 const { error, pending } = recurrences
-const categories = getCategoriesList()
+const categories = useCategoriesList()
 const filterContext = useFilters({ byRecurrenceStatus: { status: 'active' } })
 useHistoryState('recurrenceFilters', filterContext.filters)
 const filtersOpen = ref(false)

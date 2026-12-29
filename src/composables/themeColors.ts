@@ -1,46 +1,36 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 
-export interface ThemeColors {
-  positiveColor: Ref<string>
-  negativeColor: Ref<string>
-  negativeAlternateColor: Ref<string>
-  warningColor: Ref<string>
-  mutedColor: Ref<string>
-  gridColor: Ref<string>
-  backgroundColor: Ref<string>
-  resolvedColor: Ref<string>
-}
+/** The CSS variable behind each color, and what is used until it can be read. */
+const TOKENS = {
+  positiveColor: ['--color-chart-positive', 'hsl(120 100 25)'],
+  negativeColor: ['--color-chart-negative', 'hsl(0 65 40)'],
+  negativeAlternateColor: ['--color-chart-negative-alternate', 'hsl(0 45 49)'],
+  warningColor: ['--color-chart-warning', 'hsl(47 50 30)'],
+  mutedColor: ['--color-chart-muted', 'hsl(240 7 58)'],
+  gridColor: ['--color-chart-grid', 'hsl(240 7 58 / 0.25)'],
+  backgroundColor: ['--color-chart-background', 'hsl(0 0 100)'],
+  resolvedColor: ['--color-chart-foreground', 'currentColor']
+} as const
 
-export const useThemeColors = (element: Ref<HTMLElement | null>): ThemeColors => {
-  const positiveColor = ref('hsl(120 100 25)')
-  const negativeColor = ref('hsl(0 65 40)')
-  const negativeAlternateColor = ref('hsl(0 45 49)')
-  const warningColor = ref('hsl(47 50 30)')
-  const mutedColor = ref('hsl(240 7 58)')
-  const gridColor = ref('hsl(240 7 58 / 0.25)')
-  const backgroundColor = ref('hsl(0 0 100)')
-  const resolvedColor = ref('currentColor')
+type ColorName = keyof typeof TOKENS
+const names = Object.keys(TOKENS) as ColorName[]
 
-  function readThemeColors() {
+/** Chart colors as seen by `element`, kept up to date with the theme. */
+export const useThemeColors = (element: Ref<HTMLElement | null>) => {
+  const colors = Object.fromEntries(names.map((name) => [name, ref(TOKENS[name][1])])) as Record<
+    ColorName,
+    Ref<string>
+  >
+
+  const readThemeColors = () => {
     if (!element.value) return
     const styles = getComputedStyle(element.value)
-    positiveColor.value =
-      styles.getPropertyValue('--color-chart-positive').trim() || positiveColor.value
-    negativeColor.value =
-      styles.getPropertyValue('--color-chart-negative').trim() || negativeColor.value
-    negativeAlternateColor.value =
-      styles.getPropertyValue('--color-chart-negative-alternate').trim() ||
-      negativeAlternateColor.value
-    warningColor.value =
-      styles.getPropertyValue('--color-chart-warning').trim() || warningColor.value
-    mutedColor.value = styles.getPropertyValue('--color-chart-muted').trim() || mutedColor.value
-    gridColor.value = styles.getPropertyValue('--color-chart-grid').trim() || gridColor.value
-    backgroundColor.value =
-      styles.getPropertyValue('--color-chart-background').trim() || backgroundColor.value
-    resolvedColor.value =
-      styles.color ||
-      styles.getPropertyValue('--color-chart-foreground').trim() ||
-      resolvedColor.value
+    for (const name of names) {
+      const value = styles.getPropertyValue(TOKENS[name][0]).trim()
+      if (value) colors[name].value = value
+    }
+    // The element's own text color comes before the theme's foreground.
+    if (styles.color) colors.resolvedColor.value = styles.color
   }
 
   let observer: MutationObserver | null = null
@@ -51,14 +41,5 @@ export const useThemeColors = (element: Ref<HTMLElement | null>): ThemeColors =>
   })
   onUnmounted(() => observer?.disconnect())
 
-  return {
-    positiveColor,
-    negativeColor,
-    negativeAlternateColor,
-    warningColor,
-    mutedColor,
-    gridColor,
-    backgroundColor,
-    resolvedColor
-  }
+  return colors
 }

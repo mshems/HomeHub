@@ -7,14 +7,14 @@ import TransactionRowSkeleton from '@/components/finance/TransactionRowSkeleton.
 import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import { SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
-import { getRecurringTransactionList } from '@/composables/recurrences'
+import { useRecurringTransactionsList } from '@/composables/recurrences'
 import { formatBalance } from '@/lib/balance'
 import { getMonthlyCommitment, getUpcomingTransactions } from '@/lib/financeSummary'
 import { expandRecurringTransactions } from '@/lib/recurrences'
 
 const DAYS = 30
 
-const recurrences = getRecurringTransactionList()
+const recurrences = useRecurringTransactionsList()
 const { pending } = recurrences
 const committed = computed(() => getMonthlyCommitment(recurrences.value))
 const next = computed(() => {

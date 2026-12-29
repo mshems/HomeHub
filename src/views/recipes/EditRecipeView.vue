@@ -7,7 +7,7 @@ import RecipeEditor from '@/components/recipes/editor/RecipeEditor.vue'
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import UnsavedChangesDialog from '@/components/ui/dialog/UnsavedChangesDialog.vue'
 import { useNavigation, useUnsavedChanges } from '@/composables/navigation'
-import { getRecipe, useKnownTags, useRecipes } from '@/composables/recipes'
+import { useRecipe, useKnownTags, useRecipes } from '@/composables/recipes'
 import type { IRecipe } from '@/lib/models'
 
 const route = useRoute()
@@ -51,7 +51,7 @@ const onBack = () => exit(parent())
 type optString = string | undefined
 
 const editedId = route.query.id as optString
-const edited = editedId ? getRecipe(editedId) : undefined
+const edited = editedId ? useRecipe(editedId) : undefined
 const breadcrumbs = computed(() => ({
   Recipes: '/recipes',
   ...(editedId ? { [edited?.value?.title || 'Recipe']: '/recipes/' + editedId } : {})

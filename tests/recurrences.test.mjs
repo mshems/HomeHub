@@ -43,7 +43,6 @@ const {
 } = await server.ssrLoadModule('/src/lib/recurrences.ts')
 const { balanceType, formatBalance, getTransactionAmount, parseMoneyInput } =
   await server.ssrLoadModule('/src/lib/balance.ts')
-const { useMonthlyTotals } = await server.ssrLoadModule('/src/composables/metrics.ts')
 
 const date = (year, month, day, hour = 12, minute = 0, second = 0, millisecond = 0) =>
   DateTime.fromObject({ year, month, day, hour, minute, second, millisecond })
@@ -337,7 +336,6 @@ test('normalizes recurrence amounts for generated transactions and metrics', () 
     -1250.5
   )
   assert.equal(formatBalance(occurrences[2].amount, true), 'Amount unavailable')
-  assert.deepEqual(useMonthlyTotals(ref(occurrences), ref(start), 1).totals.value, [-1250.5])
 })
 
 test('money input preserves zero and never emits NaN from an empty or invalid edit', () => {

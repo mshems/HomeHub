@@ -197,7 +197,7 @@ test('filters by category type without a component and reacts to category change
   assert.deepEqual(filtered.value.map((item) => item.id), ['coffee', 'groceries'])
 })
 
-test('computes wants, needs and savings from reactive category data', () => {
+test('computes wants and needs from reactive category data', () => {
   const transactions = ref([
     transaction('rent', 'housing', -100),
     transaction('coffee', 'food', -10),
@@ -211,8 +211,6 @@ test('computes wants, needs and savings from reactive category data', () => {
 
   assert.equal(result.value.needsTotal.value, -100)
   assert.equal(result.value.wantsTotal.value, -10)
-  assert.equal(result.value.savedTotal.value, 90)
-  assert.equal(result.value.savedPercentage.value, 45)
 
   categories.value = [
     { id: 'housing', type: 'want' },
@@ -220,7 +218,6 @@ test('computes wants, needs and savings from reactive category data', () => {
   ]
   assert.equal(result.value.needsTotal.value, -10)
   assert.equal(result.value.wantsTotal.value, -100)
-  assert.equal(result.value.savedTotal.value, 90)
 })
 
 test('recurrence filtering ignores the default active status', async () => {

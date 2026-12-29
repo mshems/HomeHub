@@ -1,34 +1,13 @@
-import { useRtdb } from './rtdb'
+import { useDbList, useRtdb } from './rtdb'
 import { unref } from 'vue'
 
-const useCollection = <T>(path: string) => {
-  const { getList, getObject, add, write, getRef, remove: dbRemove } = useRtdb()
-  const collection = getList<T>(path)
-
-  const get = (id: string) => {
-    return getObject(`${path}/${id}`)
-  }
-
-  const update = (id: string, data: any) => {
-    return write(`${path}/${id}`, unref(data))
-  }
-
-  const remove = (id: string) => {
-    const item = getRef(`${path}/${id}`)
-    return dbRemove(item)
-  }
-
-  const create = (data: any) => {
-    return add(path, data)
-  }
-
+/** The records under `path`, with the means to change them. */
+export const useCollection = <T>(path: string) => {
+  const { add, write, getRef, remove: dbRemove } = useRtdb()
   return {
-    collection,
-    get,
-    update,
-    remove,
-    create
+    collection: useDbList<T>(path),
+    create: (data: any) => add(path, data),
+    update: (id: string, data: any) => write(`${path}/${id}`, unref(data)),
+    remove: (id: string) => dbRemove(getRef(`${path}/${id}`))
   }
 }
-
-export { useCollection }

@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/combobox'
 import MealIcon from '@/components/ui/icon/MealIcon.vue'
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select'
-import { getRecipesList } from '@/composables/recipes'
+import { useRecipesList } from '@/composables/recipes'
 import { mealIcons } from '@/lib/icons'
 import type { IMeal, IRecipeBrief } from '@/lib/models'
 import { cn } from '@/lib/utils'
@@ -41,7 +41,7 @@ const props = defineProps<{
   meal?: IMeal
 }>()
 
-const recipes = getRecipesList()
+const recipes = useRecipesList()
 
 const DEFAULTS = {
   meal: props.meal?.meal || ('dinner' as IMeal['meal']),

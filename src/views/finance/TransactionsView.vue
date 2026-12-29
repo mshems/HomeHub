@@ -17,13 +17,13 @@ import PageContainer from '@/components/layout/PageContainer.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMonthlyBudget } from '@/composables/budgets'
-import { getCategoriesList } from '@/composables/categories'
+import { useCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
 import { useMonthPaging } from '@/composables/monthPaging'
 import { useHistoryState } from '@/composables/navigation'
-import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
-import { getUsersList } from '@/composables/users'
+import { useTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
+import { useUsersList } from '@/composables/users'
 import { getPeriodTotals } from '@/lib/financeSummary'
 
 const props = defineProps({
@@ -38,12 +38,12 @@ const props = defineProps({
 })
 
 const { month, year, date } = useDateProps(props)
-const users = getUsersList()
-const { data: transactions, pending } = getTransactionsInWindow(
+const users = useUsersList()
+const { data: transactions, pending } = useTransactionsInWindow(
   computed(() => date.value.startOf('month')),
   computed(() => date.value.endOf('month'))
 )
-const categories = getCategoriesList()
+const categories = useCategoriesList()
 const { amount: monthlyBudget, pending: budgetPending } = useMonthlyBudget()
 
 const { transactions: monthTx } = useFilteredTransactions(

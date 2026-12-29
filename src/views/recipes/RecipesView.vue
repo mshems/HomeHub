@@ -15,13 +15,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { SortButton } from '@/components/ui/sort-button'
 import { useAuth } from '@/composables/auth'
 import { useHistoryState } from '@/composables/navigation'
-import { getRecipesList } from '@/composables/recipes'
+import { useRecipesList } from '@/composables/recipes'
 import type { RecipeSortType } from '@/lib/models'
 import { filterRecipes, getSearchMatch, getTagsByUse } from '@/lib/recipes'
 import { useSettingsStore } from '@/stores/settings'
 
 const { authorized, pending: authPending } = useAuth()
-const recipes = getRecipesList()
+const recipes = useRecipesList()
 // The controls on the cards depend on being logged in.
 const pending = computed(() => recipes.pending.value || authPending.value)
 const settingsStore = useSettingsStore()

@@ -3,14 +3,14 @@ import { DateTime } from 'luxon'
 
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { SkeletonText } from '@/components/ui/skeleton'
-import { getUser } from '@/composables/users'
+import { useUser } from '@/composables/users'
 import { balanceType, formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 
 /** A transaction as a plain row, for use inside a card. */
 const props = defineProps<{ transaction: ITransaction; note?: string }>()
 
-const user = getUser(() => props.transaction.paid_by)
+const user = useUser(() => props.transaction.paid_by)
 const { pending } = user
 </script>
 

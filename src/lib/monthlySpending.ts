@@ -3,9 +3,10 @@ import { DateTime } from 'luxon'
 import { getTransactionAmount } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 
+/** The overall budget until one is stored. */
 export const monthlyBudget = 8540
-// Spending this close to the budget is shown as a warning.
 
+/** Spending over the `margin` share of the budget is shown as a warning. */
 export const getBudgetVariant = (
   spent: number,
   budget: number = monthlyBudget,

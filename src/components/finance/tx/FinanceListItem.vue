@@ -5,14 +5,14 @@ import { computed } from 'vue'
 import { Card, CardContent } from '@/components/ui/card'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { SkeletonText } from '@/components/ui/skeleton'
-import { getUser } from '@/composables/users'
+import { useUser } from '@/composables/users'
 import { balanceType, formatBalance } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 
 /** What transactions and recurrences share in a list. The slot is the line under the name. */
 const props = defineProps<{ transaction: ITransaction; variant?: 'default' | 'pending' }>()
 
-const user = getUser(props.transaction.paid_by)
+const user = useUser(props.transaction.paid_by)
 const { pending: userPending } = user
 const income = computed(() => balanceType(props.transaction.amount) === 'credit')
 </script>

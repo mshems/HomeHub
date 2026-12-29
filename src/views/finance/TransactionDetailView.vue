@@ -18,14 +18,14 @@ import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { transactionsPath, useNavigation } from '@/composables/navigation'
 import {
-  getRecurringTransaction,
+  useRecurringTransaction,
   useConfirmRecurringOccurrence,
   useDeleteRecurringOccurrence,
   useDeleteStandaloneOccurrence,
   useUnconfirmRecurringOccurrence
 } from '@/composables/recurrences'
 import {
-  getTransactionsInWindow,
+  useTransactionsInWindow,
   useTransactionDetails,
   useTransactions
 } from '@/composables/transactions'
@@ -67,7 +67,7 @@ const seriesId = computed(() => {
   const references = getOccurrenceReferences(tx.value)
   return references.length === 1 ? references[0].recurrenceId : undefined
 })
-const series = getRecurringTransaction(seriesId)
+const series = useRecurringTransaction(seriesId)
 const { pending: seriesPending } = series
 const schedule = computed(() =>
   series.value ? getRecurringTransactionRuleText(series.value) : undefined
@@ -75,7 +75,7 @@ const schedule = computed(() =>
 
 // The category's budget in the transaction's month. Income has no limit to budget.
 const month = computed(() => dateTime.value ?? DateTime.now())
-const { data: transactions, pending: transactionsPending } = getTransactionsInWindow(
+const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
   computed(() => month.value.startOf('month')),
   computed(() => month.value.endOf('month'))
 )

@@ -1,4 +1,3 @@
-import type { StringToFn } from './types'
 import {
   ArrowLeftRight,
   Banknote,
@@ -23,8 +22,9 @@ import {
   Repeat2,
   Wallet
 } from 'lucide-vue-next'
+import type { Component } from 'vue'
 
-export const categoryIcons: StringToFn = {
+export const categoryIcons: Record<string, Component> = {
   activities: Bike,
   gifts: Gift,
   groceries: ShoppingCart,
@@ -64,7 +64,7 @@ export const categoryColors: Record<string, string> = {
   subscriptions: 'text-violet-600 dark:text-violet-400'
 }
 
-export const mealIcons: StringToFn = {
+export const mealIcons: Record<string, Component> = {
   breakfast: Croissant,
   lunch: Sandwich,
   dinner: Soup,

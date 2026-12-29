@@ -19,7 +19,6 @@ const {
   getRecurrencePayments,
   getYearlyAmount,
   getSpendingPace,
-  getSpendingByCategory,
   getRecentTransactions,
   getUpcomingTransactions
 } = await server.ssrLoadModule('/src/lib/financeSummary.ts')
@@ -82,19 +81,6 @@ test('averages recurring expenses over the coming year', () => {
     now
   )
   assert.deepEqual(total, { income: 50, spent: 110, net: -60 })
-})
-
-test('ranks expense categories by size and leaves out income', () => {
-  const transactions = [
-    tx('a', -10, 'pets'),
-    tx('b', -25, 'home'),
-    tx('c', -20, 'pets'),
-    tx('d', 500, 'income')
-  ]
-  assert.deepEqual(getSpendingByCategory(transactions), [
-    { category: 'pets', amount: 30 },
-    { category: 'home', amount: 25 }
-  ])
 })
 
 test('splits recent from upcoming transactions around now', () => {

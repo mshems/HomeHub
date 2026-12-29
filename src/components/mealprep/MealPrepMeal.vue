@@ -8,12 +8,12 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import MealIcon from '@/components/ui/icon/MealIcon.vue'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getRecipe } from '@/composables/recipes'
+import { useRecipe } from '@/composables/recipes'
 import type { IMeal } from '@/lib/models'
 
 const emit = defineEmits(['remove'])
 const props = defineProps<{ meal: IMeal; removable?: Boolean; overview?: Boolean }>()
-const recipe = props.meal.recipe ? getRecipe(props.meal.recipe.id) : undefined
+const recipe = props.meal.recipe ? useRecipe(props.meal.recipe.id) : undefined
 const recipePending = recipe?.pending ?? ref(false)
 </script>
 

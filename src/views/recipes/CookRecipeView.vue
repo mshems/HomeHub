@@ -9,11 +9,11 @@ import RecipeTextSkeleton from '@/components/recipes/RecipeTextSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { SkeletonText } from '@/components/ui/skeleton'
 import { useHistoryState, useNavigation } from '@/composables/navigation'
-import { getRecipe } from '@/composables/recipes'
+import { useRecipe } from '@/composables/recipes'
 import { getRecipeLines } from '@/lib/recipes'
 
 const props = defineProps<{ id: string }>()
-const recipe = getRecipe(props.id)
+const recipe = useRecipe(props.id)
 const { pending } = recipe
 const { exit } = useNavigation()
 
