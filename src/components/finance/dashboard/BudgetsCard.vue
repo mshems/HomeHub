@@ -108,7 +108,12 @@ const money = (amount: number) => formatBalance(amount, true, 0)
               </span>
             </span>
           </span>
-          <BudgetBar :label="row.label" :spent="row.spent" :budget="row.budget" />
+          <BudgetBar
+            :category="row.id"
+            :label="row.label"
+            :spent="row.spent"
+            :budget="row.budget"
+          />
         </RouterLink>
       </li>
     </ul>

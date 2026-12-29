@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
 
-import { getBudgetVariant } from '@/lib/monthlySpending'
+import { categoryColors, defaultCategoryColor } from '@/lib/icons'
 import { cn } from '@/lib/utils'
-import { balanceChartVariants } from '@/lib/variants'
 
 // `highlight` is the part of `spent` to pick out, such as one transaction's.
 const props = defineProps<{
+  /** The id of the category, which gives the bar its color. */
+  category: string
   label: string
   spent: number
   budget: number
@@ -27,7 +28,6 @@ const highlighted = computed(() => {
 const limit = computed(() =>
   props.budget > 0 && props.spent > props.budget ? (props.budget / props.spent) * 100 : undefined
 )
-const variant = computed(() => getBudgetVariant(props.spent, props.budget))
 </script>
 
 <template>
@@ -43,8 +43,8 @@ const variant = computed(() => getBudgetVariant(props.spent, props.budget))
     "
   >
     <div
-      class="flex h-full overflow-hidden rounded-full"
-      :class="balanceChartVariants({ variant })"
+      class="flex h-full overflow-hidden rounded-full bg-current"
+      :class="categoryColors[category] ?? defaultCategoryColor"
       :style="{ width: `${Math.min(share, 100)}%` }"
     >
       <!-- The rest of the spending is faded, leaving the highlight at the end. -->
@@ -55,7 +55,7 @@ const variant = computed(() => getBudgetVariant(props.spent, props.budget))
     </div>
     <div
       v-if="limit !== undefined"
-      class="bg-foreground absolute inset-y-0 w-0.5 -translate-x-1/2"
+      class="bg-foreground absolute inset-y-0 w-0.5 -translate-x-1/2 ring-1"
       :style="{ left: `${limit}%` }"
       aria-hidden="true"
     />

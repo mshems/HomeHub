@@ -7,13 +7,14 @@ import { getBudgetVariant } from '@/lib/monthlySpending'
 import { balanceTextVariants } from '@/lib/variants'
 
 const props = defineProps<{
+  category: string
   label: string
   spent: number
   /** Without a budget only the amount spent is shown. */
   budget?: number
 }>()
 
-// The same status as the bar below. Without a budget there is none.
+// Without a budget there is no status.
 const variant = computed(() =>
   props.budget === undefined ? undefined : getBudgetVariant(props.spent, props.budget)
 )
@@ -42,6 +43,12 @@ const money = (amount: number) => formatBalance(amount, true, 0)
       </div>
     </div>
 
-    <BudgetBar v-if="budget !== undefined" :label="label" :spent="spent" :budget="budget" />
+    <BudgetBar
+      v-if="budget !== undefined"
+      :category="category"
+      :label="label"
+      :spent="spent"
+      :budget="budget"
+    />
   </div>
 </template>

@@ -93,7 +93,7 @@ const onSave = async () => {
       <span class="font-medium tabular-nums">{{ formatBalance(budget, true, 0) }}</span>
     </template>
     <template #below>
-      <BudgetBar :label="name" :spent="spent" :budget="budget" class="mt-2" />
+      <BudgetBar :category="id" :label="name" :spent="spent" :budget="budget" class="mt-2" />
       <p v-if="derived" class="text-muted-foreground mt-2 font-serif text-sm">
         What the other categories leave of the {{ formatBalance(total, true, 0) }} spending budget.
       </p>

@@ -250,6 +250,7 @@ const onDelete = async () => {
           </template>
           <template v-if="budget" #below>
             <BudgetBar
+              :category="category.id"
               :label="category.name"
               :spent="budget.spent"
               :budget="budget.amount"

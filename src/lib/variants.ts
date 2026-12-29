@@ -21,14 +21,3 @@ export const balanceTextVariants = cva('', {
     }
   }
 })
-
-export const balanceChartVariants = cva('', {
-  variants: {
-    variant: {
-      credit: 'bg-chart-positive',
-      debit: 'bg-chart-negative',
-      neutral: 'bg-secondary-foreground',
-      warning: 'bg-chart-warning'
-    }
-  }
-})

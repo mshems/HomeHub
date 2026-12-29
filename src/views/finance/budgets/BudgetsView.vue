@@ -191,7 +191,12 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
               >
                 <Card :hoverable="true">
                   <CardContent class="p-3">
-                    <BudgetProgress :label="item.label" :spent="item.spent" :budget="item.budget">
+                    <BudgetProgress
+                      :category="item.id"
+                      :label="item.label"
+                      :spent="item.spent"
+                      :budget="item.budget"
+                    >
                       <template #icon>
                         <CategoryTile :category="item.id" class="size-8 sm:size-10" />
                       </template>
