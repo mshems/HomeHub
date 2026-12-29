@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { PiggyBank, Wallet } from 'lucide-vue-next'
 import { computed, ref, unref } from 'vue'
 
-import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
+import MonthTotals from '@/components/finance/MonthTotals.vue'
 import FilterStatusRow from '@/components/finance/filters/FilterStatusRow.vue'
 import RecurrenceFilters from '@/components/finance/filters/RecurrenceFilters.vue'
 import FinanceListSkeleton from '@/components/finance/lists/FinanceListSkeleton.vue'
@@ -51,23 +50,14 @@ const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurre
         :to="{ name: 'transaction-edit', query: { recurring: '1' } }"
       />
     </FinanceHeader>
-    <div v-if="pending || committed.income || committed.spent" class="flex flex-wrap gap-3">
-      <BalanceMiniCard
-        v-if="pending || committed.income"
-        :balance="committed.income"
-        :loading="pending"
-        title="In per month"
-      >
-        <PiggyBank aria-hidden="true" />
-        <span class="sr-only">In</span>
-        <template #append><span class="text-sm"> /mo</span></template>
-      </BalanceMiniCard>
-      <BalanceMiniCard :balance="-committed.spent" :loading="pending" title="Out per month">
-        <Wallet aria-hidden="true" />
-        <span class="sr-only">Out</span>
-        <template #append><span class="text-sm"> /mo</span></template>
-      </BalanceMiniCard>
-    </div>
+    <MonthTotals
+      v-if="pending || committed.income || committed.spent"
+      :income="committed.income"
+      :spent="-committed.spent"
+      :loading="pending"
+      hideEmpty
+      perMonth
+    />
     <Card>
       <CardContent class="flex flex-col gap-2 p-2">
         <RecurrenceFilters
