@@ -1,20 +1,18 @@
 <script setup lang="ts">
 import { useSorted } from '@vueuse/core'
-import { BanknoteArrowDown, BanknoteArrowUp, PiggyBank, Wallet } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
-import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import MonthPageHeader from '@/components/finance/MonthPageHeader.vue'
+import MonthTotals from '@/components/finance/MonthTotals.vue'
 import MonthlySpendingBar from '@/components/finance/charts/MonthlySpendingBar.vue'
 import FilterStatusRow from '@/components/finance/filters/FilterStatusRow.vue'
 import TransactionFilters from '@/components/finance/filters/TransactionFilters.vue'
 import TransactionList from '@/components/finance/lists/TransactionList.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useMonthlyBudget } from '@/composables/budgets'
 import { useCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
@@ -78,26 +76,12 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
     <MonthHeader :date="date" @onChange="show" />
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <div class="flex flex-wrap gap-3">
-        <BalanceMiniCard :balance="totals.income" :loading="pending" title="In">
-          <PiggyBank aria-hidden="true" />
-          <span class="sr-only">In</span>
-        </BalanceMiniCard>
-        <BalanceMiniCard :balance="totals.spent" :loading="pending" title="Out">
-          <Wallet aria-hidden="true" />
-          <span class="sr-only">Out</span>
-        </BalanceMiniCard>
-        <BalanceMiniCard :balance="totals.net" :loading="pending" title="Net">
-          <!-- Which icon it is depends on the amount. -->
-          <Skeleton v-if="pending" class="size-6" />
-          <component
-            v-else
-            :is="totals.net >= 0 ? BanknoteArrowUp : BanknoteArrowDown"
-            aria-hidden="true"
-          />
-          <span class="sr-only">{{ totals.net >= 0 ? 'Net gain' : 'Net loss' }}</span>
-        </BalanceMiniCard>
-      </div>
+      <MonthTotals
+        :income="totals.income"
+        :spent="totals.spent"
+        :net="totals.net"
+        :loading="pending"
+      />
 
       <MonthlySpendingBar
         :transactions="monthTx"
