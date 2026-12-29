@@ -107,8 +107,8 @@ const getTooltip = (index: number) => {
     rows: isWeek ? weeks : [segment],
     active: segment.name,
     footer: isWeek
-      ? { name: 'Total', value: money(other.value) }
-      : { name: 'Share of budget', value: share(segment.amount) }
+      ? { name: 'Total', amount: money(other.value), share: share(other.value) }
+      : { name: 'Budget', amount: money(props.budget), share: '' }
   }
 }
 
@@ -165,18 +165,25 @@ const getTooltip = (index: number) => {
           :subject="month?.toMillis()"
         >
           <template v-for="tooltip in [getTooltip(index)]" :key="tooltip.active">
-            <div
-              v-for="row in tooltip.rows"
-              :key="row.name"
-              class="flex justify-between gap-4"
-              :class="row.name === tooltip.active ? 'font-semibold' : 'text-muted-foreground'"
-            >
-              <span>{{ row.name }}</span>
-              <span class="tabular-nums">{{ money(row.amount) }}</span>
-            </div>
-            <div class="border-muted-foreground/50 mt-1 flex justify-between gap-4 border-t pt-1">
-              <span>{{ tooltip.footer.name }}</span>
-              <span class="tabular-nums">{{ tooltip.footer.value }}</span>
+            <div class="grid grid-cols-[auto_auto_auto] gap-x-4">
+              <!-- `contents` lays the cells out on the grid while they share the row's emphasis. -->
+              <div
+                v-for="row in tooltip.rows"
+                :key="row.name"
+                class="contents"
+                :class="row.name === tooltip.active ? 'font-semibold' : 'text-muted-foreground'"
+              >
+                <span>{{ row.name }}</span>
+                <span class="text-right tabular-nums">{{ money(row.amount) }}</span>
+                <span class="text-right tabular-nums">{{ share(row.amount) || '—' }}</span>
+              </div>
+              <div
+                class="border-muted-foreground/50 col-span-3 mt-1 grid grid-cols-subgrid border-t pt-1"
+              >
+                <span>{{ tooltip.footer.name }}</span>
+                <span class="text-right tabular-nums">{{ tooltip.footer.amount }}</span>
+                <span class="text-right tabular-nums">{{ tooltip.footer.share }}</span>
+              </div>
             </div>
           </template>
         </SegmentBar>
