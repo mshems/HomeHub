@@ -1,4 +1,5 @@
-import { nextTick, ref, readonly, type Ref } from 'vue'
+import { useSwipe } from '@vueuse/core'
+import { nextTick, ref, readonly, type ComponentPublicInstance, type Ref } from 'vue'
 
 // How far the content travels while fading, as a percentage of its width
 const TRAVEL = 30
@@ -43,4 +44,21 @@ export function useSwipeNavigation(contentEl: Ref<HTMLElement | undefined>) {
     isAnimating: readonly(isAnimating),
     animateAndNavigate
   }
+}
+
+/**
+ * Swiping across a page steps back or forward a period. Returns the refs for the page, which takes
+ * the swipes, and for the part of it that moves.
+ */
+export function usePeriodSwipe(step: (amount: -1 | 1) => unknown) {
+  const containerEl = ref<ComponentPublicInstance>()
+  const contentEl = ref<HTMLElement>()
+  const { animateAndNavigate } = useSwipeNavigation(contentEl)
+  useSwipe(() => containerEl.value?.$el, {
+    onSwipeEnd(_, direction) {
+      if (direction === 'right') animateAndNavigate('right', () => step(-1))
+      else if (direction === 'left') animateAndNavigate('left', () => step(1))
+    }
+  })
+  return { containerEl, contentEl }
 }

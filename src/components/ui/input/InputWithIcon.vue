@@ -2,6 +2,8 @@
 import Input from './Input.vue'
 import { useAttrs } from 'vue'
 
+// Attributes such as `id` belong to the input alone, or its label would point at the wrapper.
+defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
 </script>
 

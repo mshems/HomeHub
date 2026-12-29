@@ -1,31 +1,30 @@
 <script setup lang="ts">
-import { useSorted, useSwipe } from '@vueuse/core'
+import { useSorted } from '@vueuse/core'
 import { BanknoteArrowDown, BanknoteArrowUp, PiggyBank, Wallet } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 
 import MonthlySpendingBar from '@/components/charts/MonthlySpendingBar.vue'
+import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BalanceMiniCard from '@/components/finance/BalanceMiniCard.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import FilterStatusRow from '@/components/finance/tx/FilterStatusRow.vue'
 import TransactionFilters from '@/components/finance/tx/TransactionFilters.vue'
 import TransactionList from '@/components/finance/tx/TransactionList.vue'
-import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import { useMonthlyBudget } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useFilters } from '@/composables/filters'
+import { useMonthPaging } from '@/composables/monthPaging'
 import { useHistoryState } from '@/composables/navigation'
-import { useSwipeNavigation } from '@/composables/swipeNavigation'
 import { getTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { getUsersList } from '@/composables/users'
 import { getPeriodTotals } from '@/lib/financeSummary'
 
-const router = useRouter()
 const props = defineProps({
   m: {
     type: [Number],
@@ -70,40 +69,16 @@ const { transactions: displayedTx, total: displayedTotal } = useFilteredTransact
 )
 const sortedTransactions = useSorted(displayedTx, (a, b) => b.timestamp - a.timestamp)
 
-// Swipe gesture handling
-const containerEl = ref<InstanceType<typeof PageContainer>>()
-const contentEl = ref<HTMLElement>()
-const { animateAndNavigate } = useSwipeNavigation(contentEl)
-
-useSwipe(() => containerEl.value?.$el, {
-  onSwipeEnd(e, direction) {
-    if (direction === 'right') {
-      // Swipe right - go to previous month
-      const previousMonth = date.value.minus({ months: 1 })
-      animateAndNavigate('right', () =>
-        router.replace({ query: { m: previousMonth.month, y: previousMonth.year } })
-      )
-    } else if (direction === 'left') {
-      // Swipe left - go to next month
-      const nextMonth = date.value.plus({ months: 1 })
-      animateAndNavigate('left', () =>
-        router.replace({ query: { m: nextMonth.month, y: nextMonth.year } })
-      )
-    }
-  }
-})
+const { show, containerEl, contentEl } = useMonthPaging(date)
 </script>
 
 <template>
   <PageContainer ref="containerEl">
     <FinanceHeader title="Transactions">
-      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+      <AddTransactionButton />
     </FinanceHeader>
 
-    <MonthHeader
-      :date="date"
-      @onChange="(date) => router.replace({ query: { m: date.month, y: date.year } })"
-    />
+    <MonthHeader :date="date" @onChange="show" />
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <div class="flex flex-wrap gap-3">

@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { useSwipe } from '@vueuse/core'
 import { DateTime } from 'luxon'
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
 
 import NeedsWantsSavedBar from '@/components/charts/NeedsWantsSavedBar.vue'
 import SparklineChart from '@/components/charts/SparklineChart.vue'
+import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BudgetPace from '@/components/finance/BudgetPace.vue'
 import BudgetProgress from '@/components/finance/BudgetProgress.vue'
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
-import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,14 +17,13 @@ import WidgetCard from '@/components/widgets/WidgetCard.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategoriesList } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
-import { useSwipeNavigation } from '@/composables/swipeNavigation'
+import { useMonthPaging } from '@/composables/monthPaging'
 import { getTransactionsInWindow } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
 import { getAllocatedBudget, getBudgetSummary, getSpendingHistory } from '@/lib/budgets'
 import { categoryColors } from '@/lib/icons'
 import { useSettingsStore } from '@/stores/settings'
 
-const router = useRouter()
 const props = defineProps<{ m: number; y: number }>()
 
 const { date } = useDateProps(props)
@@ -88,27 +85,13 @@ const categoryRows = computed(() => {
     })
 })
 
-const show = (value: DateTime) => router.replace({ query: { m: value.month, y: value.year } })
-
-const containerEl = ref<InstanceType<typeof PageContainer>>()
-const contentEl = ref<HTMLElement>()
-const { animateAndNavigate } = useSwipeNavigation(contentEl)
-
-useSwipe(() => containerEl.value?.$el, {
-  onSwipeEnd(e, direction) {
-    if (direction === 'right') {
-      animateAndNavigate('right', () => show(date.value.minus({ months: 1 })))
-    } else if (direction === 'left') {
-      animateAndNavigate('left', () => show(date.value.plus({ months: 1 })))
-    }
-  }
-})
+const { show, containerEl, contentEl } = useMonthPaging(date)
 </script>
 
 <template>
   <PageContainer ref="containerEl">
     <FinanceHeader title="Budget">
-      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+      <AddTransactionButton />
     </FinanceHeader>
     <MonthHeader :date="date" @onChange="show" />
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">

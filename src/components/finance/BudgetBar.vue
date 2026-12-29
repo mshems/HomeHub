@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type HTMLAttributes } from 'vue'
 
 import { getBudgetVariant } from '@/lib/monthlySpending'
+import { cn } from '@/lib/utils'
 import { balanceChartVariants } from '@/lib/variants'
 
 // `highlight` is the part of `spent` to pick out, such as one transaction's.
-const props = defineProps<{ label: string; spent: number; budget: number; highlight?: number }>()
+const props = defineProps<{
+  label: string
+  spent: number
+  budget: number
+  highlight?: number
+  class?: HTMLAttributes['class']
+}>()
 
 const share = computed(() => {
   if (props.budget > 0) return Math.round((props.spent / props.budget) * 100)
@@ -25,7 +32,7 @@ const variant = computed(() => getBudgetVariant(props.spent, props.budget))
 
 <template>
   <div
-    class="bg-muted relative h-2 overflow-hidden rounded-full"
+    :class="cn('bg-muted relative h-2 overflow-hidden rounded-full', props.class)"
     role="progressbar"
     :aria-label="`${label} budget used`"
     aria-valuemin="0"

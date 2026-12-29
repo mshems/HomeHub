@@ -1,19 +1,14 @@
 <script setup lang="ts">
-import { onClickOutside } from '@vueuse/core'
-import { BarElement, CategoryScale, Chart as ChartJS, LinearScale } from 'chart.js'
+import { Chart as ChartJS, type BarElement } from 'chart.js'
 import ChartDataLabels, { type Context } from 'chartjs-plugin-datalabels'
-import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
-import { Bar } from 'vue-chartjs'
+import { computed, toRef, useTemplateRef } from 'vue'
 
-import ChartTooltip from '@/components/charts/ChartTooltip.vue'
+import SegmentBar from '@/components/charts/SegmentBar.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useThemeColors } from '@/composables/themeColors'
 import { useWNS } from '@/composables/wns'
 import { formatBalance } from '@/lib/balance'
 import type { ICategory, ITransaction } from '@/lib/models'
-import { findSegment } from '@/lib/monthlySpending'
-
-ChartJS.register(CategoryScale, LinearScale, BarElement)
 
 const props = defineProps<{
   /** The transactions of one month. */
@@ -43,70 +38,29 @@ const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
 const { positiveColor, negativeColor, warningColor } = useThemeColors(wrapper)
 
 // In bar order, starting from the left.
-const segments = computed(() => {
-  let end = 0
-  return [
-    {
-      name: 'Needs',
-      amount: needs.value,
-      color: warningColor.value,
-      text: 'text-warning-typography',
-      labelColor: 'hsl(47 80% 22%)'
-    },
-    {
-      name: 'Wants',
-      amount: wants.value,
-      color: negativeColor.value,
-      text: 'text-negative-typography',
-      labelColor: 'hsl(0 65% 30%)'
-    },
-    {
-      name: 'Saved',
-      amount: saved.value,
-      color: positiveColor.value,
-      text: 'text-positive-typography',
-      labelColor: 'hsl(120 100% 15%)'
-    }
-  ].map((segment) => {
-    const start = end
-    end += segment.amount
-    return { ...segment, start }
-  })
-})
-
-const activeIndex = ref<number>()
-const tooltip = computed(() => {
-  const segment = segments.value[activeIndex.value ?? -1]
-  if (!segment?.amount) return
-  return {
-    // Percentage along the bar of the hovered segment's center.
-    position: ((segment.start + segment.amount / 2) / axisMaximum.value) * 100,
-    active: segment.name
+const segments = computed(() => [
+  {
+    name: 'Needs',
+    amount: needs.value,
+    color: warningColor.value,
+    text: 'text-warning-typography',
+    labelColor: 'hsl(47 80% 22%)'
+  },
+  {
+    name: 'Wants',
+    amount: wants.value,
+    color: negativeColor.value,
+    text: 'text-negative-typography',
+    labelColor: 'hsl(0 65% 30%)'
+  },
+  {
+    name: 'Saved',
+    amount: saved.value,
+    color: positiveColor.value,
+    text: 'text-positive-typography',
+    labelColor: 'hsl(120 100% 15%)'
   }
-})
-
-function showTooltip(event: MouseEvent) {
-  const { left, width } = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  activeIndex.value = findSegment(
-    segments.value.map((segment) => segment.amount),
-    ((event.clientX - left) / width) * axisMaximum.value
-  )
-}
-function hideTooltip() {
-  activeIndex.value = undefined
-}
-onClickOutside(wrapper, hideTooltip)
-watch(() => props.transactions, hideTooltip)
-
-const chartData = computed(() => ({
-  labels: ['Income'],
-  datasets: segments.value.map(({ name, amount, color }) => ({
-    label: name,
-    data: [amount],
-    backgroundColor: color,
-    hoverBackgroundColor: color
-  }))
-}))
+])
 
 // A label is shown only if its segment has room for it, with a little to spare on each side.
 function fitsSegment({ chart, datasetIndex, dataIndex }: Context) {
@@ -120,28 +74,12 @@ function fitsSegment({ chart, datasetIndex, dataIndex }: Context) {
   return Math.abs(Number(x) - Number(base)) >= width + 8
 }
 
-const chartOptions = computed(() => ({
-  indexAxis: 'y' as const,
-  responsive: true,
-  maintainAspectRatio: false,
-  animation: false as const,
-  datasets: { bar: { barPercentage: 1, categoryPercentage: 1 } },
-  // The canvas is too short for Chart.js tooltips, so the template renders its own.
-  plugins: {
-    legend: { display: false },
-    tooltip: { enabled: false },
-    datalabels: {
-      display: props.income ? fitsSegment : false,
-      formatter: share,
-      // A dark shade of each segment's hue, as the fills are light in both themes.
-      color: ({ datasetIndex }: Context) => segments.value[datasetIndex].labelColor,
-      font: { size: 12, weight: 600 }
-    }
-  },
-  scales: {
-    x: { stacked: true, display: false, max: axisMaximum.value },
-    y: { stacked: true, display: false }
-  }
+const datalabels = computed(() => ({
+  display: props.income ? fitsSegment : false,
+  formatter: share,
+  // A dark shade of each segment's hue, as the fills are light in both themes.
+  color: ({ datasetIndex }: Context) => segments.value[datasetIndex].labelColor,
+  font: { size: 12, weight: 600 }
 }))
 </script>
 
@@ -155,30 +93,22 @@ const chartOptions = computed(() => ({
       </CardTitle>
     </CardHeader>
     <CardContent class="px-4 pt-0">
-      <div ref="wrapper" class="relative">
-        <div
-          class="bg-muted h-8 rounded"
-          role="img"
-          :aria-label="segments.map(({ name, amount }) => `${name}: ${money(amount)}`).join('; ')"
-          @pointermove="$event.pointerType === 'mouse' && showTooltip($event)"
-          @pointerleave="$event.pointerType === 'mouse' && hideTooltip()"
-          @click="showTooltip"
+      <div ref="wrapper">
+        <SegmentBar
+          v-slot="{ index }"
+          :segments="segments"
+          :maximum="axisMaximum"
+          :plugins="[ChartDataLabels]"
+          :datalabels="datalabels"
+          :subject="transactions"
         >
-          <Bar
-            :data="chartData"
-            :options="chartOptions"
-            :plugins="[ChartDataLabels]"
-            class="rounded"
-          />
-        </div>
-        <ChartTooltip v-if="tooltip" :position="tooltip.position">
           <div class="grid grid-cols-[auto_auto_auto] gap-x-4">
             <!-- `contents` lays the cells out on the grid while they share the row's emphasis. -->
             <div
               v-for="row in segments"
               :key="row.name"
               class="contents"
-              :class="row.name === tooltip.active ? 'font-semibold' : 'text-muted-foreground'"
+              :class="row.name === segments[index].name ? 'font-semibold' : 'text-muted-foreground'"
             >
               <span class="flex items-center gap-2">
                 <span class="size-2 rounded-full" :style="{ backgroundColor: row.color }" />
@@ -192,7 +122,7 @@ const chartOptions = computed(() => ({
             <span>{{ incomeName }}</span>
             <span class="tabular-nums">{{ money(income) }}</span>
           </div>
-        </ChartTooltip>
+        </SegmentBar>
       </div>
       <ul class="mt-2 flex flex-wrap gap-x-4 text-xs font-medium tracking-wide">
         <li v-for="item in segments" :key="item.name" class="flex items-center gap-1.5">

@@ -2,12 +2,12 @@
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
+import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BudgetsCard from '@/components/finance/BudgetsCard.vue'
 import LatestCard from '@/components/finance/LatestCard.vue'
 import MonthSpendingCard from '@/components/finance/MonthSpendingCard.vue'
 import RecurringCard from '@/components/finance/RecurringCard.vue'
 import YearCashFlowCard from '@/components/finance/YearCashFlowCard.vue'
-import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
@@ -47,7 +47,7 @@ const summary = computed(() => {
 <template>
   <PageContainer>
     <PageHeader title="Finance">
-      <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
+      <AddTransactionButton />
     </PageHeader>
     <StatusMessage v-if="pending" kind="loading">Loading finances...</StatusMessage>
     <template v-else>

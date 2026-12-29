@@ -7,18 +7,13 @@ import RecipeEditor from '@/components/recipes/editor/RecipeEditor.vue'
 import AutoBreadcrumbs from '@/components/ui/breadcrumb/AutoBreadcrumbs.vue'
 import UnsavedChangesDialog from '@/components/ui/dialog/UnsavedChangesDialog.vue'
 import { useNavigation, useUnsavedChanges } from '@/composables/navigation'
-import { getRecipe, getRecipesList, useRecipes } from '@/composables/recipes'
+import { getRecipe, useKnownTags, useRecipes } from '@/composables/recipes'
 import type { IRecipe } from '@/lib/models'
 
 const route = useRoute()
 const updating = computed(() => !!route.query.id)
 
-// Get all recipes and extract unique tags
-const recipes = getRecipesList()
-const knownTags = computed(() => {
-  const allTags = recipes.value.flatMap((recipe) => recipe.tags || [])
-  return [...new Set(allTags)].sort()
-})
+const knownTags = useKnownTags()
 
 const editor = ref<InstanceType<typeof RecipeEditor>>()
 const {

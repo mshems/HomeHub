@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Check, X } from 'lucide-vue-next'
 import { nextTick, ref, useTemplateRef } from 'vue'
 
-import { Button } from '@/components/ui/button'
+import InlineEditActions from '@/components/form/InlineEditActions.vue'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/composables/auth'
 import { useRecipes } from '@/composables/recipes'
@@ -54,14 +53,7 @@ const save = async () => {
         @keydown.esc="editing = false"
       />
       <p v-if="error" role="alert" class="text-negative-typography text-sm">{{ error }}</p>
-      <div class="flex gap-2">
-        <Button size="sm" :disabled="saving" @click="save">
-          <Check :size="16" class="mr-1" /> Save
-        </Button>
-        <Button variant="outline" size="sm" :disabled="saving" @click="editing = false">
-          <X :size="16" class="mr-1" /> Cancel
-        </Button>
-      </div>
+      <InlineEditActions :saving="saving" @save="save" @cancel="editing = false" />
     </div>
     <button
       v-else-if="authorized"

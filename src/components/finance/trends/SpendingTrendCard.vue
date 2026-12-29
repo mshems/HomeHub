@@ -3,6 +3,8 @@ import { onClickOutside } from '@vueuse/core'
 import { CalendarDays, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 
+import TrendCategoryButton from '@/components/finance/trends/TrendCategoryButton.vue'
+import SegmentedControl from '@/components/form/SegmentedControl.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { balanceType, formatBalance } from '@/lib/balance'
@@ -159,27 +161,13 @@ const categoryLink = computed(() => {
             <p class="text-muted-foreground font-sans text-sm">Monthly average net</p>
             <p class="text-3xl font-semibold tabular-nums" :class="netColor">{{ netMoney }}</p>
           </div>
-          <div
-            class="bg-muted font-title flex rounded-lg p-1 text-sm font-medium"
-            role="group"
-            aria-label="Split spending"
-          >
-            <button
-              v-for="option in splits"
-              :key="option.value"
-              type="button"
-              class="focus-visible:ring-ring rounded-md px-2.5 py-1 focus-visible:ring-2 focus-visible:outline-hidden"
-              :class="
-                option.value === split
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-              :aria-pressed="option.value === split"
-              @click="split = option.value"
-            >
-              {{ option.label }}
-            </button>
-          </div>
+          <SegmentedControl
+            v-model="split"
+            :options="splits"
+            label="Split spending"
+            size="sm"
+            class="bg-muted"
+          />
         </div>
 
         <div class="relative mt-6 ml-11 h-56 sm:h-72">
@@ -297,17 +285,13 @@ const categoryLink = computed(() => {
         <ul class="mt-2 grid grid-cols-2 gap-x-5 gap-y-1 text-sm sm:grid-cols-3 sm:gap-x-8">
           <template v-if="split === 'category'">
             <li v-for="category in largest" :key="category.id">
-              <button
-                type="button"
-                class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden"
-                :class="focused?.id === category.id && 'bg-foreground/10 font-semibold'"
-                :aria-pressed="focused?.id === category.id"
-                @click="pick(category.id)"
+              <TrendCategoryButton
+                :category="category"
+                :picked="focused?.id === category.id"
+                @pick="pick(category.id)"
               >
-                <CategoryIcon :category="category.id" class="size-4 shrink-0" />
-                <span class="truncate capitalize">{{ category.name }}</span>
-                <span class="ml-auto font-medium tabular-nums">{{ shown(category.totals) }}</span>
-              </button>
+                <span class="font-medium">{{ shown(category.totals) }}</span>
+              </TrendCategoryButton>
             </li>
             <li v-if="trend.smaller.length">
               <button
@@ -353,17 +337,13 @@ const categoryLink = computed(() => {
           class="bg-muted mt-2 grid grid-cols-2 gap-x-5 rounded-lg px-3 py-2 text-sm sm:grid-cols-3 sm:gap-x-8"
         >
           <li v-for="category in smaller" :key="category.id">
-            <button
-              type="button"
-              class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden"
-              :class="focused?.id === category.id && 'bg-foreground/10 font-semibold'"
-              :aria-pressed="focused?.id === category.id"
-              @click="pick(category.id)"
+            <TrendCategoryButton
+              :category="category"
+              :picked="focused?.id === category.id"
+              @pick="pick(category.id)"
             >
-              <CategoryIcon :category="category.id" class="size-4 shrink-0" />
-              <span class="truncate capitalize">{{ category.name }}</span>
-              <span class="ml-auto tabular-nums">{{ shown(category.totals) }}</span>
-            </button>
+              {{ shown(category.totals) }}
+            </TrendCategoryButton>
           </li>
         </ul>
       </div>

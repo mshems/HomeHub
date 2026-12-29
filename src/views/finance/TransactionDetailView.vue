@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  AlertCircle,
-  Calendar,
-  Check,
-  ChevronRight,
-  Pencil,
-  Repeat2,
-  StickyNote
-} from 'lucide-vue-next'
+import { AlertCircle, Calendar, Check, Pencil, Repeat2, StickyNote } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
@@ -15,6 +7,7 @@ import BackLink from '@/components/finance/BackLink.vue'
 import BudgetBar from '@/components/finance/BudgetBar.vue'
 import DetailAmount from '@/components/finance/DetailAmount.vue'
 import DetailHeader from '@/components/finance/DetailHeader.vue'
+import DetailRow from '@/components/finance/DetailRow.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
@@ -197,65 +190,58 @@ const onDelete = async () => {
             </Button>
           </DeleteDialog>
         </div>
-        <div v-if="generated && tx.confirmed === false" class="flex items-center gap-3">
-          <AlertCircle :size="20" class="text-warning-typography" aria-hidden="true" />Unconfirmed
-        </div>
-        <div v-if="tx.confirmed === true" class="flex items-center gap-3">
-          <Check :size="20" class="text-positive-typography" aria-hidden="true" />Confirmed
-        </div>
-        <RouterLink
-          v-if="recurring && seriesId"
-          :to="{ name: 'recurrence-detail', params: { id: seriesId } }"
-          class="hover:text-accent-typography flex items-center gap-3"
+        <DetailRow
+          v-if="generated && tx.confirmed === false"
+          :icon="AlertCircle"
+          icon-class="text-warning-typography"
         >
-          <Calendar :size="20" class="shrink-0" />
+          Unconfirmed
+        </DetailRow>
+        <DetailRow v-if="tx.confirmed === true" :icon="Check" icon-class="text-positive-typography">
+          Confirmed
+        </DetailRow>
+        <DetailRow
+          v-if="recurring && seriesId"
+          :icon="Calendar"
+          :to="{ name: 'recurrence-detail', params: { id: seriesId } }"
+        >
           <span class="inline-block first-letter:uppercase">
             {{ schedule ?? 'Recurring Transaction' }}
           </span>
-          <ChevronRight :size="16" class="text-muted-foreground ml-auto shrink-0" />
-        </RouterLink>
-        <div v-else-if="recurring" class="flex items-center gap-3">
-          <Repeat2 :size="20" />Recurring Transaction
-        </div>
-        <RouterLink
+        </DetailRow>
+        <DetailRow v-else-if="recurring" :icon="Repeat2">Recurring Transaction</DetailRow>
+        <DetailRow
           v-if="category"
           :to="{
             name: 'category-detail',
             params: { id: category.id },
             query: { m: dateTime?.month, y: dateTime?.year }
           }"
-          class="hover:text-accent-typography block"
+          chevron-last
         >
-          <span class="flex items-center gap-3">
-            <CategoryIcon :category="category.id" size="20" />
-            <span class="capitalize">{{ category.name }}</span>
-            <span v-if="budget" class="text-muted-foreground ml-auto text-sm tabular-nums">
+          <template #icon><CategoryIcon :category="category.id" size="20" /></template>
+          <span class="capitalize">{{ category.name }}</span>
+          <template v-if="budget" #value>
+            <span class="text-muted-foreground text-sm tabular-nums">
               {{ money(budget.spent) }} of {{ money(budget.amount) }}
             </span>
-            <ChevronRight
-              :size="16"
-              class="text-muted-foreground shrink-0"
-              :class="!budget && 'ml-auto'"
+          </template>
+          <template v-if="budget" #below>
+            <BudgetBar
+              :label="category.name"
+              :spent="budget.spent"
+              :budget="budget.amount"
+              :highlight="share"
+              class="mt-2"
             />
-          </span>
-          <BudgetBar
-            v-if="budget"
-            :label="category.name"
-            :spent="budget.spent"
-            :budget="budget.amount"
-            :highlight="share"
-            class="mt-2 ml-8"
-          />
-        </RouterLink>
-        <div v-if="tx.notes" class="flex flex-col">
-          <div class="flex items-center gap-3">
-            <StickyNote :size="20" />
-            Notes
-          </div>
-          <div class="text-muted-foreground ml-8 font-serif text-base">
-            {{ tx.notes }}
-          </div>
-        </div>
+          </template>
+        </DetailRow>
+        <DetailRow v-if="tx.notes" :icon="StickyNote">
+          Notes
+          <template #below>
+            <p class="text-muted-foreground font-serif text-base">{{ tx.notes }}</p>
+          </template>
+        </DetailRow>
       </CardContent>
       <CardFooter class="flex justify-center">
         <DeleteDialog
