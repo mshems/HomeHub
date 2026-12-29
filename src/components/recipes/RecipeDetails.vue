@@ -63,7 +63,7 @@ const plannedLabel = computed(() => {
       v-if="recipe.image"
       :src="recipe.image"
       alt=""
-      class="bg-muted h-64 w-full object-cover md:h-auto md:min-h-80 md:w-1/2"
+      class="bg-muted h-64 w-full object-cover md:aspect-square md:h-auto md:w-1/2 md:self-start"
     />
     <div class="flex min-w-0 flex-1 flex-col gap-4 p-5 sm:p-6">
       <div class="flex items-start gap-2">
