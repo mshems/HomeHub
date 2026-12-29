@@ -15,7 +15,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { useCategoryBudgets } from '@/composables/budgets'
 import { getCategory } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
@@ -124,11 +124,7 @@ useSwipe(() => containerEl.value?.$el, {
       />
       <PageHeader :title="pending ? 'Category' : name">
         <template #before-title>
-          <CategoryIcon
-            v-if="!pending"
-            :category="id"
-            class="mr-2 inline size-7 align-[-0.125em]"
-          />
+          <CategoryTile v-if="!pending" :category="id" />
         </template>
       </PageHeader>
     </div>

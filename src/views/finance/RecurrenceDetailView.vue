@@ -109,15 +109,15 @@ const onEnd = async () => {
 
 <template>
   <PageContainer>
-    <BackLink :to="{ name: 'recurrences', query: monthQuery }" label="Recurring" returns />
-
-    <DetailHeader v-if="recurrence" :title="recurrence.name" :category-id="category?.id">
-      <Button variant="warning" as-child>
-        <RouterLink :to="{ name: 'recurrence-edit', params: { id: props.id } }">
-          <Pencil :size="20" class="mr-2" /> Edit
-        </RouterLink>
-      </Button>
-    </DetailHeader>
+    <div>
+      <BackLink
+        :to="{ name: 'recurrences', query: monthQuery }"
+        label="Recurring"
+        returns
+        class="pb-4"
+      />
+      <DetailHeader v-if="recurrence" :title="recurrence.name" :category-id="category?.id" />
+    </div>
 
     <StatusMessage v-if="loadError" kind="error">
       {{ loadError.message || 'Unable to load recurring transaction' }}
@@ -139,6 +139,13 @@ const onEnd = async () => {
         <DetailAmount :type="type" :caption="schedule">
           {{ formatBalance(recurrence.amount, true) }}
         </DetailAmount>
+        <div class="flex flex-wrap gap-2">
+          <Button variant="warning" as-child>
+            <RouterLink :to="{ name: 'recurrence-edit', params: { id: props.id } }">
+              <Pencil :size="20" class="mr-2" aria-hidden="true" /> Edit
+            </RouterLink>
+          </Button>
+        </div>
         <div v-if="next" class="flex items-center gap-3">
           <CalendarClock :size="20" />Next: {{ next.toFormat('MMM d, yyyy') }}
           <span class="text-muted-foreground ml-auto text-sm">

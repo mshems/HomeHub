@@ -145,19 +145,10 @@ const onDelete = async () => {
 </script>
 <template>
   <PageContainer>
-    <BackLink :to="transactionsPath(dateTime)" label="Transactions" returns />
-
-    <DetailHeader v-if="tx" :title="tx.name" :category-id="category?.id">
-      <Button
-        variant="warning"
-        as-child
-        :class="(confirming || unconfirming || deleting) && 'pointer-events-none opacity-30'"
-      >
-        <RouterLink :to="{ name: 'transaction-edit', query: { id: tx.id } }">
-          <Pencil :size="20" class="mr-2" /> Edit
-        </RouterLink>
-      </Button>
-    </DetailHeader>
+    <div>
+      <BackLink :to="transactionsPath(dateTime)" label="Transactions" returns class="pb-4" />
+      <DetailHeader v-if="tx" :title="tx.name" :category-id="category?.id" />
+    </div>
 
     <Card v-if="tx">
       <CardContent class="space-y-5 pt-6 text-base">
@@ -165,43 +156,42 @@ const onDelete = async () => {
           {{ formatBalance(tx.amount, true) }}
         </DetailAmount>
         <p v-if="error" role="alert" class="text-negative-typography">{{ error }}</p>
-        <div v-if="generated && tx.confirmed === false" class="flex flex-wrap gap-2">
-          <div
-            class="bg-warning/25 text-warning-foreground flex min-h-10 grow-999 items-center gap-3 rounded-md px-3 font-medium"
-          >
-            <AlertCircle :size="20" aria-hidden="true" />Unconfirmed
-          </div>
+        <div class="flex flex-wrap gap-2">
           <Button
+            variant="warning"
+            as-child
+            :class="(confirming || unconfirming || deleting) && 'pointer-events-none opacity-30'"
+          >
+            <RouterLink :to="{ name: 'transaction-edit', query: { id: tx.id } }">
+              <Pencil :size="20" class="mr-2" aria-hidden="true" /> Edit
+            </RouterLink>
+          </Button>
+          <Button
+            v-if="generated && tx.confirmed === false"
             variant="positive"
-            class="grow"
             :disabled="confirming || unconfirming || deleting"
             @click="onConfirm"
           >
-            <Check :size="20" class="mr-2" />
+            <Check :size="20" class="mr-2" aria-hidden="true" />
             {{ confirming ? 'Confirming...' : 'Confirm' }}
           </Button>
-        </div>
-        <div v-if="standaloneOccurrence" class="flex flex-wrap gap-2">
-          <div
-            v-if="tx.confirmed === true"
-            class="bg-positive/25 text-positive-typography flex min-h-10 grow-999 items-center gap-3 rounded-md px-3 font-medium"
-          >
-            <Check :size="20" aria-hidden="true" />Confirmed
-          </div>
           <DeleteDialog
+            v-if="standaloneOccurrence"
             title="Unconfirm Occurrence"
             message="This will delete the standalone transaction, including any edits, and restore the original recurring occurrence."
             action="Unconfirm"
             @delete="onUnconfirm"
           >
-            <Button
-              variant="outline"
-              class="grow"
-              :disabled="confirming || unconfirming || deleting"
-            >
+            <Button variant="outline" :disabled="confirming || unconfirming || deleting">
               {{ unconfirming ? 'Unconfirming...' : 'Unconfirm' }}
             </Button>
           </DeleteDialog>
+        </div>
+        <div v-if="generated && tx.confirmed === false" class="flex items-center gap-3">
+          <AlertCircle :size="20" class="text-warning-typography" aria-hidden="true" />Unconfirmed
+        </div>
+        <div v-if="tx.confirmed === true" class="flex items-center gap-3">
+          <Check :size="20" class="text-positive-typography" aria-hidden="true" />Confirmed
         </div>
         <RouterLink
           v-if="recurring && seriesId"
