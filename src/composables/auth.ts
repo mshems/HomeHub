@@ -1,10 +1,11 @@
 import { useUserByEmail } from './users'
-import { getAuth, signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { computed } from 'vue'
-import { useCurrentUser } from 'vuefire'
+import { useCurrentUser, useFirebaseAuth } from 'vuefire'
 
 export const useAuth = () => {
-  const auth = getAuth()
+  // Only missing when rendering on a server.
+  const auth = useFirebaseAuth()!
   const currentFirebaseUser = useCurrentUser()
   const user = useUserByEmail(() => currentFirebaseUser.value?.email)
 

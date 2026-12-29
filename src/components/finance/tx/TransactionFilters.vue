@@ -3,7 +3,6 @@ import { Repeat2, CalendarDays } from 'lucide-vue-next'
 import { unref, computed, isRef } from 'vue'
 
 import FilterButton from '@/components/finance/FilterButton.vue'
-import UserFilterButton from '@/components/finance/UserFilterButton.vue'
 import FilterDrawer from '@/components/finance/tx/FilterDrawer.vue'
 import { type FilterContext } from '@/composables/filters'
 import { filterTransactions } from '@/lib/filters'

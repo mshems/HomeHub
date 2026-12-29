@@ -23,6 +23,11 @@ export const getAuth = () => ({
   }
 })
 
+// Where Firebase keeps the session; the preview has its own storage.
+export const indexedDBLocalPersistence = {}
+export const browserLocalPersistence = {}
+export const browserSessionPersistence = {}
+
 const authError = (code: string) => Object.assign(new Error(code), { code })
 
 export const signInWithEmailAndPassword = async (

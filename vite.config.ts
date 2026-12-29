@@ -11,6 +11,12 @@ const offlineStandIns = [
   { find: /^\.\/credentials$/, file: 'api-key.ts' }
 ].map(({ find, file }) => ({ find, replacement: path.resolve(__dirname, 'preview', file) }))
 
+// VueFire imports these whether or not they are used.
+const unusedFirebase = {
+  find: /^firebase\/(firestore|storage|app-check)$/,
+  replacement: path.resolve(__dirname, 'src/lib/unusedFirebase.ts')
+}
+
 // The web fonts need a network, so the preview falls back to local ones.
 const withoutWebFonts: Plugin = {
   name: 'offline-preview',
@@ -30,8 +36,17 @@ export default defineConfig(({ command, mode }) => {
     resolve: {
       alias: [
         ...(offline ? offlineStandIns : []),
+        unusedFirebase,
         { find: '@', replacement: path.resolve(__dirname, './src') }
       ]
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          // Firebase changes less often than the app, so browsers can keep it between releases.
+          manualChunks: (id) => (/node_modules\/@?firebase\//.test(id) ? 'firebase' : undefined)
+        }
+      }
     },
     // A separate cache and port keep the preview from disturbing the regular dev server.
     ...(offline && { cacheDir: 'node_modules/.vite-preview', server: { port: 4180 } })

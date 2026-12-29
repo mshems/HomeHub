@@ -1,26 +1,28 @@
 # Monolith
 
-This template should help get you started developing with Vue 3 in Vite.
-
-## Recommended IDE Setup
-
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vitejs.dev/config/).
+A household app for finances, recipes and meal planning. It is built with Vue 3, TypeScript, Vite
+and Tailwind, and keeps its data in Firebase Realtime Database.
 
 ## Project Setup
+
+Use Node 20 or later.
 
 ```sh
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+To work on the app without Firebase, use the [offline preview](#offline-preview). The
+development server and builds need the Firebase API key in `src/credentials.ts`, which Git ignores:
+
+```ts
+export const FIREBASE_API_KEY = '...'
+```
+
+In VS Code, use the [Vue extension](https://marketplace.visualstudio.com/items?itemName=Vue.volar).
+
+### Development Server
+
+This reads and writes the real data.
 
 ```sh
 npm run dev
@@ -74,17 +76,29 @@ the app starts using something new.
 - _`npm run preview` shows something else:_ that command serves the production build from `dist/`,
   not the offline preview.
 
-### Type-Check, Compile and Minify for Production
+### Checks
+
+```sh
+npm test
+npm run type-check
+npm run lint
+```
+
+`npm run lint` also fixes what it can. `npm run format` formats everything in `src/`.
+
+### Build and Deploy
 
 ```sh
 npm run build
+npm run deploy
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+`build` checks types and writes the app to `dist/`. `deploy` builds it, then publishes it to
+Firebase Hosting, which needs a one-time `npx firebase login`.
 
-```sh
-npm run lint
-```
+VueFire imports Firestore, Storage and App Check, which the app does not use, so
+`src/lib/unusedFirebase.ts` stands in for them to keep the download small. Before using one of
+them, remove it from the alias in `vite.config.ts`.
 
 ## Recurring finance transactions
 
@@ -195,9 +209,11 @@ Every page under the Overview has a **‹ Finance** link:
 
 Detail and edit pages have a back link named for the page you came from.
 
+Transfers (the `transfer` category) count as neither spending nor income in these totals.
+
 Budgets are read from `data/finance/budgets/<key>` as `{ name, amount }`: the key `spending` is the
-overall budget (8,540 if not stored), and any other key is a category ID. There is no in-app budget
-editor yet.
+overall budget (8,540 if not stored), and any other key is a category ID. Set a
+category's budget on its page. The overall budget can only be changed in the database.
 
 Saving, cancelling, or deleting returns to the page you came from, or to a sensible parent page if
 you opened the link directly. A saved form or deleted record cannot be reopened with Forward.

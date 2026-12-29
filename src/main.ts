@@ -3,9 +3,14 @@ import './assets/main.css'
 import { FIREBASE_API_KEY } from './credentials'
 import router from './router'
 import { initializeApp } from 'firebase/app'
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  indexedDBLocalPersistence
+} from 'firebase/auth'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
-import { VueFire, VueFireAuth } from 'vuefire'
+import { VueFire, VueFireAuthWithDependencies } from 'vuefire'
 
 const firebaseConfig = {
   apiKey: FIREBASE_API_KEY,
@@ -25,6 +30,13 @@ app.use(createPinia())
 app.use(router)
 app.use(VueFire, {
   firebaseApp,
-  modules: [VueFireAuth()]
+  modules: [
+    // The defaults of `VueFireAuth`, without its sign-in popups, which the app does not use.
+    VueFireAuthWithDependencies({
+      dependencies: {
+        persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+      }
+    })
+  ]
 })
 app.mount('#app')

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { SearchIcon } from 'lucide-vue-next'
 import {
   ComboboxInput,
   type ComboboxInputEmits,

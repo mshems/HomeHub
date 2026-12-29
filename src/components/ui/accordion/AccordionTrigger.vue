@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from 'lucide-vue-next'
-import { AccordionHeader, AccordionTrigger, type AccordionTriggerProps } from 'radix-vue'
+import { AccordionHeader, AccordionTrigger, type AccordionTriggerProps } from 'reka-ui'
 import { computed, type HTMLAttributes } from 'vue'
 
 import { cn } from '@/lib/utils'

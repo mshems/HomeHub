@@ -1,5 +1,5 @@
 // Offline stand-in for VueFire, mirroring how its Realtime Database bindings behave.
-import { currentUser } from './auth'
+import { currentUser, getAuth } from './auth'
 import { onValue, type PreviewRef, type PreviewSnapshot } from './database'
 import {
   getCurrentScope,
@@ -15,9 +15,10 @@ import {
 } from 'vue'
 
 export const VueFire: Plugin = { install: () => {} }
-export const VueFireAuth = () => {}
+export const VueFireAuthWithDependencies = () => {}
 export const useCurrentUser = () => currentUser
 export const getCurrentUser = async () => currentUser.value
+export const useFirebaseAuth = () => getAuth()
 export const useDatabase = () => ({})
 
 // As in VueFire, `id` is not enumerable, so spreading a record leaves it out.

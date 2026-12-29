@@ -3,7 +3,7 @@ import MealPrepDialog from '../mealprep/MealPrepDialog.vue'
 import FavoriteButton from './FavoriteButton.vue'
 import RecipeNotes from './RecipeNotes.vue'
 import RecipeTags from './RecipeTags.vue'
-import RecipeTextEditor from './editor/RecipeTextEditor.vue'
+import RecipeText from './RecipeText.vue'
 import { useTimeAgo } from '@vueuse/core'
 import {
   Calendar,
@@ -153,14 +153,14 @@ const plannedLabel = computed(() => {
 
   <template v-if="sections">
     <Card v-if="getRecipeLines(sections.intro).length" class="p-2 sm:p-3">
-      <RecipeTextEditor :model-value="sections.intro" readonly />
+      <RecipeText :html="sections.intro" />
     </Card>
     <div class="grid items-start gap-4 md:grid-cols-[2fr_3fr]">
       <Card class="min-w-0 p-2 sm:p-3">
-        <RecipeTextEditor :model-value="sections.ingredients" readonly />
+        <RecipeText :html="sections.ingredients" />
       </Card>
       <Card class="min-w-0 p-2 sm:p-3">
-        <RecipeTextEditor :model-value="sections.steps" readonly />
+        <RecipeText :html="sections.steps" />
       </Card>
     </div>
     <Card class="p-2 sm:p-3">
@@ -171,7 +171,7 @@ const plannedLabel = computed(() => {
     </Card>
   </template>
   <Card v-else class="p-2 sm:p-3">
-    <RecipeTextEditor v-if="hasBody" :model-value="recipe.body" readonly />
+    <RecipeText v-if="hasBody" :html="recipe.body" />
     <RecipeNotes :recipe="recipe" />
     <p class="text-muted-foreground pt-2 text-center text-sm sm:pt-3">
       Last updated {{ updatedAgo }}
