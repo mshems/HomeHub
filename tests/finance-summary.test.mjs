@@ -55,6 +55,23 @@ test('totals a period by category, so refunds offset spending', () => {
   })
 })
 
+test('transfers are neither spending nor income', () => {
+  const transactions = [
+    tx('pay', 100, 'income'),
+    tx('food', -50, 'groceries'),
+    tx('out', -700, 'transfer'),
+    tx('in', 20, 'transfer')
+  ]
+  assert.deepEqual(getPeriodTotals(transactions, now.startOf('month'), now.endOf('month')), {
+    income: 100,
+    spent: -50,
+    net: 50
+  })
+  const { spent, byDay } = getSpendingPace(transactions, 500, now)
+  assert.equal(spent.at(-1), 50)
+  assert.deepEqual(byDay[27].map(({ id }) => id), ['food'])
+})
+
 test('expects recurring bills on their dates and spreads the rest of the budget', () => {
   const rent = { ...tx('recurrence:rent:1', -690, 'home', { days: -26 }) }
   const { spent, expected, byDay } = getSpendingPace(

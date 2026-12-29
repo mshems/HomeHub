@@ -2,7 +2,7 @@
 import type { Plugin } from 'chart.js'
 import { ChevronRight } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
-import { computed, toRef, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
 import SegmentBar from '@/components/charts/SegmentBar.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,6 +11,7 @@ import { useFilters } from '@/composables/filters'
 import { useThemeColors } from '@/composables/themeColors'
 import { useFilteredTransactions } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
+import { TRANSFER_CATEGORY_ID } from '@/lib/budgets'
 import type { ITransaction } from '@/lib/models'
 import { getBudgetVariant, getMonthlySpendingQuarters } from '@/lib/monthlySpending'
 import { cn } from '@/lib/utils'
@@ -22,7 +23,9 @@ const props = defineProps<{
   budget: number
   loading?: boolean
 }>()
-const transactions = toRef(props, 'transactions')
+const transactions = computed(() =>
+  props.transactions.filter(({ category }) => category !== TRANSFER_CATEGORY_ID)
+)
 const { total: totalRecurringExpenses } = useFilteredTransactions(
   transactions,
   useFilters({ byRecurring: { recurring: true }, byCredit: { credit: false } }).filters

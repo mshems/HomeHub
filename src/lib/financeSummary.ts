@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 
 import { getTransactionAmount } from '@/lib/balance'
+import { isSpendingCategory } from '@/lib/budgets'
 import type { IRecurringTransaction, ITransaction } from '@/lib/models'
 import {
   expandRecurringTransactions,
@@ -19,7 +20,7 @@ export const getCashFlow = (transactions: ITransaction[]) => {
   return { income, spent, net: income - spent }
 }
 
-// Everything but the income category counts as spending, so refunds offset it.
+// Goes by category rather than sign, so refunds offset spending. Transfers count as neither.
 export const getPeriodTotals = (transactions: ITransaction[], start: DateTime, end: DateTime) => {
   let income = 0
   let spent = 0
@@ -27,7 +28,7 @@ export const getPeriodTotals = (transactions: ITransaction[], start: DateTime, e
     if (timestamp < start.toSeconds() || timestamp > end.toSeconds()) continue
     const value = getTransactionAmount(amount) ?? 0
     if (category === 'income') income += value
-    else spent += value
+    else if (isSpendingCategory(category)) spent += value
   }
   return { income, spent, net: income + spent }
 }
@@ -48,7 +49,7 @@ export const getSpendingPace = (
   const byDay = Array.from({ length: days + 1 }, (): ITransaction[] => [])
   for (const transaction of transactions) {
     const date = DateTime.fromSeconds(transaction.timestamp)
-    if (transaction.category === 'income' || !date.hasSame(today, 'month')) continue
+    if (!isSpendingCategory(transaction.category) || !date.hasSame(today, 'month')) continue
     const value = -(getTransactionAmount(transaction.amount) ?? 0)
     spent[date.day] += value
     byDay[date.day].push(transaction)

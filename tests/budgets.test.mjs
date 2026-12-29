@@ -59,7 +59,8 @@ test('totals spending net of refunds, ignoring income', () => {
       { category: 'groceries', amount: -100 },
       { category: 'groceries', amount: 25 },
       { category: 'pets', amount: -40 },
-      { category: 'income', amount: 3000 }
+      { category: 'income', amount: 3000 },
+      { category: 'transfer', amount: -700 }
     ],
     [
       { id: 'spending', name: 'Spending', amount: 500 },

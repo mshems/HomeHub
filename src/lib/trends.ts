@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 
 import { getTransactionAmount } from '@/lib/balance'
-import { getSpendingHistory } from '@/lib/budgets'
+import { getSpendingHistory, isSpendingCategory } from '@/lib/budgets'
 import type { ICategory, ITransaction } from '@/lib/models'
 
 /** One part of every bar. `totals` has an entry per month, oldest first. */
@@ -84,7 +84,7 @@ export const getSpendingTrend = (
   const totalsOf = (id: string) => history.get(id) ?? new Array<number>(length).fill(0)
 
   const spending = categories
-    .filter(({ id }) => id !== 'income' && id !== 'transfer')
+    .filter(({ id }) => isSpendingCategory(id))
     .map(({ id, name, type }) => ({ id, name, type, totals: totalsOf(id) }))
     .filter(({ totals }) => sum(totals) > 0)
     .sort((a, b) => sum(b.totals) - sum(a.totals))
@@ -135,7 +135,7 @@ export const getTopPlaces = (
   for (const transaction of transactions) {
     const { timestamp, category: own } = transaction
     if (timestamp < start.toSeconds() || timestamp >= end.toSeconds()) continue
-    if (own === 'income' || own === 'transfer' || (category && own !== category)) continue
+    if (!isSpendingCategory(own) || (category && own !== category)) continue
 
     const spent = -(getTransactionAmount(transaction.amount) ?? 0)
     const name = (transaction.name ?? '').trim().replace(/\s+/g, ' ') || 'No name'

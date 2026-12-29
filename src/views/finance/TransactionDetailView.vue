@@ -30,7 +30,7 @@ import {
   useTransactions
 } from '@/composables/transactions'
 import { formatBalance, getTransactionAmount } from '@/lib/balance'
-import { getCategoryStats } from '@/lib/budgets'
+import { getCategoryStats, isSpendingCategory } from '@/lib/budgets'
 import {
   getOccurrenceReferences,
   getRecurringTransactionRuleText,
@@ -73,7 +73,7 @@ const schedule = computed(() =>
   series.value ? getRecurringTransactionRuleText(series.value) : undefined
 )
 
-// The category's budget in the transaction's month. Income has no limit to budget.
+// The category's budget in the transaction's month. Only spending has a limit to budget.
 const month = computed(() => dateTime.value ?? DateTime.now())
 const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
   computed(() => month.value.startOf('month')),
@@ -82,7 +82,9 @@ const { data: transactions, pending: transactionsPending } = useTransactionsInWi
 const { budgets, pending: budgetsPending } = useCategoryBudgets()
 const budget = computed(() => {
   const id = category.value?.id
-  if (!id || id === 'income' || transactionsPending.value || budgetsPending.value) return undefined
+  if (!id || !isSpendingCategory(id) || transactionsPending.value || budgetsPending.value) {
+    return undefined
+  }
   const amount = getTransactionAmount(budgets.value.find((budget) => budget.id === id)?.amount)
   if (!amount) return undefined
   return { amount, spent: getCategoryStats(transactions.value, id, month.value, 1).spent }

@@ -27,6 +27,7 @@ import {
   getAllocatedBudget,
   getBudgetSummary,
   getSpendingHistory,
+  isSpendingCategory,
   OTHER_BUDGET_ID
 } from '@/lib/budgets'
 import { categoryColors, defaultCategoryColor } from '@/lib/icons'
@@ -77,8 +78,7 @@ const BAR_MONTHS = 6
 const categoryRows = computed(() => {
   const budgeted = new Map(summary.value.categories.map((item) => [item.id, item]))
   const ids = new Set([...categories.value.map(({ id }) => id), ...budgeted.keys()])
-  ids.delete('income')
-  const rows = [...ids].map((id) => {
+  const rows = [...ids].filter(isSpendingCategory).map((id) => {
     const trend = (history.value.get(id) ?? new Array<number>(months.value).fill(0)).slice(
       -BAR_MONTHS
     )

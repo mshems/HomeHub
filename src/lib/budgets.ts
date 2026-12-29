@@ -7,6 +7,11 @@ import type { IBudget, ITransaction } from '@/lib/models'
 export const SPENDING_BUDGET_ID = 'spending'
 /** The category whose budget is whatever the others leave of the overall one. */
 export const OTHER_BUDGET_ID = 'other'
+/** Money moved between accounts, which is neither spending nor income. */
+export const TRANSFER_CATEGORY_ID = 'transfer'
+
+/** Whether transactions in a category count as spending, where refunds offset it. */
+export const isSpendingCategory = (id: string) => id !== 'income' && id !== TRANSFER_CATEGORY_ID
 
 /** The sum of the category budgets that are set, leaving out the one in `except`. */
 export const getAllocatedBudget = (budgets: IBudget[], except?: string) =>
@@ -122,16 +127,16 @@ export const getCategoryStats = (
   }
 }
 
-// Totals match the Overview: everything but income counts, and refunds offset spending.
+// Totals match the Overview: every spending category counts, and refunds offset spending.
 export const getBudgetSummary = (transactions: ITransaction[], budgets: IBudget[]) => {
   const totals = new Map<string, number>()
   for (const { category, amount } of transactions) {
-    if (category === 'income') continue
+    if (!isSpendingCategory(category)) continue
     totals.set(category, (totals.get(category) ?? 0) - (getTransactionAmount(amount) ?? 0))
   }
 
   const categories = budgets
-    .filter(({ id }) => id !== SPENDING_BUDGET_ID)
+    .filter(({ id }) => id !== SPENDING_BUDGET_ID && isSpendingCategory(id))
     .map(({ id, name, amount }) => ({
       id,
       name,
