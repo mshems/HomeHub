@@ -28,7 +28,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 <template>
   <Card>
     <CardHeader class="p-4 sm:p-6 sm:pb-4">
-      <CardTitle>Where it was spent</CardTitle>
+      <CardTitle>Top Spending</CardTitle>
       <p class="text-muted-foreground font-serif text-sm">
         <template v-if="category"
           ><span class="capitalize">{{ category.name }}</span

@@ -50,7 +50,7 @@ const categoryBudgets = computed(() => {
     <PageHeader title="Finance">
       <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
     </PageHeader>
-    <MonthHeader :date="date" @onChange="show" />
+    <!-- <MonthHeader :date="date" @onChange="show" /> -->
     <StatusMessage v-if="pending" kind="loading">Loading finances...</StatusMessage>
     <template v-else>
       <MonthSpendingCard

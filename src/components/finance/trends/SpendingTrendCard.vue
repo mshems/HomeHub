@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
-import { ChevronDown, ChevronRight } from 'lucide-vue-next'
+import { CalendarDays, ChevronDown, ChevronRight, X } from 'lucide-vue-next'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import { Card, CardContent } from '@/components/ui/card'
@@ -42,9 +42,21 @@ const focused = computed(() =>
     ? [...trend.value.largest, ...trend.value.smaller].find(({ id }) => id === focus.value)
     : undefined
 )
+// Saved is what was put into savings, and whatever income was not spent.
+const typeLayers = computed<ITrendLayer[]>(() => {
+  const { types, totals, income, months } = trend.value
+  const savings = types.find(({ id }) => id === 'save')
+  const saved = months.map(
+    (_, index) => (savings?.totals[index] ?? 0) + Math.max(0, income[index] - totals[index])
+  )
+  return [
+    ...types.filter(({ id }) => id !== 'save'),
+    ...(saved.some((amount) => amount > 0) ? [{ id: 'save', name: 'Saved', totals: saved }] : [])
+  ]
+})
 // The picked category goes to the bottom, where its months line up.
 const layers = computed<ITrendLayer[]>(() => {
-  if (split.value === 'type') return trend.value.types
+  if (split.value === 'type') return typeLayers.value
   const others = trend.value.smaller.filter(({ id }) => id !== focused.value?.id)
   return [
     ...(focused.value ? [focused.value] : []),
@@ -52,6 +64,13 @@ const layers = computed<ITrendLayer[]>(() => {
     ...(others.length ? [{ id: SMALLER, name: 'Smaller', totals: add(others) }] : [])
   ]
 })
+// What each month's bar is made of.
+const stacks = computed(() =>
+  trend.value.months.map((_, index) => {
+    const filled = layers.value.filter(({ totals }) => totals[index] > 0)
+    return { layers: filled, total: filled.reduce((sum, { totals }) => sum + totals[index], 0) }
+  })
+)
 const income = computed(() => (split.value === 'type' ? trend.value.income : undefined))
 const smallerTotals = computed(() => add(trend.value.smaller))
 const layerColor = (id: string) =>
@@ -72,25 +91,20 @@ const ticks = computed(() =>
 )
 const height = (amount: number) => `${(amount / top.value) * 100}%`
 
-// Pointing at a month previews its amounts; choosing it keeps them until it is chosen again.
-const pointed = ref<number>()
+// Choosing a month shows its amounts until it is chosen again.
 const chosen = ref<number>()
-const active = computed(() => pointed.value ?? chosen.value)
-const reset = () => (pointed.value = chosen.value = undefined)
+const reset = () => (chosen.value = undefined)
 watch(() => props.months, reset)
 onClickOutside(useTemplateRef<HTMLElement>('content'), reset)
-const point = (event: PointerEvent, index: number) => {
-  if (event.pointerType === 'mouse') pointed.value = index
-}
 const choose = (index: number) => (chosen.value = chosen.value === index ? undefined : index)
 
 const money = (amount: number) => formatBalance(amount, true, 0)
 const shown = (totals: number[]) =>
-  money(active.value === undefined ? getFinishedAverage(totals) : totals[active.value])
+  money(chosen.value === undefined ? getFinishedAverage(totals) : totals[chosen.value])
 const period = computed(() => {
-  if (active.value === undefined) return 'Monthly average'
-  const month = trend.value.months[active.value].toFormat('LLLL yyyy')
-  return active.value === current.value ? `${month}, so far` : month
+  if (chosen.value === undefined) return 'Monthly average'
+  const month = trend.value.months[chosen.value].toFormat('LLLL yyyy')
+  return month
 })
 const headline = computed(() => focused.value?.totals ?? trend.value.totals)
 
@@ -107,28 +121,17 @@ const axis = computed(() =>
 const expanded = ref(false)
 const pick = (id: string) => (focus.value = focus.value === id ? undefined : id)
 
+// The chosen month's transactions, and the picked category's page for that month or this one.
 const monthLink = computed(() => {
   if (chosen.value === undefined) return
-  const { month, year, monthLong } = trend.value.months[chosen.value]
-  return {
-    label: `View ${monthLong} transactions`,
-    to: {
-      name: 'transactions-list',
-      query: { m: month, y: year, ...(focused.value && { category: focused.value.id }) }
-    }
-  }
+  const { month, year } = trend.value.months[chosen.value]
+  return { name: 'transactions-list', query: { m: month, y: year } }
 })
 const categoryLink = computed(() => {
   if (!focused.value) return
   const { month, year } = trend.value.months[chosen.value ?? current.value]
-  return {
-    label: `Open ${focused.value.name}`,
-    to: { name: 'category-detail', params: { id: focused.value.id }, query: { m: month, y: year } }
-  }
+  return { name: 'category-detail', params: { id: focused.value.id }, query: { m: month, y: year } }
 })
-const links = computed(() =>
-  [monthLink.value, categoryLink.value].flatMap((link) => (link ? [link] : []))
-)
 </script>
 
 <template>
@@ -136,14 +139,11 @@ const links = computed(() =>
     <CardContent class="p-4 sm:p-6">
       <div ref="content">
         <div class="flex flex-wrap-reverse items-end justify-between gap-x-3 gap-y-4">
-          <div class="font-title min-w-0" aria-live="polite">
-            <p class="text-muted-foreground font-sans text-sm">
-              <template v-if="focused"
-                ><span class="capitalize">{{ focused.name }}</span
-                >, </template
-              >{{ focused && active === undefined ? 'monthly average' : period }}
+          <div class="font-title min-w-0">
+            <p class="text-muted-foreground font-sans text-sm">Monthly average</p>
+            <p class="text-3xl font-semibold tabular-nums">
+              {{ money(getFinishedAverage(trend.totals)) }}
             </p>
-            <p class="text-3xl font-semibold tabular-nums">{{ shown(headline) }}</p>
           </div>
           <div
             class="bg-muted font-title flex rounded-lg p-1 text-sm font-medium"
@@ -168,7 +168,7 @@ const links = computed(() =>
           </div>
         </div>
 
-        <div class="relative mt-6 ml-11 h-56 sm:h-72" @pointerleave="pointed = undefined">
+        <div class="relative mt-6 ml-11 h-56 sm:h-72">
           <template v-for="tick in ticks" :key="tick">
             <span
               class="absolute inset-x-0 h-px"
@@ -188,33 +188,49 @@ const links = computed(() =>
               :key="axis[index].key"
               type="button"
               class="focus-visible:ring-ring relative flex h-full min-w-0 flex-1 items-end justify-center rounded-t focus-visible:ring-2 focus-visible:outline-hidden"
-              :class="active === index && 'bg-chart-grid'"
+              :class="chosen === index ? 'bg-chart-grid' : 'hover:bg-chart-grid/50'"
               :aria-pressed="chosen === index"
               :aria-label="`${month.toFormat('LLLL yyyy')}: ${money(headline[index])}`"
-              @pointerenter="point($event, index)"
               @click="choose(index)"
             >
               <!-- The current month is lighter, as it is not finished. -->
               <span
-                class="flex h-full w-3/5 max-w-8 flex-col-reverse"
+                class="flex h-full w-3/5 max-w-8 flex-col justify-end"
                 :class="index === current && 'opacity-45'"
               >
+                <!-- Rounded as a whole, so a thin top layer does not lose the corners. -->
                 <span
-                  v-for="layer in layers.filter(({ totals }) => totals[index] > 0)"
-                  :key="layer.id"
-                  class="border-card shrink-0 border-t-2 bg-current bg-clip-padding last:rounded-t-md"
-                  :class="[
-                    layerColor(layer.id),
-                    focused && layer.id !== focused.id && 'opacity-25'
-                  ]"
-                  :style="{ height: height(layer.totals[index]) }"
-                />
+                  class="flex flex-col-reverse gap-px overflow-hidden rounded-t"
+                  :style="{ height: height(stacks[index].total) }"
+                >
+                  <span
+                    v-for="layer in stacks[index].layers"
+                    :key="layer.id"
+                    class="min-h-0 bg-current"
+                    :class="[
+                      layerColor(layer.id),
+                      focused && layer.id !== focused.id && 'opacity-25'
+                    ]"
+                    :style="{ flex: `${layer.totals[index]} 0 0` }"
+                  />
+                </span>
               </span>
-              <span
-                v-if="income"
-                class="bg-foreground absolute inset-x-[8%] h-0.5 rounded-full"
+              <!-- Only drawn when spending went over income, across the bar like the budget's. -->
+              <svg
+                v-if="income && trend.totals[index] > income[index]"
+                class="absolute h-px w-3/5 max-w-8"
                 :style="{ bottom: height(income[index]) }"
-              />
+                aria-hidden="true"
+              >
+                <line
+                  x1="0"
+                  y1="0.5"
+                  x2="100%"
+                  y2="0.5"
+                  stroke="#000000aa"
+                  stroke-dasharray="4 3"
+                />
+              </svg>
             </button>
           </div>
         </div>
@@ -223,7 +239,7 @@ const links = computed(() =>
             v-for="(month, index) in axis"
             :key="month.key"
             class="flex min-w-0 flex-1 flex-col items-center whitespace-nowrap"
-            :class="active === index && 'text-foreground font-semibold'"
+            :class="chosen === index && 'text-foreground font-semibold'"
           >
             <span v-if="months === 12" class="sm:hidden">{{ month.name[0] }}</span>
             <span :class="months === 12 && 'hidden sm:inline'">{{ month.name }}</span>
@@ -231,13 +247,49 @@ const links = computed(() =>
           </span>
         </div>
 
-        <ul class="mt-4 grid grid-cols-2 gap-x-5 gap-y-1 text-sm sm:grid-cols-3 sm:gap-x-8">
+        <!-- What the amounts below are of, laid out like their rows. Its height is fixed, so that
+             choosing moves nothing. -->
+        <div class="mt-4 flex h-8 items-center gap-2 text-sm" aria-live="polite">
+          <template v-if="focused && categoryLink">
+            <CategoryIcon :category="focused.id" class="size-4 shrink-0" />
+            <RouterLink
+              :to="categoryLink"
+              class="font-title hover:text-accent-typography focus-visible:ring-ring flex min-w-0 items-center gap-1 rounded-md font-semibold focus-visible:ring-2 focus-visible:outline-hidden"
+            >
+              <span class="truncate capitalize">{{ focused.name }}</span>
+              <ChevronRight class="size-4 shrink-0" />
+            </RouterLink>
+            <button
+              type="button"
+              class="text-muted-foreground hover:text-foreground hover:bg-foreground/5 focus-visible:ring-ring shrink-0 rounded-md p-1 focus-visible:ring-2 focus-visible:outline-hidden"
+              :aria-label="`Deselect ${focused.name}`"
+              @click="focus = undefined"
+            >
+              <X class="size-4" />
+            </button>
+          </template>
+          <CalendarDays v-else class="text-muted-foreground size-4 shrink-0" />
+          <RouterLink
+            v-if="monthLink"
+            :to="monthLink"
+            class="font-title hover:text-accent-typography focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-1 rounded-md font-semibold focus-visible:ring-2 focus-visible:outline-hidden"
+          >
+            <span class="truncate">{{ period }}</span>
+            <ChevronRight class="size-4 shrink-0" />
+            <span class="ml-auto shrink-0 pl-2 tabular-nums">
+              <template v-if="focused">Total </template>{{ shown(trend.totals) }}
+            </span>
+          </RouterLink>
+          <span v-else class="text-muted-foreground truncate">{{ period }}</span>
+        </div>
+
+        <ul class="mt-2 grid grid-cols-2 gap-x-5 gap-y-1 text-sm sm:grid-cols-3 sm:gap-x-8">
           <template v-if="split === 'category'">
             <li v-for="category in trend.largest" :key="category.id">
               <button
                 type="button"
                 class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden"
-                :class="focused?.id === category.id && 'bg-foreground/5'"
+                :class="focused?.id === category.id && 'bg-foreground/10 font-semibold'"
                 :aria-pressed="focused?.id === category.id"
                 @click="pick(category.id)"
               >
@@ -269,7 +321,16 @@ const links = computed(() =>
               <span class="ml-auto font-medium tabular-nums">{{ shown(layer.totals) }}</span>
             </li>
             <li v-if="income" class="flex items-center gap-2 py-1.5">
-              <span class="bg-foreground h-0.5 w-2.5 rounded-full" />
+              <svg class="text-muted-foreground h-px w-2.5" aria-hidden="true">
+                <line
+                  x1="0"
+                  y1="0.5"
+                  x2="100%"
+                  y2="0.5"
+                  stroke="currentColor"
+                  stroke-dasharray="4 2"
+                />
+              </svg>
               Income
               <span class="ml-auto font-medium tabular-nums">{{ shown(income) }}</span>
             </li>
@@ -284,7 +345,7 @@ const links = computed(() =>
             <button
               type="button"
               class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden"
-              :class="focused?.id === category.id && 'bg-foreground/5'"
+              :class="focused?.id === category.id && 'bg-foreground/10 font-semibold'"
               :aria-pressed="focused?.id === category.id"
               @click="pick(category.id)"
             >
@@ -295,22 +356,9 @@ const links = computed(() =>
           </li>
         </ul>
 
-        <!-- Always takes a line, so that choosing something does not move the page. -->
-        <div class="mt-3 flex min-h-5 flex-wrap gap-x-5 gap-y-1 text-sm">
-          <RouterLink
-            v-for="link in links"
-            :key="link.label"
-            :to="link.to"
-            class="text-accent-typography flex items-center gap-1 font-medium hover:underline"
-          >
-            {{ link.label }}
-            <ChevronRight class="size-4" />
-          </RouterLink>
-          <p v-if="!links.length" class="text-muted-foreground font-serif">
-            The lighter bar is {{ trend.months[current].monthLong }} so far, which averages leave
-            out.
-          </p>
-        </div>
+        <p class="text-muted-foreground mt-3 font-serif text-sm">
+          The lighter bar is {{ trend.months[current].monthLong }} so far, which averages leave out.
+        </p>
       </div>
     </CardContent>
   </Card>

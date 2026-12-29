@@ -46,7 +46,7 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
 
 <template>
-  <WidgetCard :title="month.monthLong!" :to="{ name: 'transactions-list', query }">
+  <WidgetCard title="Monthly" :to="{ name: 'transactions-list', query }">
     <BudgetPace :transactions="transactions" :budget="budget" :today="today" :month="month" />
     <RouterLink
       :to="{ name: 'budgets', query }"

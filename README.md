@@ -179,9 +179,10 @@ Every page under the Overview has a **‹ Finance** link:
   `?category=<id>`.
 - **Trends** (`/finance/transactions/metrics`) stacks spending by month, for the chosen number of
   finished months and, in a lighter bar, the current one so far. Averages leave the current month
-  out. Bars are split by category or into needs and wants, with a line marking income. Choosing a
-  month shows its amounts and a link to its transactions; choosing a category picks it out of the
-  bars, with a link to its page. **Where it was spent** lists the transaction names with the most
+  out. Bars are split by category or into needs and wants. The latter adds what was saved (savings
+  plus unspent income), with a dashed line marking income where spending went over it. Choosing a
+  month shows its amounts, and its total opens its transactions; choosing a category picks it out
+  of the bars, and its name under the chart opens its page. **Where it was spent** lists the transaction names with the most
   spending in the finished months, for the picked category if there is one. It ignores case and
   extra spaces, and leaves out recurring transactions.
 - **Recurring** lists the series behind recurring transactions.

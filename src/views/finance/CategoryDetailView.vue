@@ -123,11 +123,11 @@ useSwipe(() => containerEl.value?.$el, {
         class="pb-4"
       />
       <PageHeader :title="pending ? 'Category' : name">
-        <template #after-title>
+        <template #before-title>
           <CategoryIcon
             v-if="!pending"
             :category="id"
-            class="ml-2 inline size-7 align-[-0.125em]"
+            class="mr-2 inline size-7 align-[-0.125em]"
           />
         </template>
       </PageHeader>
