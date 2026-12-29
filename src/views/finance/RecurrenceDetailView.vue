@@ -17,7 +17,7 @@ import { ConfirmDialogContent, Dialog, DialogClose, DialogTrigger } from '@/comp
 import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import { useCategory } from '@/composables/categories'
 import { useRecurringTransaction, useEndRecurringTransaction } from '@/composables/recurrences'
-import { useTransactionsList } from '@/composables/transactions'
+import { useRecurrenceTransactions } from '@/composables/transactions'
 import { balanceType, formatBalance, getTransactionAmount } from '@/lib/balance'
 import { getRecurrencePayments, getYearlyAmount } from '@/lib/financeSummary'
 import {
@@ -47,8 +47,7 @@ const next = computed(() => {
 })
 const yearly = computed(() => (recurrence.value ? getYearlyAmount(recurrence.value) : undefined))
 
-const transactions = useTransactionsList()
-const { pending: transactionsPending } = transactions
+const { data: transactions, pending: transactionsPending } = useRecurrenceTransactions(props.id)
 // The category and payments are waited for as well, so that the rows do not come one by one.
 const pending = computed(
   () =>

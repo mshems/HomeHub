@@ -41,6 +41,57 @@ test('the app composables read and write the offline sample data', async () => {
   assert.equal(recipes.collection.value.length, seeded)
 })
 
+test('lists can start from a key', async () => {
+  const { useDbList } = await server.ssrLoadModule('/src/composables/rtdb.ts')
+  const { ref, set } = await server.ssrLoadModule('firebase/database')
+  const meals = { a: { label: 'Soup' } }
+  await set(ref(null, 'data/test'), {
+    '2025-12-31': { meals },
+    '2026-01-01': { meals },
+    '2026-02-01': { meals }
+  })
+  const days = useDbList('data/test', { from: '2026-01-01' })
+  await days.promise.value
+  assert.deepEqual(
+    days.value.map(({ id }) => id),
+    ['2026-01-01', '2026-02-01']
+  )
+  await set(ref(null, 'data/test'), null)
+})
+
+test('transactions before the window are left out, and recurrences find all of theirs', async () => {
+  const { DateTime } = await server.ssrLoadModule('luxon')
+  const { useRecurrenceTransactions, useTransactionsInWindow } = await server.ssrLoadModule(
+    '/src/composables/transactions.ts'
+  )
+  const { ref, update } = await server.ssrLoadModule('firebase/database')
+  const at = (month) => DateTime.local(2020, month, 10).toSeconds()
+  const added = {
+    early: { timestamp: at(1) },
+    inside: { timestamp: at(3), recurrenceId: 'gym', occurrenceTimestamp: at(3) },
+    [`recurring-gym-${at(2) * 1000}`]: { timestamp: at(2) },
+    other: { timestamp: at(3), recurrenceId: 'gym-2', occurrenceTimestamp: at(3) }
+  }
+  await update(ref(null, 'data/finance/transactions'), added)
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+  const start = DateTime.local(2020, 3, 1)
+  const { data, pending } = useTransactionsInWindow(start, start.endOf('month'))
+  const gym = useRecurrenceTransactions('gym')
+  await settle()
+  assert.equal(pending.value, false)
+  const ids = data.value.map(({ id }) => id)
+  assert.ok(ids.includes('inside') && ids.includes('other') && !ids.includes('early'))
+  assert.deepEqual(gym.data.value.map(({ id }) => id).sort(), [
+    'inside',
+    `recurring-gym-${at(2) * 1000}`
+  ])
+  await update(
+    ref(null, 'data/finance/transactions'),
+    Object.fromEntries(Object.keys(added).map((id) => [id, null]))
+  )
+})
+
 test('recurring occurrences can be confirmed offline', async () => {
   const transactions = useCollection('data/finance/transactions')
   const recurrence = useRecurringTransaction('rent')

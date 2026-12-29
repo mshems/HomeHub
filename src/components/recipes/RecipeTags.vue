@@ -15,9 +15,9 @@ const props = defineProps<{ recipe: IRecipe }>()
 
 const { setTags } = useRecipes()
 const { authorized } = useAuth()
-const knownTags = useKnownTags()
 
 const editing = ref(false)
+const knownTags = useKnownTags(editing)
 const draft = ref<string[]>([])
 
 const startEditing = () => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Plugin } from 'chart.js'
 import { computed, toRef, useTemplateRef } from 'vue'
 
 import SegmentBar from '@/components/charts/SegmentBar.vue'
@@ -37,6 +38,7 @@ const share = (amount: number) => {
   const percentage = (amount / props.income) * 100
   return percentage > 0 && percentage < 1 ? '<1%' : `${Math.round(percentage)}%`
 }
+const incomeName = computed(() => (props.averaged ? 'Average income' : 'Income'))
 
 const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
 const { positiveColor, highlightColor, accentColor } = useThemeColors(wrapper)
@@ -46,19 +48,45 @@ const segments = computed(() => [
   {
     name: 'Needs',
     amount: needs.value,
-    color: highlightColor.value
+    color: highlightColor.value,
+    labelColor: 'hsl(265 70% 20%)'
   },
   {
     name: 'Wants',
     amount: wants.value,
-    color: accentColor.value
+    color: accentColor.value,
+    labelColor: 'hsl(199 80% 20%)'
   },
   {
     name: props.finished ? 'Saved' : 'Not spent',
     amount: saved.value,
-    color: positiveColor.value
+    color: positiveColor.value,
+    labelColor: 'hsl(120 100% 15%)'
   }
 ])
+
+// Writes each segment's share on it, if there is room with a little to spare on each side.
+const shareLabels: Plugin<'bar'> = {
+  id: 'shareLabels',
+  afterDatasetsDraw({ ctx, chartArea, scales }) {
+    if (!props.income) return
+    ctx.save()
+    ctx.font = `600 12px ${getComputedStyle(ctx.canvas).fontFamily}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    let start = 0
+    for (const { amount, labelColor } of segments.value) {
+      const left = scales.x.getPixelForValue(start)
+      const right = scales.x.getPixelForValue((start += amount))
+      const label = share(amount)
+      if (right - left < ctx.measureText(label).width + 8) continue
+      // A dark shade of the segment's hue, as the fills are light in both themes.
+      ctx.fillStyle = labelColor
+      ctx.fillText(label, (left + right) / 2, (chartArea.top + chartArea.bottom) / 2)
+    }
+    ctx.restore()
+  }
+}
 </script>
 
 <template>
@@ -84,12 +112,29 @@ const segments = computed(() => [
           v-slot="{ index }"
           :segments="segments"
           :maximum="axisMaximum"
+          :plugins="[shareLabels]"
           :subject="transactions"
         >
-          <span class="font-semibold">{{ segments[index].name }}</span>
-          <span class="tabular-nums">
-            {{ money(segments[index].amount) }} · {{ share(segments[index].amount) }}
-          </span>
+          <div class="grid grid-cols-[auto_auto_auto] gap-x-4">
+            <!-- `contents` lays the cells out on the grid while they share the row's emphasis. -->
+            <div
+              v-for="row in segments"
+              :key="row.name"
+              class="contents"
+              :class="row.name === segments[index].name ? 'font-semibold' : 'text-muted-foreground'"
+            >
+              <span class="flex items-center gap-2">
+                <span class="size-2 rounded-full" :style="{ backgroundColor: row.color }" />
+                {{ row.name }}
+              </span>
+              <span class="text-right tabular-nums">{{ money(row.amount) }}</span>
+              <span class="text-right tabular-nums">{{ share(row.amount) }}</span>
+            </div>
+          </div>
+          <div class="border-muted-foreground/50 mt-1 flex justify-between gap-4 border-t pt-1">
+            <span>{{ incomeName }}</span>
+            <span class="tabular-nums">{{ money(income) }}</span>
+          </div>
         </SegmentBar>
       </div>
       <div v-if="loading" class="mt-3 flex justify-between text-sm">

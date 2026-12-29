@@ -4,9 +4,19 @@ import { load, save } from './storage'
 
 type Tree = string | number | boolean | { [key: string]: Tree }
 
+type Bound = string | number
+
+interface Range {
+  /** The field to go by, or the key if there is none. */
+  by?: string
+  from?: Bound
+  to?: Bound
+}
+
 export interface PreviewRef {
   path: string
   key: string | null
+  range?: Range
 }
 
 export interface PreviewSnapshot {
@@ -102,6 +112,32 @@ const createRef = (path: string): PreviewRef => ({
 
 export const ref = (_db: unknown, path = '') => createRef(path)
 
+// Queries by key or by a field, between two values of the same type.
+export const orderByKey = (): Range => ({})
+export const orderByChild = (by: string): Range => ({ by })
+export const startAt = (from: Bound): Range => ({ from })
+export const endAt = (to: Bound): Range => ({ to })
+export const query = (reference: PreviewRef, ...constraints: Range[]): PreviewRef => ({
+  ...reference,
+  range: Object.assign({}, ...constraints)
+})
+
+const queried = ({ path, range }: PreviewRef) => {
+  const node = nodeAt(path)
+  if (!range || typeof node !== 'object' || !node) return node
+  const { by, from, to } = range
+  const type = typeof (from ?? to)
+  const entries = Object.entries(node).filter(([key, child]) => {
+    const value = by ? (typeof child === 'object' ? child[by] : undefined) : key
+    return (
+      typeof value === type &&
+      (from === undefined || value! >= from) &&
+      (to === undefined || value! <= to)
+    )
+  })
+  return entries.length ? Object.fromEntries(entries) : null
+}
+
 let pushCount = 0
 export const push = ({ path }: PreviewRef) => {
   // Like real push keys, these sort by creation time.
@@ -127,16 +163,18 @@ export const runTransaction = async (reference: PreviewRef, apply: (current: any
 }
 
 export const onValue = (
-  { path, key }: PreviewRef,
-  callback: (snapshot: PreviewSnapshot) => void
+  reference: PreviewRef,
+  callback: (snapshot: PreviewSnapshot) => void,
+  // Reads never fail here.
+  _onError?: (error: Error) => void
 ) => {
   let last: string | undefined
   const notify = () => {
-    const node = nodeAt(path)
+    const node = queried(reference)
     const next = JSON.stringify(node)
     if (next === last) return
     last = next
-    callback(snapshotOf(node, key))
+    callback(snapshotOf(node, reference.key))
   }
   listeners.add(notify)
   // Data arrives asynchronously, so loading states still show up.

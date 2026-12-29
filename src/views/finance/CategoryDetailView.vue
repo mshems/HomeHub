@@ -40,15 +40,24 @@ const settings = useSettingsStore()
 // Shared by every category, and separate from the range of the Budget and Trends pages.
 const months = computed(() => settings.category.windowSize)
 
+// Set once "Show more" goes past the months above, to load all there is.
+const everything = ref(false)
 const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
-  // From the very start, so that "Show more" reaches every recurring transaction too.
-  DateTime.fromSeconds(0),
+  computed(() =>
+    everything.value
+      ? DateTime.fromSeconds(0)
+      : date.value.startOf('month').minus({ months: months.value - 1 })
+  ),
   computed(() => date.value.endOf('month'))
 )
 const category = useCategory(() => props.id)
 const { records, budgets, total, pending: budgetsPending } = useCategoryBudgets()
 const pending = computed(
-  () => transactionsPending.value || category.pending.value || budgetsPending.value
+  () =>
+    // While everything loads, what is already here stays.
+    (transactionsPending.value && !everything.value) ||
+    category.pending.value ||
+    budgetsPending.value
 )
 
 const record = computed(() => budgets.value.find(({ id }) => id === props.id))
@@ -83,6 +92,15 @@ const PAGE_SIZE = 10
 const earlierShown = ref(0)
 useHistoryState('earlierShown', earlierShown)
 watch([() => props.id, () => props.m, () => props.y], () => (earlierShown.value = 0))
+// Also covers returning to a page that had more shown.
+watch(
+  () => !pending.value && earlierShown.value > stats.value.earlier.length,
+  (isShort) => {
+    if (isShort) everything.value = true
+  },
+  { immediate: true }
+)
+const hasMore = computed(() => !everything.value || stats.value.earlier.length > earlierShown.value)
 const listed = computed(() => [
   ...stats.value.recent,
   ...stats.value.earlier.slice(0, earlierShown.value)
@@ -244,14 +262,15 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
           </CardHeader>
           <CardContent class="p-2 pt-0">
             <TransactionList :transactions="listed" />
-            <div v-if="stats.earlier.length" class="mt-2 flex gap-2">
+            <div v-if="stats.earlier.length || hasMore" class="mt-2 flex gap-2">
               <Button
-                v-if="stats.earlier.length > earlierShown"
+                v-if="hasMore || transactionsPending"
+                :disabled="transactionsPending"
                 variant="ghost"
                 class="flex-1"
                 @click="earlierShown += PAGE_SIZE"
               >
-                Show more
+                {{ transactionsPending ? 'Loading...' : 'Show more' }}
               </Button>
               <Button v-if="earlierShown" variant="ghost" class="flex-1" @click="earlierShown = 0">
                 Show less

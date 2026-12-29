@@ -407,8 +407,10 @@ export const isUnconfirmedRecurringOccurrence = (
 export const recurringOccurrenceKey = (timestamp: number) => String(Math.round(timestamp * 1000))
 
 // Standalone occurrences saved without `recurrenceId` encode their parent in the transaction ID.
+export const legacyStandaloneRecurringTransactionPrefix = (recurrenceId: string) =>
+  `recurring-${encodeURIComponent(recurrenceId)}-`
 export const legacyStandaloneRecurringTransactionId = (recurrenceId: string, timestamp: number) =>
-  `recurring-${encodeURIComponent(recurrenceId)}-${recurringOccurrenceKey(timestamp)}`
+  `${legacyStandaloneRecurringTransactionPrefix(recurrenceId)}${recurringOccurrenceKey(timestamp)}`
 
 export const parseLegacyStandaloneRecurringTransactionId = (id: string | null | undefined) => {
   const matches = [id?.match(/^recurring-(.+?)-(-?\d+)$/), id?.match(/^recurring-(.+)-(\d+)$/)]

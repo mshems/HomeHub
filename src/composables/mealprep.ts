@@ -32,8 +32,13 @@ export const useUpdateMeal = () => {
     })
 }
 
-/** When a recipe is next, or was last, in the meal plan. Only read while `enabled`. */
+/**
+ * When a recipe is next, or was last, in the meal plan, looking back a year at most. Only read
+ * while `enabled`.
+ */
 export const usePlannedDates = (recipeId: string, enabled: Ref<boolean>) => {
-  const days = useDbList<PlannedDay>(() => (enabled.value ? MEAL_PLAN : undefined))
+  // Days are stored by ISO date, so their keys are in date order.
+  const from = DateTime.now().minus({ years: 1 }).toISODate()
+  const days = useDbList<PlannedDay>(() => (enabled.value ? MEAL_PLAN : undefined), { from })
   return computed(() => getPlannedDates(days.value, recipeId, DateTime.now().toISODate()))
 }

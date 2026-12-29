@@ -41,8 +41,6 @@ const props = defineProps<{
   meal?: IMeal
 }>()
 
-const recipes = useRecipesList()
-
 const initialData = () => ({
   meal: props.meal?.meal || ('dinner' as IMeal['meal']),
   label: props.meal?.label || '',
@@ -58,12 +56,17 @@ const selectedRecipe = ref<IRecipeBrief | undefined>(data.value.recipe)
 
 // Starts afresh each time, without what was saved or abandoned the time before.
 const open = ref(false)
+const opened = ref(false)
 watch(open, (isOpen) => {
   if (!isOpen) return
+  opened.value = true
   date.value = initialDate()
   data.value = initialData()
   selectedRecipe.value = data.value.recipe
 })
+
+// Only loaded once needed, as most pages with this dialog never open it.
+const recipes = useRecipesList(opened)
 
 const onSave = () => {
   emit('save', { ...data.value, recipe: data.value.recipe || '' }, date.value)

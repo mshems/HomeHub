@@ -192,9 +192,9 @@ Every page under the Overview has a **‹ Finance** link:
 
 - **Transactions** and **Budget** show one month and link to each other from their chart headers,
   keeping the month. Budget has the same chart as the Overview. It lists every category with a
-  budget, with its last six months, then Other. As on the Overview, Other includes the categories
-  without a budget of their own, which are listed under it. Choosing a category (on the Overview or
-  Budget) opens its transactions, as does `?category=<id>`.
+  budget, with its last 6 to 18 months depending on the screen width, then Other. As on the
+  Overview, Other includes the categories without a budget of their own, which are listed after it.
+  Choosing a category (on the Overview or Budget) opens its transactions, as does `?category=<id>`.
 - **Trends** (`/finance/transactions/metrics`) stacks spending by month, for the chosen number of
   finished months and, in a lighter bar, the current one so far. Averages leave the current month
   out. Bars are split by category, with those too thin to see combined in grey, or into needs and
@@ -210,6 +210,10 @@ Every page under the Overview has a **‹ Finance** link:
 Detail and edit pages have a back link named for the page you came from.
 
 Transfers (the `transfer` category) count as neither spending nor income in these totals.
+
+Transactions are loaded a year or more at a time, and by recurrence on a recurrence's page. The
+database rules must index both fields, or the app downloads every transaction:
+`".indexOn": ["timestamp", "recurrenceId"]` under `data/finance/transactions`.
 
 Budgets are read from `data/finance/budgets/<key>` as `{ name, amount }`: the key `spending` is the
 overall budget (8,540 if not stored), and any other key is a category ID. Set a

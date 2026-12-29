@@ -1,15 +1,66 @@
-import { push, ref as dbRef, remove, set } from 'firebase/database'
-import { toValue, type MaybeRefOrGetter } from 'vue'
+import {
+  endAt,
+  onValue,
+  orderByChild,
+  orderByKey,
+  push,
+  query,
+  ref as dbRef,
+  remove,
+  set,
+  startAt
+} from 'firebase/database'
+import { getCurrentScope, onScopeDispose, toValue, type MaybeRefOrGetter } from 'vue'
 import { useDatabase, useDatabaseList, useDatabaseObject } from 'vuefire'
 
-/** The records under `path`. While a getter returns undefined, nothing is read. */
-export const useDbList = <T>(path: MaybeRefOrGetter<string | undefined>) => {
+import { createKeeper } from '@/lib/keepLoaded'
+
+const keepLoaded = createKeeper(5 * 60 * 1000)
+
+export interface ListRange {
+  /** The field to go by, which the database rules must index. Goes by key if not given. */
+  by?: string
+  from?: MaybeRefOrGetter<string | number | undefined>
+  to?: MaybeRefOrGetter<string | number | undefined>
+}
+
+/**
+ * The records under `path`, or only those in a range, both ends included. While a path getter
+ * returns undefined, nothing is read. When the range changes, the old records stay until the new
+ * ones have loaded.
+ */
+export const useDbList = <T>(
+  path: MaybeRefOrGetter<string | undefined>,
+  { by, from, to }: ListRange = {}
+) => {
   const db = useDatabase()
-  if (typeof path === 'string') return useDatabaseList<T>(dbRef(db, path))
-  return useDatabaseList<T>(() => {
+  const getSource = () => {
     const current = toValue(path)
-    return current ? dbRef(db, current) : null
-  })
+    if (!current) return null
+    const reference = dbRef(db, current)
+    const start = toValue(from)
+    const end = toValue(to)
+    if (start === undefined && end === undefined) return reference
+    return query(
+      reference,
+      by ? orderByChild(by) : orderByKey(),
+      ...(start === undefined ? [] : [startAt(start)]),
+      ...(end === undefined ? [] : [endAt(end)])
+    )
+  }
+
+  // Before the list is bound, as it has to be kept before the list lets go of it.
+  if (!import.meta.env.SSR && getCurrentScope()) {
+    onScopeDispose(() => {
+      const source = getSource()
+      if (!source || list.pending.value || list.error.value) return
+      const ignore = () => {}
+      const key = JSON.stringify([toValue(path), by, toValue(from), toValue(to)])
+      keepLoaded(key, () => onValue(source, ignore, ignore))
+    })
+  }
+  const list = useDatabaseList<T>(getSource)
+  return list
 }
 
 /**

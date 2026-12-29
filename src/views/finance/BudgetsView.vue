@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
@@ -13,7 +14,6 @@ import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
@@ -30,7 +30,7 @@ import {
   isSpendingCategory,
   OTHER_BUDGET_ID
 } from '@/lib/budgets'
-import { categoryColors, defaultCategoryColor } from '@/lib/icons'
+import { categoryColors } from '@/lib/icons'
 import { useSettingsStore } from '@/stores/settings'
 
 const props = defineProps<{ m: number; y: number }>()
@@ -45,7 +45,7 @@ const { data: transactions, pending: transactionsPending } = useTransactionsInWi
   computed(() => date.value.startOf('month').minus({ months: months.value - 1 })),
   computed(() => date.value.endOf('month'))
 )
-// Standalone transactions arrive unfiltered, for every month.
+// Those of the earlier months are for the history.
 const monthTx = computed(() =>
   transactions.value.filter(({ timestamp }) =>
     DateTime.fromSeconds(timestamp).hasSame(date.value, 'month')
@@ -71,16 +71,23 @@ const income = computed(() => {
   const amount = averaged ? earlier.reduce((sum, total) => sum + total, 0) / earlier.length : own
   return { amount, averaged }
 })
-// Months in the small chart of each category.
-const BAR_MONTHS = 6
+// Months in the small chart of each category: as many as fit beside its name, of those loaded.
+const screen = useBreakpoints(breakpointsTailwind)
+const isSmall = screen.greaterOrEqual('sm')
+const isMedium = screen.greaterOrEqual('md')
+const barMonths = computed(() =>
+  Math.min(months.value, isMedium.value ? 18 : isSmall.value ? 12 : 6)
+)
+// The width MonthBars takes, including the gaps.
+const barsWidth = computed(() => `${barMonths.value * (isSmall.value ? 10 : 8) - 2}px`)
 // Budgets closest to (or furthest over) their limit first, then "other". As on the Overview, that
-// one covers every category without a budget of its own, which are listed under it.
+// one covers every category without a budget of its own, which are listed after it.
 const categoryRows = computed(() => {
   const budgeted = new Map(summary.value.categories.map((item) => [item.id, item]))
   const ids = new Set([...categories.value.map(({ id }) => id), ...budgeted.keys()])
   const rows = [...ids].filter(isSpendingCategory).map((id) => {
     const trend = (history.value.get(id) ?? new Array<number>(months.value).fill(0)).slice(
-      -BAR_MONTHS
+      -barMonths.value
     )
     const item = budgeted.get(id)
     return {
@@ -157,7 +164,7 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
               <div class="flex items-center gap-2 sm:gap-3">
                 <Skeleton class="size-8 shrink-0 rounded-lg sm:size-10" />
                 <span class="min-w-0 grow"><SkeletonText class="w-24" /></span>
-                <Skeleton class="h-8 w-12 shrink-0" />
+                <Skeleton class="h-8 shrink-0" :style="{ width: barsWidth }" />
                 <div class="w-28 shrink-0 text-right">
                   <div><SkeletonText class="w-12" /></div>
                   <div class="font-serif text-sm"><SkeletonText class="w-14" /></div>
@@ -175,50 +182,31 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
               {{ formatBalance(monthlyBudget, true, 0) }} spending budget.
             </p>
             <StatusMessage v-if="!categoryRows.budgeted.length">No categories yet</StatusMessage>
-            <RouterLink
-              v-for="item in categoryRows.budgeted"
-              :key="item.id"
-              :to="categoryLink(item.id)"
-              class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
-            >
-              <Card :hoverable="true">
-                <CardContent class="p-3">
-                  <BudgetProgress :label="item.label" :spent="item.spent" :budget="item.budget">
-                    <template #icon>
-                      <CategoryTile :category="item.id" class="size-8 sm:size-10" />
-                    </template>
-                    <template #chart>
-                      <MonthBars
-                        :class="categoryColors[item.id]"
-                        :totals="item.trend"
-                        :label="`${item.label} spending in the last ${BAR_MONTHS} months`"
-                      />
-                    </template>
-                  </BudgetProgress>
-                </CardContent>
-              </Card>
-            </RouterLink>
-            <div v-if="categoryRows.unbudgeted.length" class="px-3 pb-3 pl-13 sm:pl-16">
-              <p class="text-muted-foreground mb-1 text-sm">
-                Includes categories without their own budget
-              </p>
-              <ul>
-                <li v-for="item in categoryRows.unbudgeted" :key="item.id">
-                  <RouterLink
-                    :to="categoryLink(item.id)"
-                    class="hover:text-accent-typography focus-visible:ring-ring flex min-h-9 items-center gap-2 rounded-md text-sm focus-visible:ring-2 focus-visible:outline-hidden"
-                  >
-                    <CategoryIcon
-                      :category="item.id"
-                      class="size-4 shrink-0"
-                      :class="categoryColors[item.id] ?? defaultCategoryColor"
-                    />
-                    <span class="min-w-0 grow truncate capitalize">{{ item.label }}</span>
-                    <span class="tabular-nums">{{ formatBalance(item.spent, true, 0) }}</span>
-                  </RouterLink>
-                </li>
-              </ul>
-            </div>
+            <template v-for="(rows, group) in categoryRows" :key="group">
+              <RouterLink
+                v-for="item in rows"
+                :key="item.id"
+                :to="categoryLink(item.id)"
+                class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
+              >
+                <Card :hoverable="true">
+                  <CardContent class="p-3">
+                    <BudgetProgress :label="item.label" :spent="item.spent" :budget="item.budget">
+                      <template #icon>
+                        <CategoryTile :category="item.id" class="size-8 sm:size-10" />
+                      </template>
+                      <template #chart>
+                        <MonthBars
+                          :class="categoryColors[item.id]"
+                          :totals="item.trend"
+                          :label="`${item.label} spending in the last ${barMonths} months`"
+                        />
+                      </template>
+                    </BudgetProgress>
+                  </CardContent>
+                </Card>
+              </RouterLink>
+            </template>
           </template>
         </CardContent>
       </Card>
