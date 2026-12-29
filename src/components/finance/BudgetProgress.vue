@@ -29,12 +29,15 @@ const money = (amount: number) => formatBalance(amount, true, 0)
       </div>
       <slot name="chart" />
       <!-- A fixed width keeps the charts of all rows in one column. -->
-      <div class="w-20 shrink-0 text-right tabular-nums">
+      <div class="w-28 shrink-0 text-right tabular-nums">
         <div class="font-medium" :class="variant && balanceTextVariants({ variant })">
-          {{ money(spent) }}
+          <template v-if="budget === undefined">{{ money(spent) }}</template>
+          <template v-else>
+            {{ money(budget - spent) }} {{ spent > budget ? 'over' : 'left' }}
+          </template>
         </div>
-        <div v-if="budget !== undefined" class="text-muted-foreground font-serif text-sm">
-          of {{ money(budget) }}
+        <div v-if="budget !== undefined" class="text-muted-foreground text-sm">
+          {{ money(spent) }} of {{ money(budget) }}
         </div>
       </div>
     </div>

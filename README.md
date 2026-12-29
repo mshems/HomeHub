@@ -163,9 +163,11 @@ and in a menu on phones.
 Finance opens on the Overview at `/finance`, which always reflects today rather than a chosen month:
 
 - **To confirm:** recurring occurrences from the last 30 days, each confirmable in one tap.
-- **This month:** what is left of the budget, and a chart of spending against the expected pace.
-  Recurring bills are expected on their due dates and the rest of the budget is spread evenly. The
-  three category budgets closest to (or over) their limits are listed below it, then Other.
+- **This month:** what is left of the budget, and a chart of spending against the planned pace.
+  Recurring bills are planned on their due dates and the rest of the budget is spread evenly.
+  Pointing at (or tapping) a day lists its transactions. Below the chart are what was spent, what is
+  still scheduled, and what the month before had come to by the same day. The three
+  category budgets closest to (or over) their limits are listed after them, then Other.
   **Show more** lists the rest.
 - **Trends:** total spending in each of the last 12 months, including the current one so far, each
   opening its transactions, and this year's income, spending and savings up to the end of the
@@ -175,10 +177,10 @@ Finance opens on the Overview at `/finance`, which always reflects today rather 
 Every page under the Overview has a **‹ Finance** link:
 
 - **Transactions** and **Budget** show one month and link to each other from their chart headers,
-  keeping the month. Budget lists every category except income with its spending trend (over the
-  range chosen on Trends), plus progress for those with a budget.
-  Choosing a category (on the Overview or Budget) opens its transactions, as does
-  `?category=<id>`.
+  keeping the month. Budget has the same chart as the Overview. It lists every category with a
+  budget, with its last six months, then Other. As on the Overview, Other includes the categories
+  without a budget of their own, which are listed under it. Choosing a category (on the Overview or
+  Budget) opens its transactions, as does `?category=<id>`.
 - **Trends** (`/finance/transactions/metrics`) stacks spending by month, for the chosen number of
   finished months and, in a lighter bar, the current one so far. Averages leave the current month
   out. Bars are split by category, with those too thin to see combined in grey, or into needs and

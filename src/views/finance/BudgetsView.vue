@@ -2,8 +2,8 @@
 import { DateTime } from 'luxon'
 import { computed } from 'vue'
 
+import MonthBars from '@/components/charts/MonthBars.vue'
 import NeedsWantsSavedBar from '@/components/charts/NeedsWantsSavedBar.vue'
-import SparklineChart from '@/components/charts/SparklineChart.vue'
 import AddTransactionButton from '@/components/finance/AddTransactionButton.vue'
 import BudgetPace from '@/components/finance/BudgetPace.vue'
 import BudgetProgress from '@/components/finance/BudgetProgress.vue'
@@ -13,6 +13,7 @@ import LoadingRegion from '@/components/layout/LoadingRegion.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import StatusMessage from '@/components/layout/StatusMessage.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import WidgetCard from '@/components/widgets/WidgetCard.vue'
@@ -22,8 +23,13 @@ import { useDateProps } from '@/composables/dateProps'
 import { useMonthPaging } from '@/composables/monthPaging'
 import { useTransactionsInWindow } from '@/composables/transactions'
 import { formatBalance } from '@/lib/balance'
-import { getAllocatedBudget, getBudgetSummary, getSpendingHistory } from '@/lib/budgets'
-import { categoryColors } from '@/lib/icons'
+import {
+  getAllocatedBudget,
+  getBudgetSummary,
+  getSpendingHistory,
+  OTHER_BUDGET_ID
+} from '@/lib/budgets'
+import { categoryColors, defaultCategoryColor } from '@/lib/icons'
 import { useSettingsStore } from '@/stores/settings'
 
 const props = defineProps<{ m: number; y: number }>()
@@ -54,37 +60,59 @@ const pending = computed(
 
 const summary = computed(() => getBudgetSummary(monthTx.value, budgets.value))
 const history = computed(() => getSpendingHistory(transactions.value, date.value, months.value))
+const finished = computed(() => date.value.endOf('month') < DateTime.now())
 // This month's income is still coming in, so it is measured against earlier months' average.
 const income = computed(() => {
   const totals = history.value.get('income') ?? []
   const own = totals[totals.length - 1] ?? 0
   const earlier = totals.slice(0, -1).filter((total) => total > 0)
-  const averaged = date.value.endOf('month') >= DateTime.now() && earlier.length > 0
+  const averaged = !finished.value && earlier.length > 0
   const amount = averaged ? earlier.reduce((sum, total) => sum + total, 0) / earlier.length : own
   return { amount, averaged }
 })
-// Budgets closest to (or furthest over) their limit first, then the rest by amount spent.
+// Months in the small chart of each category.
+const BAR_MONTHS = 6
+// Budgets closest to (or furthest over) their limit first, then "other". As on the Overview, that
+// one covers every category without a budget of its own, which are listed under it.
 const categoryRows = computed(() => {
   const budgeted = new Map(summary.value.categories.map((item) => [item.id, item]))
   const ids = new Set([...categories.value.map(({ id }) => id), ...budgeted.keys()])
   ids.delete('income')
-  return [...ids]
-    .map((id) => {
-      const trend = history.value.get(id) ?? new Array<number>(months.value).fill(0)
-      const item = budgeted.get(id)
-      return {
-        id,
-        label: categories.value.find((category) => category.id === id)?.name ?? item?.name ?? id,
-        spent: trend[trend.length - 1],
-        budget: item?.budget,
-        trend
-      }
-    })
-    .sort((a, b) => {
-      const used = ({ spent, budget }: typeof a) =>
-        budget === undefined ? -1 : spent / (budget || 1)
-      return used(b) - used(a) || b.spent - a.spent || a.label.localeCompare(b.label)
-    })
+  const rows = [...ids].map((id) => {
+    const trend = (history.value.get(id) ?? new Array<number>(months.value).fill(0)).slice(
+      -BAR_MONTHS
+    )
+    const item = budgeted.get(id)
+    return {
+      id,
+      label: categories.value.find((category) => category.id === id)?.name ?? item?.name ?? id,
+      spent: trend[trend.length - 1],
+      budget: item?.budget,
+      trend
+    }
+  })
+  const used = ({ spent, budget }: (typeof rows)[number]) => spent / (budget || 1)
+  const own = rows
+    .filter(({ id, budget }) => id !== OTHER_BUDGET_ID && budget !== undefined)
+    .sort((a, b) => used(b) - used(a) || b.spent - a.spent || a.label.localeCompare(b.label))
+  const unbudgeted = rows
+    .filter(({ budget }) => budget === undefined)
+    .sort((a, b) => b.spent - a.spent || a.label.localeCompare(b.label))
+  const other = rows
+    .filter(({ id }) => id === OTHER_BUDGET_ID)
+    .map((row) => ({
+      ...row,
+      spent: row.spent + summary.value.unbudgeted,
+      trend: row.trend.map((total, index) =>
+        unbudgeted.reduce((sum, { trend }) => sum + trend[index], total)
+      )
+    }))
+  return { budgeted: [...own, ...other], unbudgeted }
+})
+const categoryLink = (id: string) => ({
+  name: 'category-detail',
+  params: { id },
+  query: { m: date.value.month, y: date.value.year }
 })
 
 const { show, containerEl, contentEl } = useMonthPaging(date)
@@ -98,11 +126,11 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
     <MonthHeader :date="date" @onChange="show" />
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <WidgetCard
-        title="Transactions"
+        title="Spending"
         :to="{ name: 'transactions-list', query: { m: date.month, y: date.year } }"
       >
         <BudgetPace
-          :transactions="monthTx"
+          :transactions="transactions"
           :budget="monthlyBudget"
           :month="date"
           :loading="pending"
@@ -114,6 +142,7 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
         :categories="categories"
         :income="income.amount"
         :averaged="income.averaged"
+        :finished="finished"
         :loading="pending"
       />
 
@@ -128,8 +157,8 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
               <div class="flex items-center gap-2 sm:gap-3">
                 <Skeleton class="size-8 shrink-0 rounded-lg sm:size-10" />
                 <span class="min-w-0 grow"><SkeletonText class="w-24" /></span>
-                <Skeleton class="h-8 w-16 shrink-0 sm:w-28 md:w-40" />
-                <div class="w-20 shrink-0 text-right">
+                <Skeleton class="h-8 w-12 shrink-0" />
+                <div class="w-28 shrink-0 text-right">
                   <div><SkeletonText class="w-12" /></div>
                   <div class="font-serif text-sm"><SkeletonText class="w-14" /></div>
                 </div>
@@ -145,15 +174,11 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
               Category budgets are {{ formatBalance(overAllocated, true, 0) }} over the
               {{ formatBalance(monthlyBudget, true, 0) }} spending budget.
             </p>
-            <StatusMessage v-if="!categoryRows.length">No categories yet</StatusMessage>
+            <StatusMessage v-if="!categoryRows.budgeted.length">No categories yet</StatusMessage>
             <RouterLink
-              v-for="item in categoryRows"
+              v-for="item in categoryRows.budgeted"
               :key="item.id"
-              :to="{
-                name: 'category-detail',
-                params: { id: item.id },
-                query: { m: date.month, y: date.year }
-              }"
+              :to="categoryLink(item.id)"
               class="focus-visible:ring-ring block rounded-lg focus-visible:ring-2 focus-visible:outline-hidden"
             >
               <Card :hoverable="true">
@@ -163,22 +188,37 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
                       <CategoryTile :category="item.id" class="size-8 sm:size-10" />
                     </template>
                     <template #chart>
-                      <SparklineChart
-                        class="w-16 shrink-0 sm:w-28 md:w-40"
+                      <MonthBars
                         :class="categoryColors[item.id]"
-                        :data="item.trend"
-                        fluid
-                        :height="32"
-                        :use-gradient="false"
-                        :show-average="true"
-                        role="img"
-                        :aria-label="`${item.label} spending over ${months} months`"
+                        :totals="item.trend"
+                        :label="`${item.label} spending in the last ${BAR_MONTHS} months`"
                       />
                     </template>
                   </BudgetProgress>
                 </CardContent>
               </Card>
             </RouterLink>
+            <div v-if="categoryRows.unbudgeted.length" class="px-3 pb-3 pl-13 sm:pl-16">
+              <p class="text-muted-foreground mb-1 text-sm">
+                Includes categories without their own budget
+              </p>
+              <ul>
+                <li v-for="item in categoryRows.unbudgeted" :key="item.id">
+                  <RouterLink
+                    :to="categoryLink(item.id)"
+                    class="hover:text-accent-typography focus-visible:ring-ring flex min-h-9 items-center gap-2 rounded-md text-sm focus-visible:ring-2 focus-visible:outline-hidden"
+                  >
+                    <CategoryIcon
+                      :category="item.id"
+                      class="size-4 shrink-0"
+                      :class="categoryColors[item.id] ?? defaultCategoryColor"
+                    />
+                    <span class="min-w-0 grow truncate capitalize">{{ item.label }}</span>
+                    <span class="tabular-nums">{{ formatBalance(item.spent, true, 0) }}</span>
+                  </RouterLink>
+                </li>
+              </ul>
+            </div>
           </template>
         </CardContent>
       </Card>

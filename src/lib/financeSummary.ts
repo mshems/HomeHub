@@ -35,6 +35,7 @@ export const getPeriodTotals = (transactions: ITransaction[], start: DateTime, e
 /**
  * Running spending for each day of the month (index 0 is before the 1st), alongside what would
  * be expected by then: recurring bills on their due dates and the rest of the budget spread evenly.
+ * `byDay` has the transactions that make up each day's spending.
  */
 export const getSpendingPace = (
   transactions: ITransaction[],
@@ -44,11 +45,13 @@ export const getSpendingPace = (
   const days = today.daysInMonth!
   const spent = new Array<number>(days + 1).fill(0)
   const bills = new Array<number>(days + 1).fill(0)
+  const byDay = Array.from({ length: days + 1 }, (): ITransaction[] => [])
   for (const transaction of transactions) {
     const date = DateTime.fromSeconds(transaction.timestamp)
     if (transaction.category === 'income' || !date.hasSame(today, 'month')) continue
     const value = -(getTransactionAmount(transaction.amount) ?? 0)
     spent[date.day] += value
+    byDay[date.day].push(transaction)
     if (isRecurringOccurrence(transaction)) bills[date.day] += value
   }
   for (let day = 1; day <= days; day++) {
@@ -57,7 +60,15 @@ export const getSpendingPace = (
   }
   const flexible = Math.max(0, budget - bills[days])
   const expected = bills.map((amount, day) => amount + (flexible * day) / days)
-  return { spent, expected }
+  return { spent, expected, byDay }
+}
+
+/** Round amounts for the axis of a chart from 0 to `maximum`, at most five of them. */
+export const getAxisTicks = (maximum: number) => {
+  if (!(maximum > 0)) return [0]
+  const magnitude = 10 ** Math.floor(Math.log10(maximum / 5))
+  const step = [1, 2, 5, 10].map((size) => size * magnitude).find((size) => maximum / size < 5)!
+  return Array.from({ length: Math.floor(maximum / step) + 1 }, (_, index) => index * step)
 }
 
 /** Recurring cash flow per month over the next year, so weekly and yearly ones count fairly. */

@@ -17,8 +17,6 @@ const props = defineProps<{
   /** The amount at the right end of the bar. */
   maximum: number
   plugins?: Plugin<'bar'>[]
-  /** Options for the data labels plugin, when that is among `plugins`. */
-  datalabels?: object
   /** What is shown; the tooltip closes when it changes. */
   subject?: unknown
 }>()
@@ -71,8 +69,7 @@ const chartOptions = computed(() => ({
   // The canvas is too short for Chart.js tooltips, so the template renders its own.
   plugins: {
     legend: { display: false },
-    tooltip: { enabled: false },
-    ...(props.datalabels ? { datalabels: props.datalabels } : {})
+    tooltip: { enabled: false }
   },
   scales: {
     x: { stacked: true, display: false, max: props.maximum },

@@ -12,12 +12,13 @@ import { balanceTextVariants, balanceVariants } from '@/lib/variants'
 
 const props = withDefaults(
   defineProps<{
+    /** Those of other months are ignored, except that the figures compare with the month before. */
     transactions: ITransaction[]
     budget: number
     /** Any time in the month to describe; defaults to the current one. */
     month?: DateTime
     today?: DateTime
-    /** Adds the chart and what is left per day. */
+    /** Adds the chart, the figures below it and what is left per day. */
     chart?: boolean
     loading?: boolean
   }>(),
@@ -52,6 +53,54 @@ const allowance = computed(() => {
   return `About ${amount} a day through ${end.toFormat(days < 7 ? 'cccc' : 'LLL d')}`
 })
 
+const figures = computed(() => {
+  if (!props.chart) return []
+  const { spent, byDay } = pace.value
+  const list = [
+    {
+      label: current.value ? 'Spent so far' : 'Spent',
+      amount: Math.max(0, spent[day.value]),
+      note: `of ${money(props.budget)} budget`
+    }
+  ]
+
+  if (day.value < spent.length - 1) {
+    const upcoming = byDay.flatMap((items, index) =>
+      index > day.value ? items.map(({ name }) => ({ name, index })) : []
+    )
+    const [next] = upcoming
+    const date = next && month.value.set({ day: next.index }).toFormat('LLL d')
+    let note = 'Nothing else due'
+    if (upcoming.length === 1) note = `${next.name}, ${date}`
+    else if (next) note = `${upcoming.length} transactions, next ${date}`
+    list.push({
+      label: 'Still scheduled',
+      amount: Math.max(0, spent[spent.length - 1] - spent[day.value]),
+      note
+    })
+  }
+
+  // Compared as of the same day, or the whole of both months once this one is over.
+  const before = month.value.startOf('month').minus({ months: 1 })
+  const previous = getSpendingPace(props.transactions, props.budget, before)
+  if (day.value && previous.byDay.some((items) => items.length)) {
+    const last = previous.spent.length - 1
+    const until = current.value ? Math.min(day.value, last) : last
+    const difference = Math.round(spent[day.value] - previous.spent[until])
+    const than = current.value ? 'this month' : `in ${month.value.toFormat('LLLL')}`
+    list.push({
+      label: current.value
+        ? `Spent by ${before.set({ day: until }).toFormat('LLL d')}`
+        : `Spent in ${before.toFormat('LLLL')}`,
+      amount: Math.max(0, previous.spent[until]),
+      note: difference
+        ? `${money(difference)} ${difference > 0 ? 'more' : 'less'} ${than}`
+        : `About the same ${than}`
+    })
+  }
+  return list
+})
+
 const money = (amount: number) => formatBalance(amount, true, 0)
 </script>
 
@@ -67,8 +116,15 @@ const money = (amount: number) => formatBalance(amount, true, 0)
       <Skeleton v-if="current" class="h-7 w-32 rounded-sm" />
     </div>
     <template v-if="chart">
-      <Skeleton class="mt-3 h-36 sm:h-44" />
-      <div class="mt-2 text-xs"><SkeletonText class="w-40" /></div>
+      <Skeleton class="mt-5 h-44 sm:h-52" />
+      <div class="mt-8 text-xs"><SkeletonText class="w-40" /></div>
+      <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 border-t pt-4 sm:grid-cols-3">
+        <div v-for="figure in 3" :key="figure" class="text-sm">
+          <div><SkeletonText class="w-20" /></div>
+          <div class="font-title text-lg"><SkeletonText class="w-16" /></div>
+          <div><SkeletonText class="w-24" /></div>
+        </div>
+      </div>
     </template>
   </LoadingRegion>
   <div v-else>
@@ -96,12 +152,24 @@ const money = (amount: number) => formatBalance(amount, true, 0)
 
     <SpendingPaceChart
       v-if="chart"
-      class="font-title mt-3"
+      class="mt-5"
       :spent="pace.spent"
       :expected="pace.expected"
+      :by-day="pace.byDay"
+      :month="month"
       :budget="budget"
       :day="day"
       :color="balanceTextVariants({ variant })"
     />
+    <dl
+      v-if="figures.length"
+      class="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 border-t pt-4 sm:grid-cols-3"
+    >
+      <div v-for="figure in figures" :key="figure.label" class="min-w-0 text-sm">
+        <dt class="text-muted-foreground">{{ figure.label }}</dt>
+        <dd class="font-title text-lg font-semibold tabular-nums">{{ money(figure.amount) }}</dd>
+        <dd class="text-muted-foreground tabular-nums">{{ figure.note }}</dd>
+      </div>
+    </dl>
   </div>
 </template>
