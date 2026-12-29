@@ -175,9 +175,15 @@ Every page under the Overview has a **‹ Finance** link:
 - **Transactions** and **Budget** show one month and link to each other from their chart headers,
   keeping the month. Budget lists every category except income with its spending trend (over the
   range chosen on Trends), plus progress for those with a budget.
-  Choosing a category (on the Overview, Budget, or Trends) opens its transactions, as does
+  Choosing a category (on the Overview or Budget) opens its transactions, as does
   `?category=<id>`.
-- **Trends** (`/finance/transactions/metrics`) covers a range of months ending with the current one.
+- **Trends** (`/finance/transactions/metrics`) stacks spending by month, for the chosen number of
+  finished months and, in a lighter bar, the current one so far. Averages leave the current month
+  out. Bars are split by category or into needs and wants, with a line marking income. Choosing a
+  month shows its amounts and a link to its transactions; choosing a category picks it out of the
+  bars, with a link to its page. **Where it was spent** lists the transaction names with the most
+  spending in the finished months, for the picked category if there is one. It ignores case and
+  extra spaces, and leaves out recurring transactions.
 - **Recurring** lists the series behind recurring transactions.
 
 Detail and edit pages have a back link named for the page you came from.

@@ -1,35 +1,39 @@
 <script setup lang="ts">
 import { DateTime } from 'luxon'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
-import MetricsPanel from '@/components/finance/metrics/MetricsPanel.vue'
+import SpendingTrendCard from '@/components/finance/trends/SpendingTrendCard.vue'
+import TopPlacesCard from '@/components/finance/trends/TopPlacesCard.vue'
 import AddButton from '@/components/layout/AddButton.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
+import StatusMessage from '@/components/layout/StatusMessage.vue'
+import { getCategoriesList } from '@/composables/categories'
+import { useHistoryState } from '@/composables/navigation'
+import { getTransactionsInWindow } from '@/composables/transactions'
 import { useSettingsStore } from '@/stores/settings'
 
 const settings = useSettingsStore()
-const windowSize = computed({
-  get: () => String(settings.metrics.windowSize),
-  set: (v: string) => settings.setMetricsWindow(Number(v))
-})
+// The Budget and category pages use this range too.
+const months = computed(() => settings.metrics.windowSize)
+const ranges = [6, 12, 18, 24, 36]
+
 // Trends always run up to the current month.
 const now = DateTime.now()
-const windowSizeOptions = [
-  { label: '6 months', value: '6' },
-  { label: '12 months', value: '12' },
-  { label: '18 months', value: '18' },
-  { label: '24 months', value: '24' },
-  { label: '36 months', value: '36' }
-]
+const { data: transactions, pending: transactionsPending } = getTransactionsInWindow(
+  computed(() => now.startOf('month').minus({ months: months.value })),
+  now.endOf('month')
+)
+const categories = getCategoriesList()
+const pending = computed(() => transactionsPending.value || categories.pending.value)
+
+const view = ref<{ split: 'category' | 'type'; focus?: string }>({ split: 'category' })
+useHistoryState('trends', view)
+const focused = computed(() =>
+  view.value.split === 'category'
+    ? categories.value.find(({ id }) => id === view.value.focus)
+    : undefined
+)
 </script>
 
 <template>
@@ -38,23 +42,40 @@ const windowSizeOptions = [
       <AddButton label="Add transaction" :to="{ name: 'transaction-edit' }" />
     </FinanceHeader>
 
-    <Card>
-      <CardHeader class="flex flex-row items-center justify-between pb-2">
-        <CardTitle>By month</CardTitle>
-        <Select v-model="windowSize">
-          <SelectTrigger class="w-auto" aria-label="Trend window">
-            <SelectValue placeholder="Window" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="opt in windowSizeOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </CardHeader>
-      <CardContent class="space-y-3 pt-3">
-        <MetricsPanel :m="now.month" :y="now.year" :window-size="Number(windowSize)" />
-      </CardContent>
-    </Card>
+    <div
+      class="bg-card font-title flex items-center self-start rounded-lg p-1 text-sm font-medium"
+      role="group"
+      aria-label="Months to show"
+    >
+      <button
+        v-for="range in ranges"
+        :key="range"
+        type="button"
+        class="focus-visible:ring-ring rounded-md px-3 py-1.5 tabular-nums focus-visible:ring-2 focus-visible:outline-hidden"
+        :class="
+          range === months
+            ? 'bg-accent text-accent-foreground'
+            : 'text-muted-foreground hover:text-foreground'
+        "
+        :aria-pressed="range === months"
+        :aria-label="`${range} months`"
+        @click="settings.setMetricsWindow(range)"
+      >
+        {{ range }}
+      </button>
+      <span class="text-muted-foreground px-2" aria-hidden="true">months</span>
+    </div>
+
+    <StatusMessage v-if="pending" kind="loading">Loading trends...</StatusMessage>
+    <template v-else>
+      <SpendingTrendCard
+        v-model:split="view.split"
+        v-model:focus="view.focus"
+        :transactions="transactions"
+        :categories="categories"
+        :months="months"
+      />
+      <TopPlacesCard :transactions="transactions" :months="months" :category="focused" />
+    </template>
   </PageContainer>
 </template>
