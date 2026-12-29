@@ -4,9 +4,9 @@ import { CalendarDays, ChevronDown, ChevronRight, Ellipsis } from 'lucide-vue-ne
 import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import TrendCategoryButton from '@/components/finance/trends/TrendCategoryButton.vue'
+import TrendTile from '@/components/finance/trends/TrendTile.vue'
 import SegmentedControl from '@/components/form/SegmentedControl.vue'
-import { Card, CardContent } from '@/components/ui/card'
-import CategoryIcon from '@/components/ui/icon/CategoryIcon.vue'
+import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { balanceType, formatBalance } from '@/lib/balance'
 import { categoryColors, defaultCategoryColor } from '@/lib/icons'
 import type { ICategory, ITransaction } from '@/lib/models'
@@ -55,28 +55,35 @@ const groups = computed(() => splitLargest(trend.value.categories, chosen.value)
 
 const add = (layers: ITrendLayer[]) =>
   trend.value.months.map((_, index) => layers.reduce((sum, { totals }) => sum + totals[index], 0))
-const focused = computed(() =>
-  split.value === 'category'
-    ? trend.value.categories.find(({ id }) => id === focus.value)
-    : undefined
+const SAVED = 'save'
+const unspent = computed(() =>
+  trend.value.months.map((_, index) =>
+    Math.max(0, trend.value.income[index] - trend.value.totals[index])
+  )
 )
+const savedLayer = (totals: number[]): ITrendLayer[] =>
+  totals.some((amount) => amount > 0) ? [{ id: SAVED, name: 'Saved', totals }] : []
 // Saved is what was put into savings, and whatever income was not spent.
 const typeLayers = computed<ITrendLayer[]>(() => {
-  const { types, totals, income, months } = trend.value
-  const savings = types.find(({ id }) => id === 'save')
-  const saved = months.map(
-    (_, index) => (savings?.totals[index] ?? 0) + Math.max(0, income[index] - totals[index])
-  )
+  const { types } = trend.value
+  const savings = types.find(({ id }) => id === SAVED)
   return [
-    ...types.filter(({ id }) => id !== 'save'),
-    ...(saved.some((amount) => amount > 0) ? [{ id: 'save', name: 'Saved', totals: saved }] : [])
+    ...types.filter(({ id }) => id !== SAVED),
+    ...savedLayer(unspent.value.map((amount, index) => amount + (savings?.totals[index] ?? 0)))
   ]
 })
-// Bars stack the categories in the same order, except that the picked one goes to the bottom, where
-// its months line up.
+// Among categories it is only the unspent income, as savings categories have their own segments.
+const categorySaved = computed(() => savedLayer(unspent.value))
+// What can be picked out of the bars: any category, and what was saved.
+const pickable = computed(() => [...sortForStack(trend.value.categories), ...categorySaved.value])
+const focused = computed(() =>
+  split.value === 'category' ? pickable.value.find(({ id }) => id === focus.value) : undefined
+)
+// Bars stack these in the same order, except that the picked one goes to the bottom, where its
+// months line up.
 const layers = computed<ITrendLayer[]>(() => {
   if (split.value === 'type') return typeLayers.value
-  const others = sortForStack(trend.value.categories).filter(({ id }) => id !== focused.value?.id)
+  const others = pickable.value.filter(({ id }) => id !== focused.value?.id)
   return focused.value ? [focused.value, ...others] : others
 })
 // Categories other than the picked one are lighter, and so is the current month, as it is not
@@ -90,9 +97,7 @@ const layerColor = (id: string) =>
     : (typeColors[id] ?? categoryColors[id] ?? defaultCategoryColor)
 
 // Saved fills the bars up to the income.
-const highest = computed(() =>
-  Math.max(1, ...trend.value.totals, ...(split.value === 'type' ? trend.value.income : []))
-)
+const highest = computed(() => Math.max(1, ...trend.value.totals, ...trend.value.income))
 // Round gridlines, at most four of them above zero.
 const step = computed(() => {
   const power = 10 ** Math.floor(Math.log10(highest.value / 4))
@@ -109,8 +114,8 @@ const height = (amount: number) => `${(amount / top.value) * 100}%`
 /** Segments under this share of the chart's height are too thin to tell apart. */
 const THIN = 0.02
 const COMBINED = 'combined'
-// What each month's bar is made of, from the bottom up. Thin categories share a segment at the top,
-// except for the picked one.
+// What each month's bar is made of, from the bottom up. Thin categories share a segment above the
+// others, except for the picked one, and what was saved stays above that.
 const stacks = computed(() =>
   trend.value.months.map((_, index) => {
     const segments = layers.value
@@ -118,14 +123,19 @@ const stacks = computed(() =>
       .filter(({ amount }) => amount > 0)
     const total = segments.reduce((sum, { amount }) => sum + amount, 0)
     const isThin = ({ id, amount }: (typeof segments)[number]) =>
-      split.value === 'category' && id !== focused.value?.id && amount < top.value * THIN
+      split.value === 'category' &&
+      id !== focused.value?.id &&
+      id !== SAVED &&
+      amount < top.value * THIN
     const thin = segments.filter(isThin)
+    const isTop = ({ id }: (typeof segments)[number]) => id === SAVED && id !== focused.value?.id
     if (thin.length < 2) return { segments, total }
     const combined = thin.reduce((sum, { amount }) => sum + amount, 0)
     return {
       segments: [
-        ...segments.filter((segment) => !isThin(segment)),
-        { id: COMBINED, amount: combined }
+        ...segments.filter((segment) => !isThin(segment) && !isTop(segment)),
+        { id: COMBINED, amount: combined },
+        ...segments.filter(isTop)
       ],
       total
     }
@@ -140,14 +150,9 @@ const shareOfIncome = (totals: number[]) => {
   const income = amount(trend.value.income)
   return income > 0 ? `${Math.round((amount(totals) / income) * 100)}%` : '—'
 }
-// Income less spending in an average finished month.
-const net = computed(
-  () => getFinishedAverage(trend.value.income) - getFinishedAverage(trend.value.totals)
-)
-const netMoney = computed(() => formatBalance(Math.round(net.value) || 0, false, 0))
-const netColor = computed(() =>
-  balanceTextVariants({ variant: balanceType(Math.round(net.value)) })
-)
+// Income less spending, of the chosen month or the average.
+const net = computed(() => Math.round(amount(trend.value.income) - amount(trend.value.totals)) || 0)
+const netColor = computed(() => balanceTextVariants({ variant: balanceType(net.value) }))
 // Listed largest first by the amounts on show. The bars keep their own order, so that a
 // category stays in much the same place from bar to bar.
 const sorted = (list: ITrendLayer[]) =>
@@ -173,17 +178,38 @@ const axis = computed(() =>
 
 const expanded = ref(false)
 const pick = (id: string) => (focus.value = focus.value === id ? undefined : id)
+// Clicking a segment picks it in the chosen month, or in any month once one is picked. Clicking
+// elsewhere drops what is picked before it drops the month.
+const clickBar = (index: number, event: MouseEvent) => {
+  if (split.value === 'type') return choose(index)
+  const id = (event.target as HTMLElement).dataset.segment
+  const segment = pickable.value.find((layer) => layer.id === id)
+  const sameMonth = chosen.value === index
+  if (segment && (sameMonth || focused.value)) {
+    focus.value = sameMonth && focused.value === segment ? undefined : segment.id
+    chosen.value = index
+  } else if (focused.value) {
+    focus.value = undefined
+    chosen.value = index
+  } else {
+    choose(index)
+  }
+}
 
 // The chosen month's transactions, and the picked category's page for that month or this one.
-const monthLink = computed(() => {
-  if (chosen.value === undefined) return
-  const { month, year } = trend.value.months[chosen.value]
-  return { name: 'transactions-list', query: { m: month, y: year } }
-})
-const categoryLink = computed(() => {
-  if (!focused.value) return
+const linkClass =
+  'hover:text-accent-typography focus-visible:ring-ring flex items-center gap-2 rounded-md py-1 focus-visible:ring-2 focus-visible:outline-hidden'
+const monthQuery = computed(() => {
   const { month, year } = trend.value.months[chosen.value ?? current.value]
-  return { name: 'category-detail', params: { id: focused.value.id }, query: { m: month, y: year } }
+  return { m: month, y: year }
+})
+const monthLink = computed(() =>
+  chosen.value === undefined ? undefined : { name: 'transactions-list', query: monthQuery.value }
+)
+const categoryLink = computed(() => {
+  // What was saved has no page of its own.
+  if (!focused.value || focused.value.id === SAVED) return
+  return { name: 'category-detail', params: { id: focused.value.id }, query: monthQuery.value }
 })
 </script>
 
@@ -191,11 +217,8 @@ const categoryLink = computed(() => {
   <Card>
     <CardContent class="p-4 sm:p-6">
       <div ref="content">
-        <div class="flex flex-wrap-reverse items-end justify-between gap-x-3 gap-y-4">
-          <div class="font-title min-w-0">
-            <p class="text-muted-foreground font-sans text-sm">Monthly average net</p>
-            <p class="text-3xl font-semibold tabular-nums" :class="netColor">{{ netMoney }}</p>
-          </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
+          <CardTitle>Monthly Trends</CardTitle>
           <SegmentedControl
             v-model="split"
             :options="splits"
@@ -228,7 +251,7 @@ const categoryLink = computed(() => {
               :class="chosen === index ? 'bg-chart-grid' : 'hover:bg-chart-grid/50'"
               :aria-pressed="chosen === index"
               :aria-label="`${month.toFormat('LLLL yyyy')}: ${money(headline[index])}`"
-              @click="choose(index)"
+              @click="clickBar(index, $event)"
             >
               <span class="relative flex h-full w-3/5 max-w-8 flex-col justify-end">
                 <!-- Rounded as a whole, so a thin top layer does not lose the corners. Solid, so that
@@ -240,6 +263,7 @@ const categoryLink = computed(() => {
                   <span
                     v-for="segment in stacks[index].segments"
                     :key="segment.id"
+                    :data-segment="segment.id"
                     class="min-h-0 bg-current"
                     :class="layerColor(segment.id)"
                     :style="{
@@ -265,41 +289,23 @@ const categoryLink = computed(() => {
           </span>
         </div>
 
-        <!-- What the amounts below are of, laid out like their rows. Its height is fixed, so that
-             choosing moves nothing. -->
-        <div class="mt-4 flex h-8 items-center gap-2 text-sm" aria-live="polite">
-          <template v-if="focused && categoryLink">
-            <CategoryIcon :category="focused.id" class="size-4 shrink-0" />
-            <RouterLink
-              :to="categoryLink"
-              class="font-title hover:text-accent-typography focus-visible:ring-ring flex min-w-0 items-center gap-1 rounded-md font-semibold focus-visible:ring-2 focus-visible:outline-hidden"
-            >
-              <span class="truncate capitalize">{{ focused.name }}</span>
-              <ChevronRight class="size-4 shrink-0" />
-            </RouterLink>
-          </template>
-          <CalendarDays v-else class="text-muted-foreground size-4 shrink-0" />
-          <RouterLink
-            v-if="monthLink"
-            :to="monthLink"
-            class="font-title hover:text-accent-typography focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-1 rounded-md font-semibold focus-visible:ring-2 focus-visible:outline-hidden"
+        <!-- What the amounts below are of, and its net. -->
+        <div class="mt-4 flex items-center gap-2 py-1 text-sm" aria-live="polite">
+          <TrendTile><CalendarDays /></TrendTile>
+          <span
+            class="truncate"
+            :class="chosen === undefined ? 'text-muted-foreground' : 'font-semibold'"
           >
-            <span class="truncate">{{ period }}</span>
-            <ChevronRight class="size-4 shrink-0" />
-            <span class="ml-auto shrink-0 pl-2 tabular-nums">
-              <template v-if="focused">Total </template>{{ shown(trend.totals) }}
-            </span>
-          </RouterLink>
-          <template v-else>
-            <span class="text-muted-foreground truncate">{{ period }}</span>
-            <span class="font-title ml-auto shrink-0 pl-2 font-semibold tabular-nums">
-              Net <span :class="netColor">{{ netMoney }}</span>
-            </span>
-          </template>
+            {{ period }}
+          </span>
+          <span class="ml-auto shrink-0 pl-2 font-semibold tabular-nums" :class="netColor">
+            <span class="sr-only">Net</span>
+            {{ formatBalance(net, false, 0) }}
+          </span>
         </div>
 
         <ul
-          class="mt-2 grid gap-x-5 gap-y-1 text-sm sm:grid-cols-3 sm:gap-x-8"
+          class="mt-1 grid gap-x-5 gap-y-1 text-sm sm:grid-cols-3 sm:gap-x-8"
           :class="split === 'category' && 'grid-cols-2'"
         >
           <template v-if="split === 'category'">
@@ -315,11 +321,11 @@ const categoryLink = computed(() => {
             <li v-if="smaller.length">
               <button
                 type="button"
-                class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden"
+                class="hover:bg-foreground/5 focus-visible:ring-ring -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1 text-left focus-visible:ring-2 focus-visible:outline-hidden"
                 :aria-expanded="expanded"
                 @click="expanded = !expanded"
               >
-                <Ellipsis class="text-muted-foreground size-4 shrink-0" />
+                <TrendTile><Ellipsis /></TrendTile>
                 <span class="truncate">{{ smaller.length }} more</span>
                 <ChevronDown class="size-4 shrink-0" :class="expanded && 'rotate-180'" />
                 <span class="ml-auto font-medium tabular-nums">{{ shown(smallerTotals) }}</span>
@@ -327,13 +333,13 @@ const categoryLink = computed(() => {
             </li>
           </template>
           <template v-else>
-            <li v-for="layer in typeLayers" :key="layer.id" class="flex items-center gap-2 py-1.5">
-              <span class="grid size-4 shrink-0 place-items-center">
-                <span class="size-2.5 rounded-full bg-current" :class="layerColor(layer.id)" />
-              </span>
+            <li v-for="layer in typeLayers" :key="layer.id" class="flex items-center gap-2 py-1">
+              <TrendTile :color="layerColor(layer.id)" />
               {{ layer.name }}
               <span class="ml-auto font-medium tabular-nums">{{ shown(layer.totals) }}</span>
+              <!-- Not for averages, whose shares do not add up. -->
               <span
+                v-if="chosen !== undefined"
                 class="text-muted-foreground w-10 text-right tabular-nums"
                 title="Share of income"
               >
@@ -357,6 +363,32 @@ const categoryLink = computed(() => {
             </TrendCategoryButton>
           </li>
         </ul>
+
+        <template v-if="split === 'category'">
+          <div v-for="layer in categorySaved" :key="layer.id" class="mt-1 text-sm">
+            <TrendCategoryButton
+              :category="layer"
+              :picked="focused?.id === layer.id"
+              @pick="pick(layer.id)"
+            >
+              <template #icon><TrendTile :color="layerColor(layer.id)" /></template>
+              <span class="font-medium">{{ shown(layer.totals) }}</span>
+            </TrendCategoryButton>
+          </div>
+        </template>
+
+        <div v-if="monthLink || categoryLink" class="mt-2 border-t pt-1.5 text-sm">
+          <RouterLink v-if="monthLink" :to="monthLink" :class="linkClass">
+            <TrendTile><CalendarDays /></TrendTile>
+            <span class="truncate">{{ period }} transactions</span>
+            <ChevronRight class="ml-auto size-4 shrink-0" />
+          </RouterLink>
+          <RouterLink v-if="focused && categoryLink" :to="categoryLink" :class="linkClass">
+            <TrendTile :category="focused.id" />
+            <span class="truncate first-letter:uppercase">{{ focused.name }} details</span>
+            <ChevronRight class="ml-auto size-4 shrink-0" />
+          </RouterLink>
+        </div>
       </div>
     </CardContent>
   </Card>

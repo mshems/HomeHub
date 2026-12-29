@@ -119,7 +119,11 @@ test('describes one category, leaving scheduled transactions out of the recent o
   assert.equal(stats.count, 2)
   assert.deepEqual(
     stats.recent.map(({ id }) => id),
-    ['new', 'old']
+    ['new']
+  )
+  assert.deepEqual(
+    stats.earlier.map(({ id }) => id),
+    ['old']
   )
 })
 

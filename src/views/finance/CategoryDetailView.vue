@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Calendar, ChevronRight, Plus, Receipt, Tag, TrendingUp, Wallet } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { DateTime } from 'luxon'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import MonthlySpendingChart from '@/components/charts/MonthlySpendingChart.vue'
@@ -22,6 +23,7 @@ import { useCategoryBudgets } from '@/composables/budgets'
 import { useCategory } from '@/composables/categories'
 import { useDateProps } from '@/composables/dateProps'
 import { useMonthPaging } from '@/composables/monthPaging'
+import { useHistoryState } from '@/composables/navigation'
 import { useTransactionsInWindow } from '@/composables/transactions'
 import { formatBalance, getTransactionAmount } from '@/lib/balance'
 import { getAllocatedBudget, getCategoryStats, OTHER_BUDGET_ID } from '@/lib/budgets'
@@ -38,7 +40,8 @@ const settings = useSettingsStore()
 const months = computed(() => settings.metrics.windowSize)
 
 const { data: transactions, pending: transactionsPending } = useTransactionsInWindow(
-  computed(() => date.value.startOf('month').minus({ months: months.value - 1 })),
+  // From the very start, so that "Show more" reaches every recurring transaction too.
+  DateTime.fromSeconds(0),
   computed(() => date.value.endOf('month'))
 )
 const category = useCategory(() => props.id)
@@ -69,11 +72,24 @@ const monthlyTotals = computed(() =>
     total
   }))
 )
-const found = computed(() => !!(category.value || record.value || stats.value.recent.length))
+const found = computed(
+  () =>
+    !!(category.value || record.value || stats.value.recent.length || stats.value.earlier.length)
+)
+
+// How many transactions from before the month are listed below its own.
+const PAGE_SIZE = 10
+const earlierShown = ref(0)
+useHistoryState('earlierShown', earlierShown)
+watch([() => props.id, () => props.m, () => props.y], () => (earlierShown.value = 0))
+const listed = computed(() => [
+  ...stats.value.recent,
+  ...stats.value.earlier.slice(0, earlierShown.value)
+])
 const money = (amount: number) => formatBalance(amount, true, 0)
-// Money in is positive and money spent negative; nothing is neither.
+// As in the lists, only income is colored.
 const moneyClass = (amount: number) =>
-  amount ? balanceTextVariants({ variant: income.value ? 'credit' : 'debit' }) : ''
+  amount && income.value ? balanceTextVariants({ variant: 'credit' }) : ''
 // The latest of the months that spent the most, if anything was spent at all.
 const highest = computed(() => {
   const amount = Math.max(...stats.value.trend)
@@ -220,7 +236,20 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
             </RouterLink>
           </CardHeader>
           <CardContent class="p-2 pt-0">
-            <TransactionList :transactions="stats.recent" />
+            <TransactionList :transactions="listed" />
+            <div v-if="stats.earlier.length" class="mt-2 flex gap-2">
+              <Button
+                v-if="stats.earlier.length > earlierShown"
+                variant="ghost"
+                class="flex-1"
+                @click="earlierShown += PAGE_SIZE"
+              >
+                Show more
+              </Button>
+              <Button v-if="earlierShown" variant="ghost" class="flex-1" @click="earlierShown = 0">
+                Show less
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </template>
