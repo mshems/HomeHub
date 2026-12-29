@@ -8,6 +8,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import MonthlySpendingChart from '@/components/charts/MonthlySpendingChart.vue'
 import BackLink from '@/components/finance/BackLink.vue'
 import BudgetEditor from '@/components/finance/BudgetEditor.vue'
+import DetailAmount from '@/components/finance/DetailAmount.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import TransactionList from '@/components/finance/tx/TransactionList.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
@@ -136,14 +137,12 @@ useSwipe(() => containerEl.value?.$el, {
       <template v-else>
         <Card>
           <CardContent class="space-y-5 pt-6 text-base">
-            <div class="font-title">
-              <p class="text-muted-foreground text-sm">
-                {{ income ? 'Received' : 'Spent' }} in {{ date.monthLong }}
-              </p>
-              <p class="text-3xl font-semibold tabular-nums" :class="moneyClass(stats.spent)">
-                {{ money(stats.spent) }}
-              </p>
-            </div>
+            <DetailAmount
+              :type="income ? 'credit' : 'debit'"
+              :caption="`${income ? 'Received' : 'Spent'} in ${date.monthLong}`"
+            >
+              {{ money(stats.spent) }}
+            </DetailAmount>
 
             <BudgetEditor
               v-if="!income"

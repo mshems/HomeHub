@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { AlertCircle, Check, ChevronRight, Pencil, Repeat2, StickyNote } from 'lucide-vue-next'
+import {
+  AlertCircle,
+  Calendar,
+  Check,
+  ChevronRight,
+  Pencil,
+  Repeat2,
+  StickyNote
+} from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 
@@ -198,7 +206,7 @@ const onDelete = async () => {
           :to="{ name: 'recurrence-detail', params: { id: seriesId } }"
           class="hover:text-accent-typography flex items-center gap-3"
         >
-          <Repeat2 :size="20" class="shrink-0" />
+          <Calendar :size="20" class="shrink-0" />
           <span class="inline-block first-letter:uppercase">
             {{ schedule ?? 'Recurring Transaction' }}
           </span>
