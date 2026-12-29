@@ -3,7 +3,6 @@ import { DateTime } from 'luxon'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
-import ConfirmQueue from '@/components/finance/ConfirmQueue.vue'
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import MonthSpendingCard from '@/components/finance/MonthSpendingCard.vue'
 import RecurringCard from '@/components/finance/RecurringCard.vue'
@@ -54,7 +53,6 @@ const categoryBudgets = computed(() => {
     <MonthHeader :date="date" @onChange="show" />
     <StatusMessage v-if="pending" kind="loading">Loading finances...</StatusMessage>
     <template v-else>
-      <ConfirmQueue :transactions="transactions" />
       <MonthSpendingCard
         :transactions="transactions"
         :budget="monthlyBudget"

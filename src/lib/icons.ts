@@ -20,7 +20,7 @@ import {
   Soup,
   Utensils,
   Repeat2,
-  Zap
+  Wallet
 } from 'lucide-vue-next'
 
 export const categoryIcons: StringToFn = {
@@ -35,28 +35,28 @@ export const categoryIcons: StringToFn = {
   restaurants: Utensils,
   transportation: Fuel,
   travel: Plane,
-  utilities: Zap,
+  utilities: Wallet,
   wedding: PartyPopper,
   transfer: ArrowLeftRight,
   subscriptions: Repeat2
 }
 
 export const categoryColors: Record<string, string> = {
-  activities: 'text-lime-700 dark:text-lime-300',
-  gifts: 'text-fuchsia-700 dark:text-fuchsia-300',
-  groceries: 'text-teal-700 dark:text-teal-300',
-  health: 'text-pink-700 dark:text-pink-300',
-  home: 'text-blue-700 dark:text-blue-300',
+  activities: 'text-lime-600 dark:text-lime-400',
+  gifts: 'text-fuchsia-600 dark:text-fuchsia-400',
+  groceries: 'text-teal-600 dark:text-teal-400',
+  health: 'text-pink-600 dark:text-pink-400',
+  home: 'text-blue-600 dark:text-blue-400',
   income: 'text-positive-typography',
-  other: 'text-stone-600 dark:text-stone-300',
-  pets: 'text-yellow-900 dark:text-orange-200',
-  restaurants: 'text-orange-700 dark:text-orange-300',
-  transportation: 'text-slate-600 dark:text-slate-300',
-  travel: 'text-sky-700 dark:text-sky-300',
-  utilities: 'text-amber-700 dark:text-amber-300',
+  other: 'text-stone-500 dark:text-stone-400',
+  pets: 'text-yellow-800 dark:text-yellow-600',
+  restaurants: 'text-orange-600 dark:text-orange-400',
+  transportation: 'text-slate-500 dark:text-slate-400',
+  travel: 'text-sky-600 dark:text-sky-400',
+  utilities: 'text-red-500 dark:text-red-400',
   wedding: 'text-foreground',
   transfer: 'text-foreground',
-  subscriptions: 'text-violet-700 dark:text-violet-300'
+  subscriptions: 'text-violet-600 dark:text-violet-400'
 }
 
 export const mealIcons: StringToFn = {
