@@ -134,7 +134,6 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
     <MonthPageTabs :date="date" />
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
       <MonthlySpendingBar
-        title="Spending"
         :transactions="monthTx"
         :month="date"
         :budget="monthlyBudget"

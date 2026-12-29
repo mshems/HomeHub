@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import type { Plugin } from 'chart.js'
-import { ChevronRight } from 'lucide-vue-next'
-import { DateTime } from 'luxon'
+import type { DateTime } from 'luxon'
 import { computed, useTemplateRef } from 'vue'
-import { RouterLink } from 'vue-router'
 
 import SegmentBar from '@/components/finance/charts/SegmentBar.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -22,8 +20,6 @@ const props = defineProps<{
   transactions: ITransaction[]
   month?: DateTime
   budget: number
-  /** Shown in place of the link to the Budget page, for use on that page. */
-  title?: string
   loading?: boolean
 }>()
 const transactions = computed(() =>
@@ -50,11 +46,6 @@ const quarters = computed(() => getMonthlySpendingQuarters(nonRecurringExpenses.
 const axisMaximum = computed(() => Math.max(props.budget, spent.value))
 
 const money = (amount: number) => formatBalance(amount, true, 0)
-
-const budgetView = computed(() => {
-  const month = props.month ?? DateTime.now()
-  return { name: 'budgets', query: { m: month.month, y: month.year } }
-})
 
 const wrapper = useTemplateRef<HTMLDivElement>('wrapper')
 const { positiveColor, negativeColor, negativeAlternateColor, mutedColor } = useThemeColors(wrapper)
@@ -130,17 +121,8 @@ const getTooltip = (index: number) => {
   <Card>
     <CardHeader class="px-4 pt-4 pb-2">
       <CardTitle class="font-title text-xl leading-snug font-semibold">
-        <component
-          :is="title ? 'div' : RouterLink"
-          v-bind="title ? {} : { to: budgetView }"
-          class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
-          :class="
-            !title &&
-            'focus-visible:ring-ring hover:text-accent-typography rounded-md focus-visible:ring-2 focus-visible:outline-hidden'
-          "
-        >
-          <div v-if="title">{{ title }}</div>
-          <div v-else class="flex items-center gap-1">Budget <ChevronRight class="size-5" /></div>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <div>Spending</div>
           <div v-if="loading" class="text-lg sm:ml-auto"><SkeletonText class="w-36" /></div>
           <div
             v-else
@@ -152,7 +134,7 @@ const getTooltip = (index: number) => {
             <span class="text-muted-foreground whitespace-nowrap">spent of</span>
             <span class="whitespace-nowrap">{{ formatBalance(budget, true, 0) }}</span>
           </div>
-        </component>
+        </div>
       </CardTitle>
     </CardHeader>
     <CardContent class="px-4 pt-0">
