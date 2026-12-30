@@ -234,7 +234,11 @@ const save = async () => {
   }
   if (recurrenceEnabled.value && !occurrence.value) {
     const createdId = await createRecurringTransaction(
-      buildRecurringTransaction(payload.value, recurrence.value),
+      buildRecurringTransaction(
+        payload.value,
+        recurrence.value,
+        customRecurrence.value ? customRule.value : undefined
+      ),
       id
     )
     // Converting a transaction removes it, so its detail page is swapped for the recurrence.
@@ -404,7 +408,6 @@ const parent = computed(() => {
             v-model="recurrence"
             v-model:custom="customRecurrence"
             v-model:rule="customRule"
-            :customizable="editingRecurrence"
             :startDate="startDate"
           />
         </template>

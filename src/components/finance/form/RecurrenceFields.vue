@@ -21,11 +21,20 @@ import {
   type RecurrenceWeekday
 } from '@/lib/recurrences'
 
-/** How a transaction repeats: a schedule, or a rule written by hand where `customizable`. */
-defineProps<{ startDate: number; customizable?: boolean }>()
+/** How a transaction repeats: a schedule, or a rule written by hand. */
+defineProps<{ startDate: number }>()
 const recurrence = defineModel<RecurrenceSettings>({ required: true })
 const custom = defineModel<boolean>('custom', { required: true })
 const rule = defineModel<string>('rule', { required: true })
+
+// A rule written by hand is offered as one more frequency.
+const frequency = computed({
+  get: () => (custom.value ? 'CUSTOM' : recurrence.value.frequency),
+  set: (value: RecurrenceSettings['frequency'] | 'CUSTOM') => {
+    custom.value = value === 'CUSTOM'
+    if (value !== 'CUSTOM') recurrence.value.frequency = value
+  }
+})
 
 const toggleWeekday = (day: RecurrenceWeekday) => {
   const days = recurrence.value.weekdays
@@ -44,39 +53,36 @@ const recurrenceUntil = computed({
 </script>
 
 <template>
-  <label v-if="customizable" class="flex items-center gap-2 font-medium">
-    <input v-model="custom" type="checkbox" class="accent-primary size-4" />
-    Use a custom RRULE
-  </label>
+  <div class="grid gap-3" :class="!custom && 'sm:grid-cols-2'">
+    <FormField label="Frequency" for="recurrence-frequency">
+      <Select v-model="frequency">
+        <SelectTrigger id="recurrence-frequency">
+          <SelectValue placeholder="Select frequency" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="DAILY">Daily</SelectItem>
+          <SelectItem value="WEEKLY">Weekly</SelectItem>
+          <SelectItem value="MONTHLY">Monthly</SelectItem>
+          <SelectItem value="YEARLY">Yearly</SelectItem>
+          <SelectItem value="CUSTOM">Custom</SelectItem>
+        </SelectContent>
+      </Select>
+    </FormField>
+    <FormField v-if="!custom" label="Repeat every" for="recurrence-interval">
+      <Input
+        id="recurrence-interval"
+        v-model="recurrence.interval"
+        type="number"
+        min="1"
+        step="1"
+        required
+      />
+    </FormField>
+  </div>
   <FormField v-if="custom" label="RRULE" for="recurrence-rule">
     <Textarea id="recurrence-rule" v-model="rule" required />
   </FormField>
   <template v-else>
-    <div class="grid gap-3 sm:grid-cols-2">
-      <FormField label="Frequency" for="recurrence-frequency">
-        <Select v-model="recurrence.frequency">
-          <SelectTrigger id="recurrence-frequency">
-            <SelectValue placeholder="Select frequency" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="DAILY">Daily</SelectItem>
-            <SelectItem value="WEEKLY">Weekly</SelectItem>
-            <SelectItem value="MONTHLY">Monthly</SelectItem>
-            <SelectItem value="YEARLY">Yearly</SelectItem>
-          </SelectContent>
-        </Select>
-      </FormField>
-      <FormField label="Repeat every" for="recurrence-interval">
-        <Input
-          id="recurrence-interval"
-          v-model="recurrence.interval"
-          type="number"
-          min="1"
-          step="1"
-          required
-        />
-      </FormField>
-    </div>
     <div v-if="recurrence.frequency === 'WEEKLY'" class="space-y-2">
       <Label>On days</Label>
       <div class="mt-2 flex flex-wrap gap-2">

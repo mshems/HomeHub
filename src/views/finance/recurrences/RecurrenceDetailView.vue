@@ -24,7 +24,8 @@ import {
   getNextOccurrenceTimestamp,
   getRecurringTransactionRuleText,
   isRecurrenceReadable,
-  isRecurringTransactionActive
+  isRecurringTransactionActive,
+  recurringTransactionId
 } from '@/lib/recurrences'
 
 const props = defineProps<{ id: string }>()
@@ -46,6 +47,15 @@ const next = computed(() => {
   const timestamp = recurrence.value && getNextOccurrenceTimestamp(recurrence.value)
   return timestamp ? DateTime.fromSeconds(timestamp) : undefined
 })
+// Never one that was confirmed or deleted, so it goes by its generated ID.
+const nextLink = computed(() =>
+  next.value
+    ? {
+        name: 'transaction-detail',
+        params: { id: recurringTransactionId(props.id, next.value.toSeconds()) }
+      }
+    : undefined
+)
 const yearly = computed(() => (recurrence.value ? getYearlyAmount(recurrence.value) : undefined))
 
 const { data: transactions, pending: transactionsPending } = useRecurrenceTransactions(props.id)
@@ -140,7 +150,7 @@ const onEnd = async () => {
             </RouterLink>
           </Button>
         </div>
-        <DetailRow v-if="next" :icon="CalendarClock">
+        <DetailRow v-if="next" :icon="CalendarClock" :to="nextLink">
           Next: {{ next.toFormat('MMM d, yyyy') }}
           <template #value>
             <span class="text-muted-foreground text-sm">

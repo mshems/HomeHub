@@ -29,7 +29,7 @@ const { default: BudgetProgress } = await server.ssrLoadModule(
 test('the amount spent is colored by budget status, and uncolored without a budget', async () => {
   const render = (spent, budget) =>
     renderToString(
-      createSSRApp({ render: () => h(BudgetProgress, { label: 'Pets', spent, budget }) })
+      createSSRApp({ render: () => h(BudgetProgress, { category: 'pets', label: 'Pets', spent, budget }) })
     )
   assert.match(await render(20, 100), /text-positive-typography/)
   assert.match(await render(80, 100), /text-warning-typography/)
