@@ -210,6 +210,10 @@ Every page under the Overview has a **‹ Finance** link:
   extra spaces.
 - **Recurring** lists the series behind recurring transactions.
 
+A new transaction's label is completed from the names used in the past year, for money in or out as
+chosen. Its category follows the label until one is chosen by hand: the usual category of that name,
+else of names that share its words, else a category it mentions (`src/lib/suggestions.ts`).
+
 Detail and edit pages have a back link named for the page you came from.
 
 Transfers (the `transfer` category) count as neither spending nor income in these totals.

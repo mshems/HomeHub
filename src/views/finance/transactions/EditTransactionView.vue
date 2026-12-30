@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { TagIcon, Wallet, Repeat2 } from 'lucide-vue-next'
+import { Wallet, Repeat2 } from 'lucide-vue-next'
 import { DateTime } from 'luxon'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import BackLink from '@/components/finance/BackLink.vue'
 import CategorySelect from '@/components/finance/form/CategorySelect.vue'
+import NameInput from '@/components/finance/form/NameInput.vue'
 import RecurrenceFields from '@/components/finance/form/RecurrenceFields.vue'
 import FormCard from '@/components/form/FormCard.vue'
 import FormField from '@/components/form/FormField.vue'
@@ -13,7 +14,6 @@ import PageContainer from '@/components/layout/PageContainer.vue'
 import Button from '@/components/ui/button/Button.vue'
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue'
 import UnsavedChangesDialog from '@/components/ui/dialog/UnsavedChangesDialog.vue'
-import { InputWithIcon } from '@/components/ui/input'
 import MoneyInput from '@/components/ui/money-input/MoneyInput.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
@@ -26,6 +26,7 @@ import {
   useSaveRecurringOccurrence,
   useUpdateRecurringTransaction
 } from '@/composables/recurrences'
+import { useTransactionSuggestions } from '@/composables/suggestions'
 import { useTransactionDetails, useTransactions } from '@/composables/transactions'
 import { useUsersList } from '@/composables/users'
 import { getTransactionAmount } from '@/lib/balance'
@@ -71,13 +72,31 @@ const data = ref<Omit<ITransaction, 'id' | 'amount'> & { amount: number }>({
   paid_by: 'joint-account',
   timestamp: DateTime.now().toSeconds()
 })
-const { credit, setCredit } = useCredit(
-  computed({
-    get: () => data.value.category,
-    set: (category) => (data.value.category = category)
-  }),
-  DEFAULT_CATEGORY
-)
+const name = computed({
+  get: () => data.value.name,
+  set: (value) => (data.value.name = value)
+})
+const category = computed({
+  get: () => data.value.category,
+  set: (value) => (data.value.category = value)
+})
+const { credit, setCredit } = useCredit(category, DEFAULT_CATEGORY)
+// What is already saved keeps its category, even if its name changes.
+const suggestions = updating
+  ? undefined
+  : useTransactionSuggestions({
+      name,
+      category,
+      credit,
+      categories,
+      defaultCategory: DEFAULT_CATEGORY
+    })
+const nameSuggestions = computed(() => suggestions?.names.value ?? [])
+const categorySuggested = computed(() => !!suggestions?.isSuggested.value)
+const chooseCategory = (value: string) => {
+  if (suggestions) suggestions.chooseCategory(value)
+  else category.value = value
+}
 
 const details = id ? useTransactionDetails(id) : undefined
 const recurrenceDetails = recurrenceId ? useRecurringTransaction(recurrenceId) : undefined
@@ -323,12 +342,18 @@ const parent = computed(() => {
         </div>
       </FormField>
       <FormField label="Label" for="name">
-        <InputWithIcon id="name" v-model="data.name" required>
-          <TagIcon class="h-4 w-4" />
-        </InputWithIcon>
+        <NameInput id="name" v-model="name" :suggestions="nameSuggestions" required />
       </FormField>
       <FormField label="Category" for="category">
-        <CategorySelect id="category" v-model="data.category" :categories="categories" />
+        <CategorySelect
+          id="category"
+          :model-value="category"
+          :categories="categories"
+          @update:model-value="chooseCategory"
+        />
+        <p v-if="categorySuggested" class="text-muted-foreground text-sm">
+          Suggested from the label
+        </p>
       </FormField>
 
       <FormField label="Date" for="transaction-date">
