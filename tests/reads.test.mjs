@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { after, beforeEach, mock, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
-import { nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 
 import { runSetup } from './fakes/setup.js'
 
@@ -67,26 +67,55 @@ test('planned dates read a year of the meal plan, once logged in', async () => {
   assert.deepEqual(reads, [{ path: 'data/mealprep', by: 'key', from }])
 })
 
-test('transactions load by whole years, and only further back when paging', async () => {
+const years = (first, last = first) => ({
+  path: 'data/finance/transactions',
+  by: 'timestamp',
+  from: DateTime.local(first, 1, 1).toSeconds(),
+  to: DateTime.local(last, 12, 31).endOf('day').toSeconds()
+})
+const loadedYears = () => reads.filter(({ path }) => path === 'data/finance/transactions')
+
+test('transactions load by whole years, each once while paging', async () => {
   const month = ref(DateTime.local(2026, 3, 1))
   const { data } = useTransactionsInWindow(month, () => month.value.endOf('month'))
   assert.deepEqual(data.value, [])
-  const loaded = () => reads.filter(({ path }) => path === 'data/finance/transactions')
-  const year = (year) => ({
-    path: 'data/finance/transactions',
-    by: 'timestamp',
-    from: DateTime.local(year, 1, 1).toSeconds()
-  })
-  assert.deepEqual(loaded(), [year(2026)])
+  assert.deepEqual(loadedYears(), [years(2026)])
   for (const [y, m] of [
     [2026, 1],
     [2025, 12],
-    [2026, 2]
+    [2026, 2],
+    [2027, 1]
   ]) {
     month.value = DateTime.local(y, m, 1)
     await nextTick()
   }
-  assert.deepEqual(loaded(), [year(2026), year(2025)])
+  assert.deepEqual(loadedYears(), [years(2026), years(2025), years(2027)])
+})
+
+test('an old month loads its own year, not every one since', () => {
+  const month = DateTime.local(2022, 5, 1)
+  useTransactionsInWindow(month, month.endOf('month'))
+  assert.deepEqual(loadedYears(), [years(2022)])
+})
+
+test('several years load side by side, and all of history as one range', async () => {
+  const end = DateTime.local(2026, 3, 31)
+  const start = ref(DateTime.local(2024, 11, 1))
+  useTransactionsInWindow(start, end)
+  assert.deepEqual(loadedYears(), [years(2024), years(2025), years(2026)])
+  start.value = DateTime.local(1970, 1, 1)
+  await nextTick()
+  assert.deepEqual(loadedYears().slice(3), [years(1970, 2023)])
+})
+
+test('years stop loading with the page that needed them', async () => {
+  const scope = effectScope()
+  const month = ref(DateTime.local(2026, 3, 1))
+  scope.run(() => useTransactionsInWindow(month, month))
+  scope.stop()
+  month.value = DateTime.local(2025, 3, 1)
+  await nextTick()
+  assert.deepEqual(loadedYears(), [years(2026)])
 })
 
 test('a recurrence loads only its own transactions, old and new', () => {

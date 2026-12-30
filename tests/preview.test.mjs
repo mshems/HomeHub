@@ -112,7 +112,7 @@ test('sample users can log out and back in', async () => {
   await auth.signOut()
   assert.equal(await getCurrentUser(), null)
   await assert.rejects(auth.signInWithEmailAndPassword(null, 'sam@preview.test', 'nope'), {
-    code: 'auth/wrong-password'
+    code: 'auth/invalid-credential'
   })
   await auth.signInWithEmailAndPassword(null, 'sam@preview.test', 'preview')
   assert.equal((await getCurrentUser()).email, 'sam@preview.test')
