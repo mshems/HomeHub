@@ -5,16 +5,19 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useDatabase } from 'vuefire'
 
 import type { IRecurringTransaction, ITransaction } from '@/lib/models'
+import { getOccurrenceChanges, getOccurrenceChangeUpdates } from '@/lib/recurrenceChanges'
 import {
   expandRecurringTransactions,
   getOccurrenceReferences,
   getOccurrenceTransactionPath,
+  getRecordedOccurrenceTimestamp,
   getRecurringOccurrenceDeletionUpdates,
   getRecurringOccurrenceUnconfirmationUpdates,
   getRecurringOccurrenceUpdates,
   getRecurringTransactionCreationUpdates,
   getRecurringTransactionEndUpdates,
   getRecurringTransactionOccurrence,
+  getScheduledOccurrenceTimestamp,
   getStandaloneOccurrenceId,
   parseRecurringTransactionId,
   recurrencePath,
@@ -50,9 +53,32 @@ export const useCreateRecurringTransaction = () => {
 export const useUpdateRecurringTransaction = () => {
   const db = useDatabase()
   return async (id: string, transaction: Omit<IRecurringTransaction, 'id'>) => {
-    const reference = dbRef(db, recurrencePath(id))
-    if (!(await get(reference)).exists()) throw new Error('Recurring transaction not found')
-    await update(reference, { ...transaction, endDate: transaction.endDate ?? null })
+    const original = await getOccurrenceRecurrence(db, id)
+    if (!original) throw new Error('Recurring transaction not found')
+    // What was confirmed or deleted follows the schedule, and no past dates are added.
+    const changes = getOccurrenceChanges(original, { ...transaction, id })
+    const standaloneIds = await Promise.all(
+      changes.moves.map(async ({ from }) => {
+        const standaloneId = getStandaloneOccurrenceId(original, {
+          recurrenceId: id,
+          timestamp: from
+        })
+        return (await get(dbRef(db, transactionPath(standaloneId)))).exists()
+          ? standaloneId
+          : undefined
+      })
+    )
+    const values = {
+      ...transaction,
+      endDate: transaction.endDate ?? null,
+      timeZone: transaction.timeZone ?? null
+    }
+    await update(dbRef(db), {
+      ...Object.fromEntries(
+        Object.entries(values).map(([field, value]) => [`${recurrencePath(id)}/${field}`, value])
+      ),
+      ...getOccurrenceChangeUpdates(original, changes, standaloneIds)
+    })
   }
 }
 
@@ -100,25 +126,24 @@ export const useRecurringTransactionsInWindow = (
   return { data, pending: recurrences.pending }
 }
 
-const getOccurrenceRecurrence = async (db: Db, occurrence: OccurrenceReference) => {
-  const snapshot = await get(dbRef(db, recurrencePath(occurrence.recurrenceId)))
+const getOccurrenceRecurrence = async (db: Db, id: string) => {
+  const snapshot = await get(dbRef(db, recurrencePath(id)))
   if (!snapshot.exists()) return undefined
-  const recurrence: IRecurringTransaction = { ...snapshot.val(), id: occurrence.recurrenceId }
+  const recurrence: IRecurringTransaction = { ...snapshot.val(), id }
   return recurrence
 }
-
-const isValidOccurrence = (recurrence: IRecurringTransaction, timestamp: number) =>
-  !!getRecurringTransactionOccurrence({ ...recurrence, excludedOccurrences: undefined }, timestamp)
 
 const getValidRecurringOccurrence = async (db: Db, id: string) => {
   const occurrence = parseRecurringTransactionId(id)
   if (!occurrence) throw new Error('Invalid recurring transaction occurrence')
-  const recurrence = await getOccurrenceRecurrence(db, occurrence)
+  const recurrence = await getOccurrenceRecurrence(db, occurrence.recurrenceId)
   if (!recurrence) throw new Error('Recurring transaction not found')
-  if (!isValidOccurrence(recurrence, occurrence.timestamp)) {
+  if (getScheduledOccurrenceTimestamp(recurrence, occurrence.timestamp) === undefined) {
     throw new Error('Recurring transaction occurrence not found')
   }
-  return { ...occurrence, recurrence }
+  const timestamp =
+    getRecordedOccurrenceTimestamp(recurrence, occurrence.timestamp) ?? occurrence.timestamp
+  return { recurrenceId: occurrence.recurrenceId, timestamp, recurrence }
 }
 
 const findStandaloneOccurrenceId = async (
@@ -191,8 +216,10 @@ export const useUnconfirmRecurringOccurrence = () => {
     const references = getOccurrenceReferences({ ...snapshot.val(), id })
     if (!references.length) throw new Error('Invalid standalone recurring transaction occurrence')
     for (const occurrence of references) {
-      const recurrence = await getOccurrenceRecurrence(db, occurrence)
-      if (!recurrence || !isValidOccurrence(recurrence, occurrence.timestamp)) continue
+      const recurrence = await getOccurrenceRecurrence(db, occurrence.recurrenceId)
+      const scheduled =
+        recurrence && getScheduledOccurrenceTimestamp(recurrence, occurrence.timestamp)
+      if (scheduled === undefined) continue
       await update(
         dbRef(db),
         getRecurringOccurrenceUnconfirmationUpdates(
@@ -201,7 +228,7 @@ export const useUnconfirmRecurringOccurrence = () => {
           id
         )
       )
-      return recurringTransactionId(occurrence.recurrenceId, occurrence.timestamp)
+      return recurringTransactionId(occurrence.recurrenceId, scheduled)
     }
     throw new Error('Recurring transaction occurrence not found')
   }

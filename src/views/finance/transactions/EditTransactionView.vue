@@ -394,7 +394,8 @@ const parent = computed(() => {
         </label>
         <template v-if="recurrenceEnabled">
           <p v-if="editingRecurrence" class="text-muted-foreground text-sm">
-            Changes apply to all generated occurrences. Standalone transactions are not affected.
+            Changes apply to all generated occurrences, without adding any before today. Standalone
+            transactions are not affected.
           </p>
           <p v-else-if="updating" class="text-muted-foreground text-sm">
             Saving will convert this transaction into a recurring transaction.

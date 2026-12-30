@@ -4,12 +4,13 @@ import { computed } from 'vue'
 
 import FinanceListItem from '@/components/finance/lists/FinanceListItem.vue'
 import type { IRecurringTransaction } from '@/lib/models'
-import { getNextOccurrenceTimestamp } from '@/lib/recurrences'
+import { getNextOccurrenceTimestamp, isRecurrenceReadable } from '@/lib/recurrences'
 
 const props = defineProps<{
   transaction: IRecurringTransaction
 }>()
 const next = computed(() => getNextOccurrenceTimestamp(props.transaction))
+const readable = computed(() => isRecurrenceReadable(props.transaction))
 const ended = computed(
   () =>
     props.transaction.endDate !== undefined &&
@@ -19,7 +20,10 @@ const ended = computed(
 
 <template>
   <FinanceListItem :transaction="transaction">
-    <span v-if="next !== undefined">Next {{ DateTime.fromSeconds(next).toLocaleString() }}</span>
+    <span v-if="!readable" class="text-negative-typography">Unreadable schedule</span>
+    <span v-else-if="next !== undefined"
+      >Next {{ DateTime.fromSeconds(next).toLocaleString() }}</span
+    >
     <span v-else-if="!ended">No upcoming date</span>
     <span
       v-if="transaction.endDate !== undefined"

@@ -23,6 +23,7 @@ import { getRecurrencePayments, getYearlyAmount } from '@/lib/financeSummary'
 import {
   getNextOccurrenceTimestamp,
   getRecurringTransactionRuleText,
+  isRecurrenceReadable,
   isRecurringTransactionActive
 } from '@/lib/recurrences'
 
@@ -77,6 +78,7 @@ const canEnd = computed(
 const schedule = computed(() =>
   recurrence.value ? getRecurringTransactionRuleText(recurrence.value) : undefined
 )
+const readable = computed(() => !recurrence.value || isRecurrenceReadable(recurrence.value))
 const error = ref('')
 const ending = ref(false)
 const endDialogOpen = ref(false)
@@ -127,6 +129,10 @@ const onEnd = async () => {
         <DetailAmount :type="type" :caption="schedule">
           {{ formatBalance(recurrence.amount, true) }}
         </DetailAmount>
+        <p v-if="!readable" role="alert" class="text-negative-typography">
+          The schedule of this recurring transaction cannot be read, so it is left out of your
+          transactions and totals. Edit it to correct the schedule.
+        </p>
         <div class="flex flex-wrap gap-2">
           <Button variant="warning" as-child>
             <RouterLink :to="{ name: 'recurrence-edit', params: { id: props.id } }">
