@@ -109,7 +109,8 @@ Store recurring transactions in Firebase Realtime Database under `data/finance/r
 Each record uses the transaction fields (`amount`, `category`, `name`, `notes`, `paid_by`, and
 `timestamp` in Unix seconds) plus an RFC 5545 `rrule` string, for example
 `FREQ=MONTHLY;BYMONTHDAY=15` or `FREQ=WEEKLY;BYDAY=MO;COUNT=4`. The transaction timestamp is
-the default start date; rules without a timezone use the viewer's local time. `amount` should be a
+the default start date. Dates are in the timezone of an explicit `DTSTART`, else in `timeZone` (an
+IANA name, saved with every new or rescheduled recurrence), else in the viewer's. `amount` should be a
 number (negative for expenses, positive for income); numeric strings are also accepted. An explicit
 zero is valid, while a missing or invalid amount is shown as unavailable rather than zero. An
 explicit `DTSTART` can also specify a timezone. Generated occurrences are shown in the
@@ -131,7 +132,9 @@ A standalone occurrence is a transaction with an ordinary ID that references its
 
 The parent records each occurrence by its original time in milliseconds:
 `excludedOccurrences/<time>: true` stops it from being generated (confirmed or deleted), and
-`occurrenceTransactions/<time>` holds the standalone transaction ID. Records saved with the older
+`occurrenceTransactions/<time>` holds the standalone transaction ID. Times up to 11 hours apart count as
+the same occurrence, unless the rule repeats within a day, as recurrences without a `timeZone` shift
+with the viewer's daylight saving. Records saved with the older
 `recurring-<recurrenceId>-<time>` IDs have no reference fields; they keep working and need no
 migration.
 
@@ -139,6 +142,9 @@ The Transactions page's **Recurrence** filter can show only recurring occurrence
 confirmed) or only non-recurring transactions. The filter can also be used as
 `byRecurring: { recurring: true | false }` (or `is_recurring: true | false`) in transaction
 filter contexts.
+
+A recurrence whose rule cannot be read has no occurrences and is flagged on the Overview and the
+Recurring page until its rule is corrected; others are not affected.
 
 Recurrence database access and occurrence handling live in `src/composables/recurrences.ts`;
 the pure recurrence rule and occurrence helpers live in `src/lib/recurrences.ts`.
@@ -169,7 +175,10 @@ converts it to a recurrence instead of keeping a duplicate transaction.
 
 Choose **Edit Recurrence** from a recurrence's detail page to update its transaction fields or
 schedule. Changes apply to all generated occurrences; standalone transactions previously saved
-from individual occurrences stay unchanged. Existing exclusions are preserved, and custom RRULEs
+from individual occurrences stay unchanged. Confirmed and deleted occurrences follow the schedule: if
+it moves, each is linked to the new date in the same month (or week, or year), so that it is not
+generated again (`src/lib/recurrenceMoves.ts`). Changing how often it repeats only matches the dates
+that both schedules have. Existing exclusions are preserved, and custom RRULEs
 can be edited directly when their schedule is not represented by the standard controls.
 
 ## Navigation

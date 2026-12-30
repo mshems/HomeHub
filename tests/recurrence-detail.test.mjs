@@ -146,7 +146,6 @@ test('transaction details delete generated occurrences separately from standalon
   const composable = await readFile(new URL('../src/composables/recurrences.ts', import.meta.url), 'utf8')
   assert.match(composable, /export const useDeleteRecurringOccurrence/)
   assert.match(composable, /getRecurringOccurrenceDeletionUpdates\(occurrence\.recurrenceId, occurrence\.timestamp\)/)
-  assert.match(composable, /excludedOccurrences: undefined/)
 })
 
 test('transaction details can confirm generated occurrences without editing', async () => {

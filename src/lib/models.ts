@@ -21,6 +21,8 @@ export interface IRecurringOccurrence extends ITransaction {
 export interface IRecurringTransaction extends ITransaction {
   rrule: string
   endDate?: number
+  /** The IANA timezone its dates are in, or the viewer's for those saved without one. */
+  timeZone?: string
   excludedOccurrences?: Record<string, true>
   /** Standalone transaction IDs, keyed like `excludedOccurrences`. */
   occurrenceTransactions?: Record<string, string>

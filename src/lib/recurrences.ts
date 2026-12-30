@@ -85,7 +85,8 @@ export const buildRecurrenceRule = (settings: RecurrenceSettings, timestamp: num
 const toRecurringTransaction = (
   { amount, category, name, notes, paid_by, timestamp }: Omit<ITransaction, 'id'>,
   rrule: string,
-  endDate?: number
+  endDate?: number,
+  timeZone?: string
 ): Omit<IRecurringTransaction, 'id'> => ({
   amount,
   category,
@@ -94,7 +95,8 @@ const toRecurringTransaction = (
   paid_by,
   timestamp,
   rrule,
-  ...(endDate !== undefined ? { endDate } : {})
+  ...(endDate !== undefined ? { endDate } : {}),
+  ...(timeZone !== undefined ? { timeZone } : {})
 })
 
 export const buildRecurringTransaction = (
@@ -104,7 +106,7 @@ export const buildRecurringTransaction = (
   const rrule = buildRecurrenceRule(settings, transaction.timestamp)
   const endDate =
     settings.end === 'date' ? DateTime.fromISO(settings.until).endOf('day').toSeconds() : undefined
-  return toRecurringTransaction(transaction, rrule, endDate)
+  return toRecurringTransaction(transaction, rrule, endDate, DateTime.local().zoneName)
 }
 
 const recurrenceSettingsEqual = (first: RecurrenceSettings, second: RecurrenceSettings) =>
@@ -129,8 +131,10 @@ const defaultRecurrenceSettings = (): RecurrenceSettings => ({
 
 export const getRecurrenceEditorState = (transaction: IRecurringTransaction) => {
   const settings = defaultRecurrenceSettings()
-  const { rule, zone } = getRule(transaction)
-  if (!(rule instanceof RRule)) return { settings, custom: true }
+  const parsed = readRule(transaction)
+  // An unreadable rule is shown as it is, so that it can be corrected.
+  if (!parsed || !(parsed.rule instanceof RRule)) return { settings, custom: true }
+  const { rule, zone } = parsed
 
   const options = rule.origOptions
   const frequencies: Partial<Record<Frequency, RecurrenceFrequency>> = {
@@ -197,7 +201,7 @@ export const getRecurrenceEditorState = (transaction: IRecurringTransaction) => 
   return { settings, custom: false }
 }
 
-const updateRecurrenceStart = (rrule: string, timestamp: number) =>
+const updateRecurrenceStart = (rrule: string, timestamp: number, timeZone?: string) =>
   rrule.replace(
     /(^|[\s;])(DTSTART(?:;TZID=([^:;=\s]+))?[:=])(\d{8})(T\d{6})?(Z)?/gi,
     (
@@ -209,7 +213,7 @@ const updateRecurrenceStart = (rrule: string, timestamp: number) =>
       time: string | undefined,
       utc: string | undefined
     ) => {
-      const zone = timezone || (utc ? 'utc' : DateTime.local().zone)
+      const zone = timezone || (utc ? 'utc' : timeZone || DateTime.local().zone)
       const start = DateTime.fromSeconds(timestamp, { zone })
       return `${prefix}${property}${start.toFormat(time ? "yyyyMMdd'T'HHmmss" : 'yyyyMMdd')}${utc ?? ''}`
     }
@@ -227,7 +231,7 @@ export const getRecurringTransactionEdit = (
   if (customRule !== undefined) {
     rrule = customRule.trim()
     if (!rrule) throw new Error('Enter a recurrence rule')
-    if (rrule === original.rrule.trim()) rrule = original.rrule
+    if (rrule === original.rrule?.trim()) rrule = original.rrule
     getRule({ ...original, rrule })
   } else if (previous.custom || !recurrenceSettingsEqual(previous.settings, settings)) {
     const updated = buildRecurringTransaction(transaction, settings)
@@ -244,9 +248,14 @@ export const getRecurringTransactionEdit = (
     )?.[0]
     if (start) rrule = `${start.trim()}\nRRULE:${rrule}`
   }
-  if (transaction.timestamp !== original.timestamp)
-    rrule = updateRecurrenceStart(rrule, transaction.timestamp)
-  return toRecurringTransaction(transaction, rrule, endDate)
+  const moved = transaction.timestamp !== original.timestamp
+  // A date is chosen in the viewer's timezone. Other changes keep the one the dates are already in.
+  const local = DateTime.local().zoneName
+  const timeZone = moved
+    ? local
+    : (original.timeZone ?? (rrule !== original.rrule ? local : undefined))
+  if (moved) rrule = updateRecurrenceStart(rrule, transaction.timestamp, timeZone)
+  return toRecurringTransaction(transaction, rrule, endDate, timeZone)
 }
 
 export const getRecurringTransactionCreationUpdates = (
@@ -279,15 +288,20 @@ const fromRuleDate = (date: Date, zone: string | DateTime['zone']) =>
     { zone }
   )
 
-const getRule = (transaction: IRecurringTransaction) => {
+/** Throws if the rule, its timezone, or its start cannot be read. */
+export const getRule = (transaction: IRecurringTransaction) => {
+  if (!transaction.rrule) throw new Error('Missing recurrence rule')
   const explicitStart = /(?:^|\s)DTSTART(?:;TZID=([^:;=\s]+))?[:=](\d{8}(?:T\d{6})?)(Z)?/i.exec(
     transaction.rrule
   )
-  const zone = explicitStart?.[1] || (explicitStart?.[3] ? 'utc' : DateTime.local().zone)
+  const zone =
+    explicitStart?.[1] ||
+    (explicitStart?.[3] ? 'utc' : transaction.timeZone || DateTime.local().zone)
   if (typeof zone === 'string' && !DateTime.local().setZone(zone).isValid) {
     throw new Error(`Invalid recurrence timezone: ${zone}`)
   }
   const start = DateTime.fromSeconds(transaction.timestamp, { zone })
+  if (!start.isValid) throw new Error('Invalid recurrence start')
   const dateOnlyUntil = /(?:^|[;\s])UNTIL=(\d{8})(?=;|$|\s)/i.exec(transaction.rrule)?.[1]
   const rule = transaction.rrule
     .replace(/(^|\s)(DTSTART(?:;TZID=[^:;=\s]+)?)=/gi, '$1$2:')
@@ -308,8 +322,87 @@ const getRule = (transaction: IRecurringTransaction) => {
   }
 }
 
+const readRule = (transaction: IRecurringTransaction) => {
+  try {
+    return getRule(transaction)
+  } catch {
+    return undefined
+  }
+}
+
+/** Whether the schedule can be read. One that cannot has no occurrences until it is corrected. */
+export const isRecurrenceReadable = (transaction: IRecurringTransaction) => !!readRule(transaction)
+
+/** The schedule in words, if it can be read. */
 export const getRecurringTransactionRuleText = (transaction: IRecurringTransaction) =>
-  getRule(transaction).rule.toText()
+  readRule(transaction)?.rule.toText()
+
+/** Less than half a day, even one shortened by daylight saving, so that only one day can match. */
+const OCCURRENCE_TOLERANCE = 11 * 60 * 60 * 1000
+
+/** Whether a rule can have several occurrences in a day, which only their exact times tell apart. */
+export const repeatsWithinDay = (rule: RRule | RRuleSet) =>
+  rule instanceof RRuleSet ||
+  rule.options.freq > Frequency.DAILY ||
+  [rule.options.byhour, rule.options.byminute, rule.options.bysecond].some(
+    (values) => Array.isArray(values) && values.length > 1
+  )
+
+type OccurrenceRecords = Pick<
+  IRecurringTransaction,
+  'excludedOccurrences' | 'occurrenceTransactions'
+>
+
+/**
+ * Finds the time under which an occurrence was confirmed or deleted. It can be some hours off, as
+ * rules saved without a timezone follow the viewer's, whose daylight saving may differ.
+ */
+const createRecordFinder = (
+  { excludedOccurrences, occurrenceTransactions }: OccurrenceRecords,
+  rule: RRule | RRuleSet | undefined
+) => {
+  const keys = new Set([
+    ...Object.keys(excludedOccurrences ?? {}),
+    ...Object.keys(occurrenceTransactions ?? {})
+  ])
+  const times = rule && !repeatsWithinDay(rule) ? [...keys].map(Number) : []
+  return (timestamp: number): number | undefined => {
+    const key = recurringOccurrenceKey(timestamp)
+    if (keys.has(key)) return timestamp
+    let nearest: number | undefined
+    let distance = OCCURRENCE_TOLERANCE
+    for (const time of times) {
+      const difference = Math.abs(time - Number(key))
+      if (difference > distance) continue
+      nearest = time
+      distance = difference
+    }
+    return nearest === undefined ? undefined : nearest / 1000
+  }
+}
+
+/** The time under which an occurrence was confirmed or deleted, if it was. */
+export const getRecordedOccurrenceTimestamp = (
+  recurrence: IRecurringTransaction,
+  timestamp: number
+) => createRecordFinder(recurrence, readRule(recurrence)?.rule)(timestamp)
+
+/** The time a rule now gives the occurrence recorded at `timestamp`, confirmed or not. */
+export const getScheduledOccurrenceTimestamp = (
+  recurrence: IRecurringTransaction,
+  timestamp: number
+) => {
+  const parsed = readRule(recurrence)
+  if (!parsed) return undefined
+  const tolerance = repeatsWithinDay(parsed.rule) ? 0 : OCCURRENCE_TOLERANCE / 1000
+  const times = expandRecurringTransactions(
+    [{ ...recurrence, excludedOccurrences: undefined, occurrenceTransactions: undefined }],
+    DateTime.fromSeconds(timestamp - tolerance),
+    DateTime.fromSeconds(timestamp + tolerance)
+  ).map((occurrence) => occurrence.timestamp)
+  const distance = (time: number) => Math.abs(time - timestamp)
+  return times.sort((a, b) => distance(a) - distance(b))[0]
+}
 
 export const isRecurringTransactionActive = (
   transaction: IRecurringTransaction,
@@ -317,7 +410,10 @@ export const isRecurringTransactionActive = (
 ) => {
   if (transaction.endDate != null && transaction.endDate <= now.toSeconds()) return false
 
-  const { rule, zone } = getRule(transaction)
+  const parsed = readRule(transaction)
+  // Listed with the active ones, where it will be noticed and corrected.
+  if (!parsed) return true
+  const { rule, zone } = parsed
   if (rule instanceof RRuleSet) {
     if (
       !rule.exrules().length &&
@@ -347,18 +443,23 @@ export const filterRecurringTransactions = (
   )
 }
 
+const isExcluded = ({ excludedOccurrences }: IRecurringTransaction, recorded: number | undefined) =>
+  recorded !== undefined && !!excludedOccurrences?.[recurringOccurrenceKey(recorded)]
+
 // Today's occurrence stays upcoming all day, since only dates are shown.
 export const getNextOccurrenceTimestamp = (
   transaction: IRecurringTransaction,
   now = DateTime.now()
 ) => {
-  if (!isRecurringTransactionActive(transaction, now)) return undefined
-  const { rule, zone } = getRule(transaction)
+  const parsed = readRule(transaction)
+  if (!parsed || !isRecurringTransactionActive(transaction, now)) return undefined
+  const { rule, zone } = parsed
+  const findRecord = createRecordFinder(transaction, rule)
   let date = rule.after(toRuleDate(now.startOf('day').setZone(zone)), true)
   while (date) {
     const timestamp = fromRuleDate(date, zone).toSeconds()
     if (transaction.endDate != null && timestamp > transaction.endDate) return undefined
-    if (!transaction.excludedOccurrences?.[recurringOccurrenceKey(timestamp)]) return timestamp
+    if (!isExcluded(transaction, findRecord(timestamp))) return timestamp
     date = rule.after(date)
   }
   return undefined
@@ -458,18 +559,23 @@ export const isRecurringOccurrence = (
 ) =>
   !!parseRecurringTransactionId(transaction.id) || getOccurrenceReferences(transaction).length > 0
 
-const getExclusionPath = (recurrenceId: string, timestamp: number) =>
+export const getExclusionPath = (recurrenceId: string, timestamp: number) =>
   `${recurrencePath(recurrenceId)}/excludedOccurrences/${recurringOccurrenceKey(timestamp)}`
 
 export const getOccurrenceTransactionPath = (recurrenceId: string, timestamp: number) =>
   `${recurrencePath(recurrenceId)}/occurrenceTransactions/${recurringOccurrenceKey(timestamp)}`
 
 export const getStandaloneOccurrenceId = (
-  recurrence: Pick<IRecurringTransaction, 'occurrenceTransactions'> | null | undefined,
+  recurrence: IRecurringTransaction | null | undefined,
   { recurrenceId, timestamp }: OccurrenceReference
-) =>
-  recurrence?.occurrenceTransactions?.[recurringOccurrenceKey(timestamp)] ??
-  legacyStandaloneRecurringTransactionId(recurrenceId, timestamp)
+) => {
+  const recorded =
+    (recurrence && getRecordedOccurrenceTimestamp(recurrence, timestamp)) ?? timestamp
+  return (
+    recurrence?.occurrenceTransactions?.[recurringOccurrenceKey(recorded)] ??
+    legacyStandaloneRecurringTransactionId(recurrenceId, recorded)
+  )
+}
 
 const occurrence = (
   transaction: IRecurringTransaction,
@@ -487,6 +593,7 @@ const occurrence = (
   }
 }
 
+/** Occurrences from `start` to `end`. Recurrences that cannot be read are left out. */
 export const expandRecurringTransactions = (
   transactions: IRecurringTransaction[],
   start: DateTime,
@@ -494,7 +601,10 @@ export const expandRecurringTransactions = (
 ) => {
   if (start > end) return []
   return transactions.flatMap((transaction) => {
-    const { rule, zone } = getRule(transaction)
+    const parsed = readRule(transaction)
+    if (!parsed) return []
+    const { rule, zone } = parsed
+    const findRecord = createRecordFinder(transaction, rule)
     const endDate =
       transaction.endDate !== undefined ? DateTime.fromSeconds(transaction.endDate) : undefined
     const windowEnd = endDate && endDate < end ? endDate : end
@@ -502,7 +612,7 @@ export const expandRecurringTransactions = (
     return rule
       .between(toRuleDate(start.setZone(zone)), toRuleDate(windowEnd.setZone(zone)), true)
       .map((date) => fromRuleDate(date, zone).toSeconds())
-      .filter((timestamp) => !transaction.excludedOccurrences?.[recurringOccurrenceKey(timestamp)])
+      .filter((timestamp) => !isExcluded(transaction, findRecord(timestamp)))
       .filter((timestamp) => !endDate || timestamp <= endDate.toSeconds())
       .map((timestamp) => occurrence(transaction, timestamp))
   })
@@ -537,13 +647,15 @@ export const getRecurringOccurrenceUpdates = (
   transaction: Omit<ITransaction, 'id'>
 ) => {
   const { amount, category, name, notes, paid_by, timestamp: transactionTimestamp } = transaction
+  // The database rejects undefined values.
+  const fields = Object.fromEntries(
+    Object.entries({ amount, category, name, notes, paid_by }).filter(
+      ([, value]) => value !== undefined
+    )
+  )
   return {
     [transactionPath(transactionId)]: {
-      ...(amount !== undefined ? { amount } : {}),
-      category,
-      name,
-      notes,
-      paid_by,
+      ...fields,
       timestamp: transactionTimestamp,
       confirmed: true,
       recurrenceId,

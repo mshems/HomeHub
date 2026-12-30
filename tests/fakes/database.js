@@ -19,7 +19,16 @@ const assign = (node, [segment, ...rest], value) => {
   return result
 }
 
+// Like the real database, which throws rather than dropping them.
+const rejectUndefined = (value, path) => {
+  if (value === undefined) throw new Error(`values argument contains undefined in property '${path}'`)
+  if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) rejectUndefined(child, `${path}/${key}`)
+  }
+}
+
 const write = (path, value) => {
+  rejectUndefined(value, path)
   root = assign(root, path.split('/').filter(Boolean), structuredClone(value))
 }
 
