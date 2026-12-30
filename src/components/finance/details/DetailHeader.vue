@@ -4,7 +4,7 @@ import { Repeat2 } from 'lucide-vue-next'
 import CategoryTile from '@/components/ui/icon/CategoryTile.vue'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 
-// A series is labelled, to tell it apart from a single transaction.
+// A series is labelled, to tell it apart from a single transaction. The label links to all of them.
 defineProps<{ title: string; categoryId?: string; series?: boolean; loading?: boolean }>()
 </script>
 
@@ -18,12 +18,13 @@ defineProps<{ title: string; categoryId?: string; series?: boolean; loading?: bo
         <SkeletonText v-if="loading" class="w-48" />
         <template v-else>{{ title }}</template>
       </h1>
-      <p
+      <RouterLink
         v-if="series"
-        class="text-muted-foreground font-regular flex items-center gap-1.5 font-serif text-sm"
+        :to="{ name: 'recurrences' }"
+        class="text-muted-foreground font-regular hover:text-accent-typography focus-visible:ring-ring flex w-fit items-center gap-1.5 rounded-sm font-serif text-sm focus-visible:ring-2 focus-visible:outline-hidden"
       >
         <Repeat2 class="size-4" aria-hidden="true" />Recurring series
-      </p>
+      </RouterLink>
     </div>
   </div>
 </template>

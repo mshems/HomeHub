@@ -101,12 +101,23 @@ const toRecurringTransaction = (
 
 export const buildRecurringTransaction = (
   transaction: Omit<ITransaction, 'id'>,
-  settings: RecurrenceSettings
+  settings: RecurrenceSettings,
+  customRule?: string
 ): Omit<IRecurringTransaction, 'id'> => {
+  const timeZone = DateTime.local().zoneName
+  if (customRule !== undefined) {
+    const written = customRule.trim()
+    if (!written) throw new Error('Enter a recurrence rule')
+    // A start written in the rule follows the chosen date, as it does when a series is moved.
+    const rrule = updateRecurrenceStart(written, transaction.timestamp, timeZone)
+    const recurring = toRecurringTransaction(transaction, rrule, undefined, timeZone)
+    getRule({ ...recurring, id: '' })
+    return recurring
+  }
   const rrule = buildRecurrenceRule(settings, transaction.timestamp)
   const endDate =
     settings.end === 'date' ? DateTime.fromISO(settings.until).endOf('day').toSeconds() : undefined
-  return toRecurringTransaction(transaction, rrule, endDate, DateTime.local().zoneName)
+  return toRecurringTransaction(transaction, rrule, endDate, timeZone)
 }
 
 const recurrenceSettingsEqual = (first: RecurrenceSettings, second: RecurrenceSettings) =>

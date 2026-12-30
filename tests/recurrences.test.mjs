@@ -19,6 +19,7 @@ const {
   buildRecurringTransaction,
   expandRecurringTransactions,
   filterRecurringTransactions,
+  getNextOccurrenceTimestamp,
   getRecurrenceEditorState,
   getRecurringOccurrenceDeletionUpdates,
   getRecurringOccurrenceUnconfirmationUpdates,
@@ -112,6 +113,46 @@ test('builds recurrence rules from optional editor settings', () => {
     buildRecurrenceRule(recurrenceSettings({ frequency: 'YEARLY' }), timestamp),
     'FREQ=YEARLY'
   )
+})
+
+test('the next occurrence can be opened by its ID, even after an earlier one is confirmed', () => {
+  const now = date(2024, 2, 1)
+  const confirmed = date(2024, 2, 15).toSeconds()
+  const recurrence = transaction({
+    excludedOccurrences: { [recurringOccurrenceKey(confirmed)]: true },
+    occurrenceTransactions: { [recurringOccurrenceKey(confirmed)]: 'saved' }
+  })
+  for (const [item, day] of [
+    [transaction(), '2024-02-15'],
+    [recurrence, '2024-03-15']
+  ]) {
+    const id = recurringTransactionId(item.id, getNextOccurrenceTimestamp(item, now))
+    const { timestamp } = parseRecurringTransactionId(id)
+    const found = getRecurringTransactionOccurrence(item, timestamp)
+    assert.equal(found.id, id)
+    assert.equal(DateTime.fromSeconds(found.timestamp).toISODate(), day)
+  }
+})
+
+test('creates a recurrence from a rule written by hand', () => {
+  const { id, rrule, ...recurring } = transaction()
+  const build = (rule) => buildRecurringTransaction(recurring, recurrenceSettings(), rule)
+  const created = build(' FREQ=MONTHLY;BYDAY=2FR;COUNT=2 ')
+  assert.equal(created.rrule, 'FREQ=MONTHLY;BYDAY=2FR;COUNT=2')
+  assert.equal(created.endDate, undefined)
+  assert.deepEqual(
+    expand([{ id: 'rent', ...created }], date(2024, 1, 1), date(2024, 12, 31)).map((item) =>
+      DateTime.fromSeconds(item.timestamp).toISODate()
+    ),
+    ['2024-02-09', '2024-03-08']
+  )
+  // Its start follows the chosen date.
+  assert.equal(
+    build('DTSTART:20200101T120000\nRRULE:FREQ=MONTHLY').rrule,
+    'DTSTART:20240115T120000\nRRULE:FREQ=MONTHLY'
+  )
+  assert.throws(() => build('  '), /Enter a recurrence rule/)
+  assert.throws(() => build('every other friday'))
 })
 
 test('supports optional end dates and occurrence counts and rejects invalid settings', () => {
