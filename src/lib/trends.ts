@@ -69,7 +69,7 @@ export const getSpendingTrend = (
   transactions: ITransaction[],
   categories: ICategory[],
   count: number,
-  now = DateTime.now()
+  now: DateTime = DateTime.now()
 ) => {
   const length = count + 1
   const months = Array.from({ length }, (_, index) =>

@@ -70,6 +70,10 @@ test('recurrence list items link to the detail route and preserve IDs', async ()
     addEventListener() {},
     removeEventListener() {}
   }
+  const previousDocument = globalThis.document
+  const previousHistory = globalThis.history
+  globalThis.document = { addEventListener() {}, removeEventListener() {} }
+  globalThis.history = globalThis.window.history
   try {
     const { default: router } = await server.ssrLoadModule('/src/router/index.ts')
     const route = router.resolve({ name: 'recurrence-detail', params: { id: 'rent/home' } })
@@ -81,6 +85,10 @@ test('recurrence list items link to the detail route and preserve IDs', async ()
   } finally {
     if (previousWindow === undefined) delete globalThis.window
     else globalThis.window = previousWindow
+    if (previousDocument === undefined) delete globalThis.document
+    else globalThis.document = previousDocument
+    if (previousHistory === undefined) delete globalThis.history
+    else globalThis.history = previousHistory
   }
 })
 

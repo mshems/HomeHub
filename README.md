@@ -5,7 +5,7 @@ and Tailwind, and keeps its data in Firebase Realtime Database.
 
 ## Project Setup
 
-Use Node 20 or later.
+Use Node 24 (24.12 or later); with nvm, run `nvm use`.
 
 ```sh
 npm install
@@ -33,7 +33,7 @@ npm run dev
 Run the whole app on sample data, without Firebase, an API key, or `src/credentials.ts`. It never
 reads or writes real data.
 
-1. While online, install the dependencies once (Node 20 or later):
+1. While online, install the dependencies once (Node 24.12 or later):
 
    ```sh
    npm install

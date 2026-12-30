@@ -43,7 +43,7 @@ const { containerEl, contentEl } = usePeriodSwipe((step) =>
       <PeriodNav :date="weekStart" unit="week" @change="show" />
     </PageHeader>
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <template v-for="day in dates" :key="day">
+      <template v-for="day in dates" :key="day ?? undefined">
         <MealPrepDay v-if="day" :day="day" />
       </template>
     </div>

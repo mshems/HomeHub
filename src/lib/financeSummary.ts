@@ -41,7 +41,7 @@ export const getPeriodTotals = (transactions: ITransaction[], start: DateTime, e
 export const getSpendingPace = (
   transactions: ITransaction[],
   budget: number,
-  today = DateTime.now()
+  today: DateTime = DateTime.now()
 ) => {
   const days = today.daysInMonth!
   const spent = new Array<number>(days + 1).fill(0)

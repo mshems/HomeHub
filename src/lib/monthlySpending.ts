@@ -32,7 +32,9 @@ export const findSegment = (amounts: number[], value: number) => {
 
 export const getMonthlySpendingQuarters = (
   transactions: ITransaction[],
-  month = transactions.length ? DateTime.fromSeconds(transactions[0].timestamp) : DateTime.local()
+  month: DateTime = transactions.length
+    ? DateTime.fromSeconds(transactions[0].timestamp)
+    : DateTime.local()
 ) => {
   const days = month.daysInMonth ?? 31
   const ranges = [
