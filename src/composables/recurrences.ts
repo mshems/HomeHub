@@ -5,7 +5,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useDatabase } from 'vuefire'
 
 import type { IRecurringTransaction, ITransaction } from '@/lib/models'
-import { getOccurrenceMoves, getOccurrenceMoveUpdates } from '@/lib/recurrenceMoves'
+import { getOccurrenceChanges, getOccurrenceChangeUpdates } from '@/lib/recurrenceChanges'
 import {
   expandRecurringTransactions,
   getOccurrenceReferences,
@@ -55,10 +55,10 @@ export const useUpdateRecurringTransaction = () => {
   return async (id: string, transaction: Omit<IRecurringTransaction, 'id'>) => {
     const original = await getOccurrenceRecurrence(db, id)
     if (!original) throw new Error('Recurring transaction not found')
-    // What was confirmed or deleted follows the schedule, or it would be generated again.
-    const moves = getOccurrenceMoves(original, { ...transaction, id })
+    // What was confirmed or deleted follows the schedule, and no past dates are added.
+    const changes = getOccurrenceChanges(original, { ...transaction, id })
     const standaloneIds = await Promise.all(
-      moves.map(async ({ from }) => {
+      changes.moves.map(async ({ from }) => {
         const standaloneId = getStandaloneOccurrenceId(original, {
           recurrenceId: id,
           timestamp: from
@@ -77,7 +77,7 @@ export const useUpdateRecurringTransaction = () => {
       ...Object.fromEntries(
         Object.entries(values).map(([field, value]) => [`${recurrencePath(id)}/${field}`, value])
       ),
-      ...getOccurrenceMoveUpdates(original, moves, standaloneIds)
+      ...getOccurrenceChangeUpdates(original, changes, standaloneIds)
     })
   }
 }

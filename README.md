@@ -177,8 +177,9 @@ Choose **Edit Recurrence** from a recurrence's detail page to update its transac
 schedule. Changes apply to all generated occurrences; standalone transactions previously saved
 from individual occurrences stay unchanged. Confirmed and deleted occurrences follow the schedule: if
 it moves, each is linked to the new date in the same month (or week, or year), so that it is not
-generated again (`src/lib/recurrenceMoves.ts`). Changing how often it repeats only matches the dates
-that both schedules have. Existing exclusions are preserved, and custom RRULEs
+generated again (`src/lib/recurrenceChanges.ts`). Changing how often it repeats only matches the dates
+that both schedules have. Dates before today that the old schedule did not have are left out, so a
+change never adds unconfirmed occurrences to the past. Existing exclusions are preserved, and custom RRULEs
 can be edited directly when their schedule is not represented by the standard controls.
 
 ## Navigation

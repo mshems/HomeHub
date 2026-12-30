@@ -1,6 +1,6 @@
 import { DateTime, Settings } from 'luxon'
 import assert from 'node:assert/strict'
-import { afterEach, after, beforeEach, test } from 'node:test'
+import { after, afterEach, beforeEach, mock, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
@@ -65,10 +65,12 @@ const occurrenceDays = () =>
 
 beforeEach(() => {
   Settings.defaultZone = NEW_YORK
+  mock.timers.enable({ apis: ['Date'], now: DateTime.fromISO('2026-06-20T12:00').toMillis() })
   store.reset()
   store.write(path, rent())
 })
 afterEach(() => {
+  mock.timers.reset()
   Settings.defaultZone = 'system'
 })
 
@@ -100,7 +102,7 @@ test('an unreadable rule can be corrected in the editor', async () => {
   const { settings } = lib.getRecurrenceEditorState(original)
   assert.throws(() => lib.getRecurringTransactionEdit(original, original, settings, 'FREQ=NOPE'))
   await update('rent', lib.getRecurringTransactionEdit(original, original, settings, 'FREQ=MONTHLY'))
-  assert.equal(generated().length, 6)
+  assert.deepEqual(days(undefined, '2026-01-01', '2026-08-30'), ['2026-07-15', '2026-08-15'])
 })
 
 test('confirmed payments are not generated again when the start date moves', async () => {
@@ -237,4 +239,72 @@ test('an occurrence can be confirmed when its recurrence has no notes or payer',
   const saved = store.read(`data/finance/transactions/${id}`)
   assert.equal(saved.name, 'Rent')
   assert.ok(!('notes' in saved) && !('paid_by' in saved))
+})
+
+// Past dates still to confirm, as of the day set above.
+const pastDays = () => days(undefined, '2025-01-01', '2026-06-20')
+
+test('changing how often a series repeats adds no past dates', async () => {
+  for (const settings of [{ frequency: 'WEEKLY' }, { frequency: 'DAILY' }]) {
+    store.write(path, rent())
+    await remove(lib.recurringTransactionId('rent', at('2026-02-15T12:00')))
+    const before = pastDays()
+    await edit({}, settings)
+    // Those that were waiting to be confirmed still are, on the days both schedules have.
+    assert.ok(pastDays().length)
+    assert.ok(pastDays().every((day) => before.includes(day)))
+    assert.ok(days(undefined, '2026-06-20', '2026-07-20').length >= 4)
+  }
+})
+
+test('starting a series earlier adds no past dates', async () => {
+  await confirmAll()
+  await edit({ timestamp: at('2025-03-15T12:00') })
+  assert.deepEqual(pastDays(), [])
+  assert.deepEqual(days(undefined, '2026-06-20', '2026-08-30'), ['2026-07-15', '2026-08-15'])
+})
+
+test('past dates waiting to be confirmed move with the series', async () => {
+  await confirmAll(4)
+  await edit({ timestamp: at('2026-01-10T12:00') })
+  assert.deepEqual(pastDays(), ['2026-05-10', '2026-06-10'])
+})
+
+test('a date still to come does not move into the past', async () => {
+  store.write(path, rent({ timestamp: at('2026-01-28T12:00') }))
+  await edit({ timestamp: at('2026-01-10T12:00') })
+  assert.equal(pastDays().at(-1), '2026-05-10')
+  assert.equal(days(undefined, '2026-06-20', '2026-07-20')[0], '2026-07-10')
+  // Nor does undoing that hide it.
+  await edit({ timestamp: at('2026-01-28T12:00') })
+  assert.equal(days(undefined, '2026-06-20', '2026-07-20')[0], '2026-06-28')
+})
+
+test('a payment made this month is not due again when the series moves later', async () => {
+  await confirmAll()
+  await edit({ timestamp: at('2026-01-28T12:00') })
+  assert.equal(days(undefined, '2026-06-20', '2026-07-30')[0], '2026-07-28')
+})
+
+test('resuming an ended series does not fill the gap', async () => {
+  store.write(path, rent({ endDate: at('2026-03-01T12:00') }))
+  const before = pastDays()
+  await edit({}, { end: 'never' })
+  assert.equal(stored().endDate, undefined)
+  assert.deepEqual(pastDays(), before)
+  assert.equal(days(undefined, '2026-06-20', '2026-07-20')[0], '2026-07-15')
+})
+
+test('custom and corrected rules add no past dates', async () => {
+  for (const [from, to] of [
+    ['FREQ=MONTHLY', 'FREQ=DAILY;BYHOUR=9,15'],
+    ['FREQ=NOPE', 'FREQ=MONTHLY']
+  ]) {
+    store.write(path, rent({ rrule: from }))
+    const original = stored()
+    const { settings } = lib.getRecurrenceEditorState(original)
+    await update('rent', lib.getRecurringTransactionEdit(original, original, settings, to))
+    assert.deepEqual(pastDays(), [], to)
+    assert.ok(days(undefined, '2026-06-20', '2026-07-20').length)
+  }
 })
