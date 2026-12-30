@@ -35,10 +35,9 @@ export const signInWithEmailAndPassword = async (
   email: string,
   password: string
 ) => {
-  if (!Object.values(previewUsers).some((user) => user.email === email)) {
-    throw authError('auth/user-not-found')
-  }
-  if (password !== PREVIEW_PASSWORD) throw authError('auth/wrong-password')
+  const known = Object.values(previewUsers).some((user) => user.email === email)
+  // Like Firebase, without telling which of the two is wrong.
+  if (!known || password !== PREVIEW_PASSWORD) throw authError('auth/invalid-credential')
   setUser({ email })
   return { user: { email } }
 }

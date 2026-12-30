@@ -1,4 +1,3 @@
-import { DateTime } from 'luxon'
 import {
   createRouter,
   createWebHistory,
@@ -8,6 +7,7 @@ import {
 import { getCurrentUser } from 'vuefire'
 
 import { isConsumedEntry } from '@/composables/navigation'
+import { getDayQuery, getMonthQuery } from '@/lib/dateQuery'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -62,7 +62,7 @@ const router = createRouter({
       meta: { requiresAuth: true, section: 'mealprep', title: 'Meal Prep' },
       component: () => import('@/views/mealprep/MealPrepView.vue'),
       props: (route) => ({
-        d: route.query.d || DateTime.now().startOf('week').toISODate()
+        d: getDayQuery(route.query)
       })
     },
     {
@@ -135,10 +135,7 @@ const router = createRouter({
       path: '/finance/budgets',
       name: 'budgets',
       meta: { requiresAuth: true, section: 'finance', title: 'Budget' },
-      props: (route) => ({
-        m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
-        y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
-      }),
+      props: (route) => getMonthQuery(route.query),
       component: () => import('@/views/finance/budgets/BudgetsView.vue')
     },
     {
@@ -147,8 +144,7 @@ const router = createRouter({
       meta: { requiresAuth: true, section: 'finance', title: 'Category' },
       props: (route) => ({
         id: route.params.id,
-        m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
-        y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
+        ...getMonthQuery(route.query)
       }),
       component: () => import('@/views/finance/budgets/CategoryDetailView.vue')
     },
@@ -161,10 +157,7 @@ const router = createRouter({
           path: '',
           name: 'transactions-list',
           meta: { title: 'Transactions' },
-          props: (route) => ({
-            m: route.query.m ? Number.parseInt(route.query.m.toString()) : DateTime.now().month,
-            y: route.query.y ? Number.parseInt(route.query.y.toString()) : DateTime.now().year
-          }),
+          props: (route) => getMonthQuery(route.query),
           component: () => import('@/views/finance/transactions/TransactionsView.vue')
         },
         {

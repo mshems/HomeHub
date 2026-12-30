@@ -5,7 +5,15 @@ import { useDbList, useDbObject } from './rtdb'
 import { useUser } from './users'
 import { useArrayReduce } from '@vueuse/core'
 import { DateTime } from 'luxon'
-import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import {
+  computed,
+  effectScope,
+  shallowRef,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+  type Ref
+} from 'vue'
 
 import { balanceType, getTransactionAmount } from '@/lib/balance'
 import { filterTransactions, type Filters } from '@/lib/filters'
@@ -43,30 +51,79 @@ export const useTransactionDetails = (id: string) => {
 /** The means to change transactions, without loading them. */
 export const useTransactions = () => useCollectionWriter(TRANSACTIONS)
 
+/** More missing years in a row than this are loaded as one, as most will be empty. */
+const MAX_SEPARATE_YEARS = 5
+
+/** Splits the years from `first` to `last` that are not in `loaded` into ranges to load. */
+const getMissingYears = (
+  first: number,
+  last: number,
+  loaded: { first: number; last: number }[]
+) => {
+  const runs: { first: number; last: number }[] = []
+  for (let year = first; year <= last; year++) {
+    if (loaded.some((range) => range.first <= year && year <= range.last)) continue
+    const run = runs[runs.length - 1]
+    if (run?.last === year - 1) run.last = year
+    else runs.push({ first: year, last: year })
+  }
+  return runs.flatMap((run) => {
+    const length = run.last - run.first + 1
+    if (length > MAX_SEPARATE_YEARS) return [run]
+    return Array.from({ length }, (_, index) => ({
+      first: run.first + index,
+      last: run.first + index
+    }))
+  })
+}
+
 /**
- * Transactions from `start` on, with recurring ones up to `end`. Standalone ones can be later.
+ * Transactions from `start` on, with recurring ones up to `end`. Standalone ones can be later, up to
+ * the end of a year.
  *
- * Whole years are loaded, so that pages share what is loaded and paging by month rarely waits.
+ * Each year is loaded on its own, once, so that pages share what is loaded, paging by month rarely
+ * waits, and an old month does not load every year since.
  */
 export const useTransactionsInWindow = (
   start: MaybeRefOrGetter<DateTime>,
   end: MaybeRefOrGetter<DateTime>
 ) => {
-  // Only ever goes further back, so that paging back and forth does not load a year again.
-  const from = computed<number>((earliest) =>
-    Math.min(toValue(start).startOf('year').toSeconds(), earliest ?? Infinity)
+  const scope = effectScope()
+  const years = shallowRef<
+    { first: number; last: number; list: ReturnType<typeof useDbList<ITransaction>> }[]
+  >([])
+  const load = (range: { first: number; last: number }) => ({
+    ...range,
+    list: useDbList<ITransaction>(TRANSACTIONS, {
+      by: 'timestamp',
+      from: DateTime.local(range.first).toSeconds(),
+      to: DateTime.local(range.last).endOf('year').toSeconds()
+    })
+  })
+  watch(
+    [() => toValue(start).year, () => toValue(end).year],
+    ([first, last]) => {
+      const missing = getMissingYears(first, last, years.value)
+      if (!missing.length) return
+      const added = scope.run(() => missing.map(load))!
+      years.value = [...years.value, ...added].sort((a, b) => a.first - b.first)
+    },
+    { immediate: true }
   )
-  const transactions = useDbList<ITransaction>(TRANSACTIONS, { by: 'timestamp', from })
   const recurrences = useRecurringTransactionsInWindow(start, end)
   const data = computed(() => {
     // Without this, the start of the year would be missing its recurring transactions.
     const first = toValue(start).toSeconds()
     return [
-      ...transactions.value.filter(({ timestamp }) => timestamp >= first),
+      ...years.value.flatMap(({ list }) =>
+        list.value.filter(({ timestamp }) => timestamp >= first)
+      ),
       ...recurrences.data.value
     ]
   })
-  const pending = computed(() => transactions.pending.value || recurrences.pending.value)
+  const pending = computed(
+    () => years.value.some(({ list }) => list.pending.value) || recurrences.pending.value
+  )
   return { data, pending }
 }
 

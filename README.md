@@ -228,8 +228,8 @@ Detail and edit pages have a back link named for the page you came from.
 
 Transfers (the `transfer` category) count as neither spending nor income in these totals.
 
-Transactions are loaded a year or more at a time, and by recurrence on a recurrence's page. The
-database rules must index both fields, or the app downloads every transaction:
+Transactions are loaded by the year, for the years a page shows, and by recurrence on a recurrence's
+page. The database rules must index both fields, or the app downloads every transaction:
 `".indexOn": ["timestamp", "recurrenceId"]` under `data/finance/transactions`.
 
 Budgets are read from `data/finance/budgets/<key>` as `{ name, amount }`: the key `spending` is the

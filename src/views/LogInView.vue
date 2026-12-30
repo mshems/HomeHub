@@ -44,6 +44,8 @@ const onLogin = () => {
     .catch((err) => {
       const code = err.code
       switch (code) {
+        // Projects that protect emails from being guessed only report the first of these.
+        case 'auth/invalid-credential':
         case 'auth/user-not-found':
         case 'auth/wrong-password':
           error.value = 'Invalid email or password'
