@@ -6,7 +6,6 @@ import { useRoute } from 'vue-router'
 
 import MonthHeader from '@/components/finance/MonthHeader.vue'
 import MonthPageHeader from '@/components/finance/MonthPageHeader.vue'
-import MonthTotals from '@/components/finance/MonthTotals.vue'
 import MonthlySpendingBar from '@/components/finance/charts/MonthlySpendingBar.vue'
 import FilterStatusRow from '@/components/finance/filters/FilterStatusRow.vue'
 import TransactionFilters from '@/components/finance/filters/TransactionFilters.vue'
@@ -21,7 +20,6 @@ import { useMonthPaging } from '@/composables/monthPaging'
 import { useHistoryState } from '@/composables/navigation'
 import { useTransactionsInWindow, useFilteredTransactions } from '@/composables/transactions'
 import { useUsersList } from '@/composables/users'
-import { getPeriodTotals } from '@/lib/financeSummary'
 
 const props = defineProps({
   m: {
@@ -49,9 +47,6 @@ const { transactions: monthTx } = useFilteredTransactions(
     byMonth: { month, year }
   }).filters
 )
-const totals = computed(() =>
-  getPeriodTotals(monthTx.value, date.value.startOf('month'), date.value.endOf('month'))
-)
 
 // A category can be preselected by the link that led here.
 const route = useRoute()
@@ -76,13 +71,6 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
     <MonthHeader :date="date" @onChange="show" />
 
     <div ref="contentEl" class="flex flex-col gap-4 overflow-hidden">
-      <MonthTotals
-        :income="totals.income"
-        :spent="totals.spent"
-        :net="totals.net"
-        :loading="pending"
-      />
-
       <MonthlySpendingBar
         :transactions="monthTx"
         :month="date"

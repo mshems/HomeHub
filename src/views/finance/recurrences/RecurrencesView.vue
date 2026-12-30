@@ -2,7 +2,6 @@
 import { computed, ref, unref } from 'vue'
 
 import FinanceHeader from '@/components/finance/FinanceHeader.vue'
-import MonthTotals from '@/components/finance/MonthTotals.vue'
 import FilterStatusRow from '@/components/finance/filters/FilterStatusRow.vue'
 import RecurrenceFilters from '@/components/finance/filters/RecurrenceFilters.vue'
 import FinanceListSkeleton from '@/components/finance/lists/FinanceListSkeleton.vue'
@@ -23,7 +22,6 @@ import {
 } from '@/lib/recurrences'
 
 const recurrences = useRecurringTransactionsList()
-const committed = computed(() => getMonthlyCommitment(recurrences.value))
 const { error, pending } = recurrences
 const categories = useCategoriesList()
 const filterContext = useFilters({ byRecurrenceStatus: { status: 'active' } })
@@ -50,14 +48,6 @@ const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurre
         :to="{ name: 'transaction-edit', query: { recurring: '1' } }"
       />
     </FinanceHeader>
-    <MonthTotals
-      v-if="pending || committed.income || committed.spent"
-      :income="committed.income"
-      :spent="-committed.spent"
-      :loading="pending"
-      hideEmpty
-      perMonth
-    />
     <Card>
       <CardContent class="flex flex-col gap-2 p-2">
         <RecurrenceFilters
