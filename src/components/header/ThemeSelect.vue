@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useColorMode } from '@vueuse/core'
-import { Palette } from 'lucide-vue-next'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +9,8 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 
+import HeaderIcon from './HeaderIcon.vue'
+
 const mode = useColorMode()
 </script>
 
@@ -17,7 +18,7 @@ const mode = useColorMode()
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <Button variant="ghost" size="icon">
-        <Palette />
+        <HeaderIcon name="palette" />
         <span class="sr-only">Toggle theme</span>
       </Button>
     </DropdownMenuTrigger>

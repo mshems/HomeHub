@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { User, LogIn } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAuth } from '@/composables/auth'
+
+import HeaderIcon from './HeaderIcon.vue'
 
 const router = useRouter()
 
@@ -20,7 +21,7 @@ const onLogOut = () => {
   <template v-if="signedOut">
     <Button variant="ghost" size="icon" as-child>
       <RouterLink :to="{ name: 'login' }" aria-label="Log in">
-        <LogIn />
+        <HeaderIcon name="log-in" />
       </RouterLink>
     </Button>
   </template>
@@ -28,7 +29,7 @@ const onLogOut = () => {
     <Popover>
       <PopoverTrigger as-child>
         <Button variant="ghost" size="icon" aria-label="Account">
-          <User />
+          <HeaderIcon name="user" />
         </Button>
       </PopoverTrigger>
       <PopoverContent class="mx-8 border-none">
@@ -36,7 +37,7 @@ const onLogOut = () => {
           <div class="flex items-center gap-3">
             <Avatar size="base" class="bg-primary">
               <AvatarFallback>
-                <User class="text-primary-foreground" />
+                <HeaderIcon name="user" class="text-primary-foreground" />
               </AvatarFallback>
             </Avatar>
             <div>

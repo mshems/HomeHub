@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ChefHat, House, LayoutGrid, UtensilsCrossed, Wallet } from 'lucide-vue-next'
 import { useRoute } from 'vue-router'
 
 import { Button } from '@/components/ui/button'
@@ -11,13 +10,15 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/composables/auth'
 
+import HeaderIcon, { type HeaderIconName } from './HeaderIcon.vue'
+
 withDefaults(defineProps<{ placement?: 'header' | 'mobile' }>(), { placement: 'header' })
 
-const sections = [
-  { key: 'home', label: 'Home', icon: House, to: { name: 'dashboard' } },
-  { key: 'finance', label: 'Finance', icon: Wallet, to: { name: 'finance' } },
-  { key: 'recipes', label: 'Recipes', icon: ChefHat, to: { name: 'recipes-list' } },
-  { key: 'mealprep', label: 'Meals', icon: UtensilsCrossed, to: { name: 'meal-prep' } }
+const sections: { key: string; label: string; icon: HeaderIconName; to: { name: string } }[] = [
+  { key: 'home', label: 'Home', icon: 'house', to: { name: 'dashboard' } },
+  { key: 'finance', label: 'Finance', icon: 'wallet', to: { name: 'finance' } },
+  { key: 'recipes', label: 'Recipes', icon: 'chef-hat', to: { name: 'recipes-list' } },
+  { key: 'mealprep', label: 'Meals', icon: 'utensils-crossed', to: { name: 'meal-prep' } }
 ]
 
 const route = useRoute()
@@ -39,7 +40,7 @@ const onSelect = (isCurrent: boolean) => {
         class="data-[state=open]:bg-foreground/10 sm:hidden"
         aria-label="Navigation"
       >
-        <LayoutGrid />
+        <HeaderIcon name="layout-grid" />
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent
@@ -64,7 +65,7 @@ const onSelect = (isCurrent: boolean) => {
           :aria-current="route.meta.section === section.key ? 'page' : undefined"
           @click="onSelect(route.name === section.to.name)"
         >
-          <component :is="section.icon" class="size-5" />
+          <HeaderIcon :name="section.icon" class="size-5" />
           {{ section.label }}
         </RouterLink>
       </DropdownMenuItem>
@@ -95,7 +96,7 @@ const onSelect = (isCurrent: boolean) => {
           }
         "
       >
-        <component :is="section.icon" class="size-4" />
+        <HeaderIcon :name="section.icon" class="size-4" />
         {{ section.label }}
       </a>
     </RouterLink>
