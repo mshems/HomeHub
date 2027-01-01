@@ -50,12 +50,14 @@ export interface IBudget {
   amount: number
 }
 
+/** @deprecated Only for `IRecipe.ingredients`, which is unused. */
 export interface IIngredient {
   name: string
   quantity: string | undefined
   unit: string | undefined
 }
 
+/** @deprecated Only for `IRecipe.steps`, which is unused. */
 export interface IStep {
   text: string
 }
@@ -64,8 +66,11 @@ export interface IRecipe {
   id: string
   title: string
   favorite: boolean
-  ingredients: IIngredient[]
-  steps: IStep[]
+  /** @deprecated Unused. Ingredients are part of `body`; older recipes may still have this saved. */
+  ingredients?: IIngredient[]
+  /** @deprecated Unused. Steps are part of `body`; older recipes may still have this saved. */
+  steps?: IStep[]
+  /** The whole recipe, ingredients and steps included, as the HTML written by the text editor. */
   body: string
   image: string | undefined
   link: string | undefined
