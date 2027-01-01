@@ -88,10 +88,11 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
             :filterContext="filterContext"
           />
           <FilterStatusRow
-            v-if="filterContext.hasFilters()"
-            :label="`${displayedTx.length} transactions`"
+            :label="`${displayedTx.length} ${displayedTx.length === 1 ? 'transaction' : 'transactions'}`"
             :total="displayedTotal"
-            :showClear="filtersOpen"
+            :active="filterContext.hasFilters()"
+            :loading="pending"
+            :showClear="filterContext.hasFilters() && filtersOpen"
             @clear="filterContext.clearFilters"
           />
 

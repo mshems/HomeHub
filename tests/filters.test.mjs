@@ -125,12 +125,35 @@ test('the clear button covers every filter and moves while the filters are open'
     'utf8'
   )
   assert.match(view, /v-model:open="filtersOpen"/)
-  assert.match(view, /<FilterStatusRow[\s\S]*?:showClear="filtersOpen"/)
+  assert.match(view, /<FilterStatusRow[\s\S]*?:showClear="filterContext\.hasFilters\(\) && filtersOpen"/)
   const row = await readFile(
     new URL('../src/components/finance/filters/FilterStatusRow.vue', import.meta.url),
     'utf8'
   )
   assert.match(row, /v-if="showClear"[^>]*aria-label="Clear filters"[\s\S]*:balance="total"/)
+})
+
+test('the status row is accented only while filters are selected, and the net keeps its color', async () => {
+  const { default: FilterStatusRow } = await server.ssrLoadModule(
+    '/src/components/finance/filters/FilterStatusRow.vue'
+  )
+  const render = (props) =>
+    renderToString(
+      createSSRApp(FilterStatusRow, {
+        label: '3 transactions',
+        total: 100,
+        showClear: false,
+        ...props
+      })
+    )
+  const filtered = await render({ active: true })
+  assert.match(filtered, /bg-accent/)
+  assert.doesNotMatch(filtered, /bg-muted/)
+  const unfiltered = await render({ active: false })
+  assert.match(unfiltered, /bg-muted/)
+  assert.doesNotMatch(unfiltered, /bg-accent/)
+  for (const html of [filtered, unfiltered]) assert.match(html, /bg-positive/)
+  assert.doesNotMatch(await render({ active: false, loading: true }), /3 transactions|bg-positive/)
 })
 
 test('unconfirmed transactions are the generated occurrences not confirmed yet', () => {
