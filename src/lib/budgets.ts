@@ -90,8 +90,7 @@ export const getCategoryStats = (
   transactions: ITransaction[],
   category: string,
   month: DateTime,
-  months: number,
-  now = DateTime.now()
+  months: number
 ) => {
   const own = transactions.filter((transaction) => transaction.category === category)
   const trend =
@@ -104,10 +103,8 @@ export const getCategoryStats = (
     .map(getCategoryAmount)
     .filter((amount) => amount > 0)
 
-  // Scheduled transactions are not recent until their day comes.
-  const latest = Math.min(end.toSeconds(), now.toSeconds())
-  const past = own
-    .filter(({ timestamp }) => timestamp <= latest)
+  const listed = own
+    .filter(({ timestamp }) => timestamp <= end.toSeconds())
     .sort((a, b) => b.timestamp - a.timestamp)
   const monthStart = month.startOf('month').toSeconds()
 
@@ -120,10 +117,10 @@ export const getCategoryStats = (
       : 0,
     count: own.filter(({ timestamp }) => DateTime.fromSeconds(timestamp).hasSame(month, 'month'))
       .length,
-    /** Those in `month`, newest first. */
-    recent: past.filter(({ timestamp }) => timestamp >= monthStart),
+    /** Those in all of `month`, including any still to come or unconfirmed, newest first. */
+    current: listed.filter(({ timestamp }) => timestamp >= monthStart),
     /** Those before `month`, newest first. */
-    earlier: past.filter(({ timestamp }) => timestamp < monthStart)
+    earlier: listed.filter(({ timestamp }) => timestamp < monthStart)
   }
 }
 

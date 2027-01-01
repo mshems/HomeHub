@@ -98,29 +98,26 @@ test('writes only the budgets that changed, removing those set to nothing', () =
   })
 })
 
-test('describes one category, leaving scheduled transactions out of the recent ones', () => {
-  const on = (month, day) => DateTime.local(2026, month, day).toSeconds()
+test('describes one category, listing the whole month with unconfirmed transactions to come', () => {
+  // Next month, so that all of it is still to come whenever this runs.
+  const month = DateTime.now().startOf('month').plus({ months: 1 })
+  const on = (months, day) => month.plus({ months, days: day - 1 }).toSeconds()
   const transactions = [
-    { id: 'old', category: 'pets', amount: -30, timestamp: on(11, 5) },
-    { id: 'new', category: 'pets', amount: -50, timestamp: on(12, 2) },
-    { id: 'due', category: 'pets', amount: -10, timestamp: on(12, 28) },
-    { id: 'other', category: 'home', amount: -99, timestamp: on(12, 3) }
+    { id: 'old', category: 'pets', amount: -30, timestamp: on(-1, 5) },
+    { id: 'new', category: 'pets', amount: -50, timestamp: on(0, 2) },
+    { id: 'due', category: 'pets', amount: -10, timestamp: on(0, 28), confirmed: false },
+    { id: 'later', category: 'pets', amount: -70, timestamp: on(1, 1) },
+    { id: 'other', category: 'home', amount: -99, timestamp: on(0, 3) }
   ]
-  const stats = getCategoryStats(
-    transactions,
-    'pets',
-    DateTime.local(2026, 12, 1),
-    3,
-    DateTime.local(2026, 12, 15)
-  )
+  const stats = getCategoryStats(transactions, 'pets', month, 3)
   assert.deepEqual(stats.trend, [0, 30, 60])
   assert.equal(stats.spent, 60)
   assert.equal(stats.average, 30)
   assert.equal(stats.perTransaction, 30)
   assert.equal(stats.count, 2)
   assert.deepEqual(
-    stats.recent.map(({ id }) => id),
-    ['new']
+    stats.current.map(({ id }) => id),
+    ['due', 'new']
   )
   assert.deepEqual(
     stats.earlier.map(({ id }) => id),
