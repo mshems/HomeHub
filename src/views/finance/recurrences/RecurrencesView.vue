@@ -60,6 +60,7 @@ const displayedCommitment = computed(() => getMonthlyCommitment(displayedRecurre
           v-if="hasRecurrenceFilters(filterContext)"
           :label="`${displayedRecurrences.length} ${displayedRecurrences.length === 1 ? 'recurrence' : 'recurrences'}`"
           :total="displayedCommitment.net"
+          active
           :showClear="filtersOpen"
           @clear="filterContext.clearFilters"
         >
