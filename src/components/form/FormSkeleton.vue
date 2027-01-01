@@ -12,9 +12,5 @@ defineProps<{ label: string; fields: string[] }>()
       <span class="text-sm leading-none"><SkeletonText class="w-20" /></span>
       <Skeleton :class="field" />
     </div>
-    <div class="flex justify-between gap-3 pt-5">
-      <Skeleton class="h-10 w-20" />
-      <Skeleton class="h-10 w-20" />
-    </div>
   </LoadingRegion>
 </template>

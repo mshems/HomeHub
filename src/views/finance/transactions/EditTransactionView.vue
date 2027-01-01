@@ -5,17 +5,16 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import BackLink from '@/components/finance/BackLink.vue'
+import AmountField from '@/components/finance/form/AmountField.vue'
 import CategorySelect from '@/components/finance/form/CategorySelect.vue'
 import NameInput from '@/components/finance/form/NameInput.vue'
 import RecurrenceFields from '@/components/finance/form/RecurrenceFields.vue'
+import RepeatSection from '@/components/finance/form/RepeatSection.vue'
 import FormCard from '@/components/form/FormCard.vue'
 import FormField from '@/components/form/FormField.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
-import Button from '@/components/ui/button/Button.vue'
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue'
 import UnsavedChangesDialog from '@/components/ui/dialog/UnsavedChangesDialog.vue'
-import MoneyInput from '@/components/ui/money-input/MoneyInput.vue'
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
 import { useCategoriesList } from '@/composables/categories'
 import { useCredit } from '@/composables/credit'
@@ -28,7 +27,6 @@ import {
 } from '@/composables/recurrences'
 import { useTransactionSuggestions } from '@/composables/suggestions'
 import { useTransactionDetails, useTransactions } from '@/composables/transactions'
-import { useUsersList } from '@/composables/users'
 import { getTransactionAmount } from '@/lib/balance'
 import type { ITransaction } from '@/lib/models'
 import {
@@ -60,15 +58,13 @@ const loading = ref(updating)
 const error = ref('')
 const categories = useCategoriesList()
 
-const users = useUsersList()
-const userData = computed(() => Object.fromEntries(users.value.map((u) => [u.id, u])))
-
 const DEFAULT_CATEGORY = 'other'
 const data = ref<Omit<ITransaction, 'id' | 'amount'> & { amount: number }>({
   name: '',
   amount: 0,
   category: DEFAULT_CATEGORY,
   notes: '',
+  // Not shown in the form: what is already saved keeps its payer.
   paid_by: 'joint-account',
   timestamp: DateTime.now().toSeconds()
 })
@@ -308,7 +304,7 @@ const parent = computed(() => {
       :icon="editingRecurrence || startsRecurring ? Repeat2 : Wallet"
       :error="error"
       :loading="loading && 'Loading transaction...'"
-      :skeleton="['h-11', 'h-11', 'h-11', 'h-11', 'h-11', 'h-16', 'h-14']"
+      :skeleton="['h-28', 'h-11', 'h-11', 'h-10', 'h-16', 'h-12']"
       :saving="pending"
       :disabled="updating && !details?.data.value && !recurrenceDetails"
       @submit="onSave"
@@ -319,98 +315,47 @@ const parent = computed(() => {
           This occurrence will be saved as a standalone transaction.
         </p>
       </template>
-      <FormField label="Amount" for="amount">
-        <div className="flex items-center  sm:gap-3 sm:flex-nowrap flex-wrap">
-          <MoneyInput
-            v-model:amount="data.amount"
-            :class="`mb-3 shrink sm:mb-0 ${credit ? 'text-positive-typography' : 'text-negative-typography'}`"
-          />
-          <div class="flex w-full gap-3 sm:w-auto">
-            <Button
-              class="w-1/2 sm:w-auto"
-              type="button"
-              :variant="credit ? 'secondary' : 'negative'"
-              @click="setCredit(false)"
-            >
-              Expense
-            </Button>
-            <Button
-              class="w-1/2 sm:w-auto"
-              type="button"
-              :variant="credit ? 'positive' : 'secondary'"
-              @click="setCredit(true)"
-            >
-              Income
-            </Button>
-          </div>
+      <div class="grid gap-5 md:grid-cols-2 md:gap-x-7">
+        <div class="min-w-0 space-y-5">
+          <AmountField v-model:amount="data.amount" :credit="credit" @credit="setCredit" />
+          <FormField label="Label" for="name">
+            <NameInput id="name" v-model="name" :suggestions="nameSuggestions" required />
+          </FormField>
+          <FormField label="Category" for="category">
+            <CategorySelect
+              id="category"
+              :model-value="category"
+              :categories="categories"
+              @update:model-value="chooseCategory"
+            />
+            <p v-if="categorySuggested" class="text-muted-foreground text-sm">
+              Suggested from the label
+            </p>
+          </FormField>
         </div>
-      </FormField>
-      <FormField label="Label" for="name">
-        <NameInput id="name" v-model="name" :suggestions="nameSuggestions" required />
-      </FormField>
-      <FormField label="Category" for="category">
-        <CategorySelect
-          id="category"
-          :model-value="category"
-          :categories="categories"
-          @update:model-value="chooseCategory"
-        />
-        <p v-if="categorySuggested" class="text-muted-foreground text-sm">
-          Suggested from the label
-        </p>
-      </FormField>
-
-      <FormField label="Date" for="transaction-date">
-        <DatePicker id="transaction-date" v-model:timestamp="data.timestamp" />
-      </FormField>
-
-      <FormField label="User" for="paid_by">
-        <Select id="paid_by" v-model="data.paid_by">
-          <SelectTrigger>
-            <template v-if="data.paid_by">
-              <div class="flex items-center gap-5">
-                {{
-                  userData[data.paid_by]?.name ??
-                  (data.paid_by === 'joint-account' ? 'Joint account' : 'Select a User')
-                }}
-              </div>
-            </template>
-            <span class="text-muted-foreground" v-else>Select a User</span>
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem v-for="u in users" :key="u.id" :value="u.id">
-              <div class="flex items-center gap-5">
-                <span>{{ u.name }}</span>
-              </div>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </FormField>
-
-      <FormField label="Notes" for="notes">
-        <Textarea id="notes" v-model="data.notes" type="text" />
-      </FormField>
-
-      <div v-if="!occurrence" class="bg-muted space-y-4 rounded-md p-4">
-        <label v-if="!editingRecurrence" class="flex items-center gap-2 font-medium">
-          <input v-model="recurrenceEnabled" type="checkbox" class="accent-primary size-4" />
-          Repeat this transaction
-        </label>
-        <template v-if="recurrenceEnabled">
-          <p v-if="editingRecurrence" class="text-muted-foreground text-sm">
-            Changes apply to all generated occurrences, without adding any before today. Standalone
-            transactions are not affected.
-          </p>
-          <p v-else-if="updating" class="text-muted-foreground text-sm">
-            Saving will convert this transaction into a recurring transaction.
-          </p>
-          <RecurrenceFields
-            v-model="recurrence"
-            v-model:custom="customRecurrence"
-            v-model:rule="customRule"
-            :startDate="startDate"
-          />
-        </template>
+        <div class="min-w-0 space-y-5">
+          <FormField label="Date" for="transaction-date">
+            <DatePicker id="transaction-date" v-model:timestamp="data.timestamp" />
+          </FormField>
+          <FormField label="Notes" for="notes">
+            <Textarea id="notes" v-model="data.notes" />
+          </FormField>
+          <RepeatSection v-if="!occurrence" v-model="recurrenceEnabled" :always="editingRecurrence">
+            <p v-if="editingRecurrence" class="text-muted-foreground text-sm">
+              Changes apply to all generated occurrences, without adding any before today.
+              Standalone transactions are not affected.
+            </p>
+            <p v-else-if="updating" class="text-muted-foreground text-sm">
+              Saving will convert this transaction into a recurring transaction.
+            </p>
+            <RecurrenceFields
+              v-model="recurrence"
+              v-model:custom="customRecurrence"
+              v-model:rule="customRule"
+              :startDate="startDate"
+            />
+          </RepeatSection>
+        </div>
       </div>
     </FormCard>
   </PageContainer>

@@ -8,6 +8,8 @@ const props = defineProps<{
   options: readonly { value: T; label: string; ariaLabel?: string }[]
   label: string
   size?: 'sm' | 'default'
+  /** Shares the full width between the options, tall enough to tap. */
+  fill?: boolean
   class?: HTMLAttributes['class']
 }>()
 const model = defineModel<T>({ required: true })
@@ -27,7 +29,7 @@ const model = defineModel<T>({ required: true })
       type="button"
       class="focus-visible:ring-ring rounded-md tabular-nums focus-visible:ring-2 focus-visible:outline-hidden"
       :class="[
-        size === 'sm' ? 'px-2.5 py-1' : 'px-3 py-1.5',
+        fill ? 'min-h-11 flex-auto px-1.5' : size === 'sm' ? 'px-2.5 py-1' : 'px-3 py-1.5',
         option.value === model
           ? 'bg-accent text-accent-foreground'
           : 'text-muted-foreground hover:text-foreground'

@@ -9,14 +9,17 @@ import { getTransactionAmount, parseMoneyInput } from '@/lib/balance'
 const emit = defineEmits(['update:amount'])
 const props = defineProps<{
   amount: number | undefined
+  /** Shows commas between thousands. */
+  grouped?: boolean
 }>()
 
 const inner = computed({
   get: () => {
-    return getTransactionAmount(props.amount)?.toFixed(2) ?? ''
+    const fixed = getTransactionAmount(props.amount)?.toFixed(2) ?? ''
+    return props.grouped ? fixed.replace(/\B(?=(\d{3})+\.)/g, ',') : fixed
   },
   set: (value: string) => {
-    const amount = parseMoneyInput(value)
+    const amount = parseMoneyInput(value.replace(/,/g, ''))
     if (amount !== undefined) emit('update:amount', amount)
   }
 })
@@ -28,7 +31,9 @@ const options = reactive<MaskInputOptions>({
       repeated: true
     }
   },
-  mask: '9.##',
+  mask: props.grouped ? '9,99#.##' : '9.##',
+  // With exactly three digits, the mask would put a comma before them.
+  postProcess: (value) => value.replace(/^,/, ''),
   eager: true,
   reversed: true
 })

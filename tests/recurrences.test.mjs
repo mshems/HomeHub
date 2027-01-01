@@ -16,6 +16,7 @@ after(() => server.close())
 
 const {
   buildRecurrenceRule,
+  describeRecurrence,
   buildRecurringTransaction,
   expandRecurringTransactions,
   filterRecurringTransactions,
@@ -1028,4 +1029,25 @@ test('deleting an occurrence excludes only its date and never writes a standalon
       date(2024, 2, 29)
     ).some((item) => item.id === recurringTransactionId('other', first))
   )
+})
+
+test('recurrence settings are described in words', () => {
+  const describe = (overrides) => describeRecurrence(recurrenceSettings(overrides))
+  assert.equal(describe({}), 'every month on the same date')
+  assert.equal(
+    describe({ interval: '2', monthlyDay: 'last' }),
+    'every 2 months on the last day'
+  )
+  // Weekdays are listed in order, however they were chosen.
+  assert.equal(
+    describe({ frequency: 'WEEKLY', weekdays: ['TH', 'MO'] }),
+    'every week on Mon, Thu'
+  )
+  assert.equal(describe({ frequency: 'DAILY', end: 'count', count: '3' }), 'every day 3 times')
+  assert.equal(
+    describe({ frequency: 'YEARLY', end: 'date', until: '2027-03-01' }),
+    'every year until Mar 1, 2027'
+  )
+  // What is not filled in yet is left out.
+  assert.equal(describe({ frequency: 'DAILY', interval: '', end: 'count', count: '' }), 'every day')
 })
