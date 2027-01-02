@@ -87,7 +87,7 @@ const monthlyTotals = computed(() =>
 )
 const found = computed(
   () =>
-    !!(category.value || record.value || stats.value.recent.length || stats.value.earlier.length)
+    !!(category.value || record.value || stats.value.current.length || stats.value.earlier.length)
 )
 
 // How many transactions from before the month are listed below its own.
@@ -105,7 +105,7 @@ watch(
 )
 const hasMore = computed(() => !everything.value || stats.value.earlier.length > earlierShown.value)
 const listed = computed(() => [
-  ...stats.value.recent,
+  ...stats.value.current,
   ...stats.value.earlier.slice(0, earlierShown.value)
 ])
 const money = (amount: number) => formatBalance(amount, true, 0)
@@ -260,7 +260,7 @@ const { show, containerEl, contentEl } = useMonthPaging(date)
 
         <Card>
           <CardHeader class="flex-row items-center justify-between gap-3 pb-4">
-            <CardTitle>Recent</CardTitle>
+            <CardTitle>Transactions</CardTitle>
             <RouterLink
               :to="{
                 name: 'transactions-list',
