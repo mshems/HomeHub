@@ -6,11 +6,11 @@ import FormSkeleton from '@/components/form/FormSkeleton.vue'
 import SubmitButton from '@/components/form/SubmitButton.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { useVisibleViewport } from '@/composables/visibleViewport'
 
 /**
  * The transaction form's card, with Cancel and Save beside its title, where they stay while the
- * fields scroll. On phones it covers the app's header.
+ * fields scroll. On phones it covers the app's header, and scrolls with the page: a fixed card with
+ * its own scrolling jumps around in iOS Safari when the keyboard or the address bar moves.
  */
 defineProps<{
   title: string
@@ -24,17 +24,15 @@ defineProps<{
   disabled?: boolean
 }>()
 const emit = defineEmits<{ submit: []; cancel: [] }>()
-const visibleViewport = useVisibleViewport()
 </script>
 
 <template>
   <Card
-    class="max-sm:fixed max-sm:inset-x-0 max-sm:top-[var(--visible-top,0px)] max-sm:z-40 max-sm:h-[var(--visible-height,100dvh)] max-sm:rounded-none"
-    :style="visibleViewport"
+    class="max-sm:absolute max-sm:inset-x-0 max-sm:top-0 max-sm:z-40 max-sm:min-h-dvh max-sm:rounded-none"
   >
-    <form class="flex flex-col max-sm:h-full" @submit.prevent="emit('submit')">
+    <form class="flex flex-col" @submit.prevent="emit('submit')">
       <div
-        class="bg-card border-border sticky top-0 z-10 shrink-0 rounded-t-lg border-b px-2 py-2 sm:border-b-0 sm:px-6 sm:pt-6 sm:pb-3"
+        class="bg-card border-border sticky top-0 z-10 shrink-0 border-b px-2 py-2 sm:rounded-t-lg sm:border-b-0 sm:px-6 sm:pt-6 sm:pb-3"
       >
         <div class="flex items-center gap-2 sm:gap-3">
           <Button
@@ -67,9 +65,7 @@ const visibleViewport = useVisibleViewport()
           {{ error }}
         </p>
       </div>
-      <div
-        class="px-4 pt-4 pb-6 max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain sm:px-6 sm:pt-3"
-      >
+      <div class="px-4 pt-4 pb-6 sm:px-6 sm:pt-3">
         <FormSkeleton v-if="loading" :label="loading" :fields="skeleton ?? []" hide-buttons />
         <slot v-else />
       </div>
