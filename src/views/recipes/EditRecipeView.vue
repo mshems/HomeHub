@@ -58,7 +58,7 @@ const breadcrumbs = computed(() => ({
 }))
 </script>
 <template>
-  <PageContainer wide>
+  <PageContainer>
     <AutoBreadcrumbs :page="updating ? 'Edit' : 'New'" :items="breadcrumbs" replace />
     <UnsavedChangesDialog :open="confirmingLeave" @answer="answerLeave" />
 

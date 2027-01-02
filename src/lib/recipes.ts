@@ -17,10 +17,6 @@ export interface RecipeLine {
 const INGREDIENTS = /^ingredients?\b.{0,20}$/i
 const STEPS = /^(steps?|directions?|instructions?|methods?|preparation)\b.{0,20}$/i
 
-/** Titles that set a recipe's ingredients and steps apart, as the recipe page looks for them. */
-export const isIngredientsTitle = (text: string) => INGREDIENTS.test(text.trim())
-export const isStepsTitle = (text: string) => STEPS.test(text.trim())
-
 const ENTITIES: Record<string, string> = {
   amp: '&',
   lt: '<',
