@@ -167,8 +167,8 @@ generated occurrences stop appearing. The recurrence record and any standalone t
 previously saved from its occurrences are not deleted. An existing rule `UNTIL` or `COUNT` still
 applies.
 
-Use **New Recurrence** from that page, or enable **Repeat this transaction** in the transaction
-editor, to create a recurrence. Choose a frequency, interval, and optional end date or occurrence
+Use **New Recurrence** from that page, or open **Repeat** in the transaction editor, to create a
+recurrence. Choose a frequency, interval, and optional end date or occurrence
 count. Weekly schedules can select multiple weekdays; monthly schedules can repeat on the start
 date's day or the last day of the month. Enabling recurrence on an existing standalone transaction
 converts it to a recurrence instead of keeping a duplicate transaction.

@@ -40,6 +40,34 @@ export const recurrenceWeekdays: { value: RecurrenceWeekday; label: string }[] =
   { value: 'SU', label: 'Sun' }
 ]
 
+const units: Record<RecurrenceFrequency, string> = {
+  DAILY: 'day',
+  WEEKLY: 'week',
+  MONTHLY: 'month',
+  YEARLY: 'year'
+}
+
+/** The settings of the editor in words, such as "every 2 weeks on Mon, Thu". */
+export const describeRecurrence = (settings: RecurrenceSettings) => {
+  const unit = units[settings.frequency]
+  const interval = positiveInteger(settings.interval) ?? 1
+  const parts = [interval > 1 ? `every ${interval} ${unit}s` : `every ${unit}`]
+  if (settings.frequency === 'WEEKLY' && settings.weekdays.length) {
+    const days = recurrenceWeekdays
+      .filter(({ value }) => settings.weekdays.includes(value))
+      .map(({ label }) => label)
+    parts.push(`on ${days.join(', ')}`)
+  }
+  if (settings.frequency === 'MONTHLY') {
+    parts.push(settings.monthlyDay === 'last' ? 'on the last day' : 'on the same date')
+  }
+  const until = settings.end === 'date' ? DateTime.fromISO(settings.until) : undefined
+  if (until?.isValid) parts.push(`until ${until.toFormat('MMM d, yyyy')}`)
+  const count = settings.end === 'count' ? positiveInteger(settings.count) : undefined
+  if (count) parts.push(count === 1 ? 'once' : `${count} times`)
+  return parts.join(' ')
+}
+
 const positiveInteger = (value: string) => {
   if (!/^\d+$/.test(value)) return undefined
   const number = Number(value)

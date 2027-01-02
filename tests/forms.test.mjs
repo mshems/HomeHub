@@ -171,3 +171,12 @@ test('switching between income and expense does not leave an expense filed as in
   loaded.setCredit(false)
   assert.equal(saved.value, 'other')
 })
+
+test('a large amount is shown with commas, which are not part of its value', async () => {
+  const MoneyInput = await load('/src/components/ui/money-input/MoneyInput.vue')
+  const { state, events, unmount } = runSetup(MoneyInput, { amount: 1234567.5, grouped: true })
+  assert.equal(state.inner, '1,234,567.50')
+  state.inner = '12,345.67'
+  assert.deepEqual(events, [['update:amount', 12345.67]])
+  unmount()
+})
