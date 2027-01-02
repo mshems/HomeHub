@@ -10,7 +10,7 @@ import CategorySelect from '@/components/finance/form/CategorySelect.vue'
 import NameInput from '@/components/finance/form/NameInput.vue'
 import RecurrenceFields from '@/components/finance/form/RecurrenceFields.vue'
 import RepeatSection from '@/components/finance/form/RepeatSection.vue'
-import FormCard from '@/components/form/FormCard.vue'
+import TransactionFormCard from '@/components/finance/form/TransactionFormCard.vue'
 import FormField from '@/components/form/FormField.vue'
 import PageContainer from '@/components/layout/PageContainer.vue'
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue'
@@ -299,7 +299,7 @@ const parent = computed(() => {
   <PageContainer>
     <BackLink :to="parent.to" :label="parent.label" returns replace />
     <UnsavedChangesDialog :open="confirmingLeave" @answer="answerLeave" />
-    <FormCard
+    <TransactionFormCard
       :title="heading"
       :icon="editingRecurrence || startsRecurring ? Repeat2 : Wallet"
       :error="error"
@@ -357,6 +357,6 @@ const parent = computed(() => {
           </RepeatSection>
         </div>
       </div>
-    </FormCard>
+    </TransactionFormCard>
   </PageContainer>
 </template>

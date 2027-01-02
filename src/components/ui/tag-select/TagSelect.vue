@@ -25,8 +25,6 @@ const props = withDefaults(
     modelValue: string[]
     suggestions?: string[]
     placeholder?: string
-    /** Shows only the tags, without a box around them. */
-    plain?: boolean
   }>(),
   {
     suggestions: () => [],
@@ -101,7 +99,6 @@ const onKeydown = (event: KeyboardEvent) => {
           :model-value="modelValue"
           @update:model-value="(val: unknown) => emit('update:modelValue', val as string[])"
           class="w-full"
-          :class="plain && 'gap-1.5 border-0 bg-transparent p-0'"
         >
           <TagsInputItem v-for="item in modelValue" :key="item" :value="item">
             <TagsInputItemText />
@@ -111,14 +108,13 @@ const onKeydown = (event: KeyboardEvent) => {
           <ListboxFilter v-model="searchTerm" as-child>
             <TagsInputInput
               :placeholder="placeholder"
-              :class="plain && 'min-h-9 min-w-24'"
               @keydown="onKeydown"
               @keydown.down="open = true"
             />
           </ListboxFilter>
 
           <Button
-            v-if="modelValue.length > 0 && !plain"
+            v-if="modelValue.length > 0"
             type="button"
             aria-label="Clear tags"
             variant="ghost"
